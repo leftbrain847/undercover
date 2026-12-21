@@ -166,7 +166,7 @@ renderer.setAnimationLoop((now) => {
   }
   const T3 = performance.now();
   const where = new Map(everyone.map((p) => [p.id, p]));
-  controls.update(s.player, playing ? sim.nearby() : [], everyone, where);
+  controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
   controls.draw(now, playing);
   hudView.update(s, now); minimap.update(s);
 

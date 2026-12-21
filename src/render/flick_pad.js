@@ -70,7 +70,8 @@ export function inFront(p, x, z, deg = PAD.frontDeg) {
 /**
  * What each arm would do now: { up, down, left, right } -> a nearby() entry or null. People-targeted entries take the
  * nearest valid person in front of the hero; entries without a person (doors, drop, exfil) take the first offered.
- * In a room people are drawn at seats, not at the sim's spot, so `where` (id -> {x, z}) may give their drawn place.
+ * people: the sim's people (their spots). In a room people are drawn at seats, so `where` (id -> {x, z, heading}) may give
+ * their drawn place for the facing test; a body on the ground always uses the sim's spots and skips the facing test.
  */
 export function armTargets(nearby, player, people, where = null, C = PAD) {
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -83,13 +84,22 @@ export function armTargets(nearby, player, people, where = null, C = PAD) {
       const withTarget = list.filter((n) => n.targetId), plain = list.filter((n) => !n.targetId);
       if (plain.length) { out[a.arm] = plain[0]; break; }
       const me = where?.get?.('player') ?? player, pl = { x: me.x, z: me.z, heading: me.heading ?? player.heading };
-      const cands = withTarget.map((n) => ({ n, at: where?.get?.(n.targetId) ?? byId.get(n.targetId) })).filter((c) => c.at && inFront(pl, c.at.x, c.at.z, C.frontDeg))
-        .sort((u, v) => aimCost(pl, u.at) - aimCost(pl, v.at));
+      // a body on the ground: the sim's spots and no facing test (the drawn body lies where its fall clip left it, and in a
+      // room the hero is drawn at a fixed spot, so "in front" would drop it); the nearest body wins
+      const cands = withTarget.map((n) => {
+        const sp = byId.get(n.targetId), down = isDown(sp);
+        return down ? { n, at: sp, from: player, down } : { n, at: where?.get?.(n.targetId) ?? sp, from: pl, down };
+      }).filter((c) => c.at && (c.down || inFront(pl, c.at.x, c.at.z, C.frontDeg)))
+        .map((c) => ({ ...c, cost: c.down ? Math.hypot(c.at.x - c.from.x, c.at.z - c.from.z) : aimCost(pl, c.at) }))
+        .sort((u, v) => u.cost - v.cost);
       if (cands.length) { out[a.arm] = cands[0].n; break; }
     }
   }
   return out;
 }
+
+/** Is this sim person down (knocked out or dead)? */
+export function isDown(p) { return !!p && (p.alive === false || p.conscious === false); }
 
 /** Distance, stretched for people off to the side, so the one straight ahead wins over a slightly nearer one beside you. */
 export function aimCost(p, at) {
