@@ -19,3 +19,4 @@ One line per merge: time ET, repo #PR, what, test link. Each session ends with a
 - 02:22 undercover #48 (U2 #22): flow feedback, lit arm warms and a soft tone rises with state.flow.count
 - 02:24 undercover #50 (U1 #11): input log and sim.rewind(t), replays from the seed (10 min in ~80 ms)
 - 02:24 undercover #51 (U2 #20): camera ranges in config (zoom 0.5-2.5x, height -1.5 to +12 m, player 20-80%, default 33%)
+- 02:25 3D_engine #142 (lane E3 #20): camera views take fixed per-game ranges (`cameraViewsConfig({ ranges })`, `adjustRanges`); Undercover's 0.5–2.5x / −1.5..12 m / 20–80% are the sliders' whole travel, the same whichever camera starts. Test: tests/camera_ranges.test.mjs.
