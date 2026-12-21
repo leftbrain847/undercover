@@ -2,6 +2,13 @@
 
 Sessions add questions here with their recommendation, take the recommended default, and keep going.
 
+
+## From 3D People 0.0.06 (3D_engine lane E2)
+- **Short sleeves still balloon at the shoulder while running** (the casual blue shirt too, so the lighthouse has it): when an arm swings forward the sleeve cap stands out like a pad. The static fit (#145) is fixed; this is how every shirt's sleeve is skinned in gear.js. **Tried and not done:** making the sleeve follow the upper arm more (sharper arm skin weights, 1.6x and 2.5x) made it no better and at 2.5x let the skin show through at the collarbone, so I reverted it. The bulge seems to be the sleeve cap's shape (it stands off the deltoid like a pad), not its weights. **Recommendation:** a dedicated engine session on short-sleeve cap shape (gear.js / casual_outfit.js hull at the shoulder), checked in a jog render. Nothing merged for it tonight.
+- **Knees in football_game:** the soft-knee fix (#141) is in src/motion.js, so football_game's planted legs stop locking straight at its next re-vendor. Default: keep it for every game (it's more natural); say if football should opt out (`MOTION.plant.minKnee = 0`).
+- **Moves built differently from the queue's recipe, by measurement:** crouch-walk uses football's low `drive` gait (a slowed walk put the head only 9 cm lower); drag-back uses the drag's own legs, now stepping (backpedal legs lifted the hands 25 cm off the body); the wall climb is keyed (catch_high + get_up started the pull from lying face down). Defaults taken.
+- **Undercover adoption (U3):** use `withMoves(lib, skeleton)` (it adds locomotion and takedowns), `move` with the sim's speed instead of `run`, `stand` for idle, `drag_back` with a positive speed while dragging, `crowdSkin(person.seed)` instead of `tones[seed % 3]`, and `wallClimb(h)` at the entry wall.
+
 ## From 3D World 0.0.06 (3D_engine lanes E0, E1)
 - **Street assets as their own kit?** world_builder's Poly Haven props, surfaces and sky are ~16 MB. I put them in a new opt-in kit `kits/street_1924` instead of `kits/1924`, so undercover (which vendors 1924) doesn't grow unless it asks: `--kits=1924,street_1924`. Recommendation and default taken: separate kit. Say if you'd rather have one 1924 kit.
 - **football_game's next re-vendor:** it has no `3d_engine.kits` list in package.json, so vendoring copies every kit, now including the 16 MB street kit. Recommendation: add `"3d_engine": { "kits": ["football"] }` to football_game's package.json before its next re-vendor (I didn't touch football_game tonight).
