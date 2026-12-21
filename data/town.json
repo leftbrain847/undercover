@@ -107,7 +107,7 @@
   },
   {
    "key": "precinct",
-   "name": "C\u00e1rcel Municipal",
+   "name": "Cárcel Municipal",
    "x": 15,
    "y": 14,
    "w": 5,
@@ -607,6 +607,312 @@
     "at": [
      22.5,
      128
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_lamp_1",
+    "kind": "st_lamp",
+    "at": [
+     57.8,
+     21.25
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_lamp_2",
+    "kind": "st_lamp",
+    "at": [
+     10.3,
+     33.75
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_lamp_3",
+    "kind": "st_lamp",
+    "at": [
+     89.7,
+     51.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_lamp_4",
+    "kind": "st_lamp",
+    "at": [
+     69.7,
+     136.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_lamp_5",
+    "kind": "st_lamp",
+    "at": [
+     56.25,
+     87.8
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_lamp_6",
+    "kind": "st_lamp",
+    "at": [
+     89.7,
+     28.75
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_lamp_7",
+    "kind": "st_lamp",
+    "at": [
+     48.75,
+     45.3
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_lamp_8",
+    "kind": "st_lamp",
+    "at": [
+     69.7,
+     -1.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_lamp_9",
+    "kind": "st_lamp",
+    "at": [
+     23.75,
+     65.3
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_bench_1",
+    "kind": "st_bench",
+    "at": [
+     89.6,
+     48.75
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_bench_2",
+    "kind": "st_bench",
+    "at": [
+     16.25,
+     99.6
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_bench_3",
+    "kind": "st_bench",
+    "at": [
+     48.75,
+     117.1
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_bench_4",
+    "kind": "st_bench",
+    "at": [
+     48.75,
+     57.1
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_trash_1",
+    "kind": "st_trash",
+    "at": [
+     87.15,
+     36.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_trash_2",
+    "kind": "st_trash",
+    "at": [
+     21.25,
+     77.15
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_trash_3",
+    "kind": "st_trash",
+    "at": [
+     37.15,
+     128.75
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_trash_4",
+    "kind": "st_trash",
+    "at": [
+     57.85,
+     86.25
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_trash_5",
+    "kind": "st_trash",
+    "at": [
+     57.85,
+     13.75
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_crate_1",
+    "kind": "st_crate",
+    "at": [
+     25.35,
+     43.75
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_crate_2",
+    "kind": "st_crate",
+    "at": [
+     37.15,
+     61.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_crate_3",
+    "kind": "st_crate",
+    "at": [
+     10.35,
+     91.25
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_crate_4",
+    "kind": "st_crate",
+    "at": [
+     51.25,
+     57.15
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_crate_5",
+    "kind": "st_crate",
+    "at": [
+     10.35,
+     48.75
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_crate_6",
+    "kind": "st_crate",
+    "at": [
+     83.75,
+     57.15
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_drum_1",
+    "kind": "st_drum",
+    "at": [
+     23.75,
+     99.7
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_drum_2",
+    "kind": "st_drum",
+    "at": [
+     25.3,
+     141.25
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_drum_3",
+    "kind": "st_drum",
+    "at": [
+     87.2,
+     56.25
+    ],
+    "heading": -1.571
+   },
+   {
+    "id": "street_drum_4",
+    "kind": "st_drum",
+    "at": [
+     53.75,
+     25.3
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_drum_5",
+    "kind": "st_drum",
+    "at": [
+     12.8,
+     116.25
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "street_stove_1",
+    "kind": "st_stove",
+    "at": [
+     18.75,
+     25.3
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_stove_2",
+    "kind": "st_stove",
+    "at": [
+     46.25,
+     57.2
+    ],
+    "heading": -3.142
+   },
+   {
+    "id": "street_cart_1",
+    "kind": "st_cart",
+    "at": [
+     34,
+     46.25
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_cart_2",
+    "kind": "st_cart",
+    "at": [
+     34,
+     101.25
+    ],
+    "heading": 0
+   },
+   {
+    "id": "street_cart_3",
+    "kind": "st_cart",
+    "at": [
+     66.5,
+     38.75
     ],
     "heading": 0
    }
