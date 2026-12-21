@@ -90,3 +90,10 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - 12:26 U3 E3 pad (#88): engine flick pad with Undercover's arms and words (Climb on the right arm), left/right side swap in the pause sheet, camera button above the pad. Touches route once at touch-down with the engine's `controlAt` over pad, stick, camera and pause (`src/render/touch_route.js`); a touch that starts on a control stays with it, only off-control touches reach the camera. Test: tests/touch_routing.test.mjs (10). Decision: docs/decisions/touch_routing.md.
 - 12:29 U3 E3 auto camera v2 (#89): the engine's street-following camera, fed by the hero's velocity and `state.focus`; manual turn holds it off. Test in tests/controls.test.mjs.
 - 12:35 Final living copy of E3 (#90, `--live --public`). Lane U is complete.
+- 13:05 R P0-C (#96): no opening climb; a short fade-in. Decision: docs/decisions/opening_no_climb.md.
+- 13:10 R chimney smoke and jail dust (#93), wall lanterns (#94), plaza fountain (#95): render-only, config in src/render/town_fx.js.
+- 13:20 R P0-A pad owns its corner zone (#97, tests/touch_routing.test.mjs); P0-B walkable ground fill (#98, scripts/fill_ground.mjs, shim until 3D_engine #162); P0-F steady chase camera, auto v2 behind a switch (#99).
+- 13:40 R P0-D people stand on the ground height (#100, engine #163); P0-G camera behind the hero, a start on the street, headless UAT (#101, scripts/uat_start_check.mjs).
+- 14:00 R street kit vendored (#102) and textures on ground and buildings (#103, engine #164). Page 6.3 MB.
+- 14:20 R washing lines and bunting (#104), stepping-stone garden path (#105), townsfolk in casual clothes (#106), startled face (#107).
+- 14:50 R street kit in the town (#108): lamps, benches, bins, crates, drums, stoves, 3 horse carts, the engine's 1924 truck and tourer. Page 9.0 MB.

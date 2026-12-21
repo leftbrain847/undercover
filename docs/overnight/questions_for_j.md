@@ -53,3 +53,12 @@ Not done tonight, with the measurements. The engine's `boomtown.json` is 26 x 20
 ## From lane R, P0 opening (12:50)
 - The opening no longer climbs (default taken, you can overrule): the hero starts standing at the entry with a short fade-in. Recommendation: keep it; revisit a climb only after the engine fixes the clip.
 - Engine follow-up: the wall-climb clip does not match a 2.2 m low stretch of wall (it clips through, then drops the hero on the far strip). Needs a clip or baked-height fix in 3D_engine before any opening climbs again.
+
+## From lane R, the rest (14:55)
+- Lanterns are lit all the time (`TOWN_FX.lanterns.lit`): the game has no night, only a countdown clock. Recommendation: keep; flip the switch if you add a night.
+- 3D_engine PR #162 (lot use `open`) is held: its CI failed on an unrelated flaky heap test (`updateBoomerangSpin`), and I do not re-run CI. Undercover carries a temporary shim in `src/town/engine.js`. When #162 merges: re-vendor, delete the shim, run `node scripts/fill_ground.mjs --check`.
+- Engine follow-ups worth a PR there: the pad zone (`PAD_ZONE`, `ownerAt`) may belong in control_places.js; a surface preset for the street textures (the game binds them itself); a smooth `townSurfaceY` query; a grass texture (the park uses dirt under a green tint).
+- The start changed meaning: the hero spawns on the nearest street (`SIM.perimeter.startOnStreetM`), and `state.entry` stays at the wall as the exit.
+- Page size is 9.0 MB after the street kit (+2.7 MB). Left out to save 1.4 MB: the wooden barrel set (the steel drum is the barrel). Add it back if you want wooden barrels; load time on your phone is the check.
+- Townsfolk are render-only (nobody notices or talks to them). Recommendation: keep, until you want them in the sim.
+

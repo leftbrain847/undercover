@@ -110,12 +110,12 @@ J (01:50): new repos keep rebuilding what 3D_engine already has, because nothing
 
 ## Undercover lane R: reuse drop-ins (J, 2026-12-21 12:38; starts after the E3 adoption and its living copy merge)
 Place engine pieces that already exist, indoors and outdoors where they make sense. No new gameplay; solid pieces go in the town spec so the walk grid blocks them. Settings in config objects.
-- [ ] Chimney smoke on a few roofs and dust in the jail (motes.js).
-- [ ] Wall lanterns around the town, lit at night (flame.js lantern).
-- [ ] A plaza fountain (liquid.js water).
-- [ ] Washing lines and flag ropes (whip_rope.js).
-- [ ] A stepping-stone garden path at the residence (stepping_stone.js).
-- [ ] Townsfolk in casual clothes on the streets (casual_outfit.js).
-- [ ] A startled face when someone turns suspicious (expressions.js, hooked to the sim's suspicion).
-- [ ] Vendor the street_1924 kit (phone copies): street props (barrels, crates, lamps, benches, trash cans, barrel stove), parked horse carts and horses, and the engine's convoy truck and jeep in place of the local low-poly ones.
-- [ ] Report the page size before and after, and the headless load time; one UAT for J to check load time on his phone. No size cap: J (12:36) says load time on his phone is the check.
+- [x] Chimney smoke on a few roofs and dust in the jail (motes.js). (done: #93)
+- [x] Wall lanterns around the town, lit at night (flame.js lantern). (done: #94)
+- [x] A plaza fountain (liquid.js water). (done: #95)
+- [x] Washing lines and flag ropes (whip_rope.js). (done: #104)
+- [x] A stepping-stone garden path at the residence (stepping_stone.js). (done: #105)
+- [x] Townsfolk in casual clothes on the streets (casual_outfit.js). (done: #106)
+- [x] A startled face when someone turns suspicious (expressions.js, hooked to the sim's suspicion). (done: #107)
+- [x] Vendor the street_1924 kit (phone copies): street props (barrels, crates, lamps, benches, trash cans, barrel stove), parked horse carts and horses, and the engine's convoy truck and jeep in place of the local low-poly ones. (done: #108)
+- [x] Report the page size before and after, and the headless load time; one UAT for J to check load time on his phone. No size cap: J (12:36) says load time on his phone is the check. (done: 5,157,432 B at the start of lane R, 6,324 KB before the street kit, 9,028 KB after; headless smoke 16.5 s, 18.0 s after textures, 18.9 s after the street kit, each including a fixed 15 s wait; the UAT is in the report.)
