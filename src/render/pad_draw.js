@@ -2,6 +2,7 @@
 // fine grain, a glare band, a shaded lower edge and a lit rim). Used by the game overlay and the pause sheet's card,
 // so the card shows exactly what the game shows.
 import { PAD, PAD_ARMS, STICK } from './flick_pad.js';
+import { FLOW, warmColor } from './flow.js';
 
 let grain; // a fine grain tile (a fixed hash, made once)
 function grainOf(x, alpha) {
@@ -41,10 +42,10 @@ function crossPath(x, L, B, r) {
 
 /**
  * The pad at centre. ready: { up, down, left, right } truthy where the arm can act (others dim). lit: { arm, t } the arm
- * just fired; word: its word to show over the pad (or null). words: { arm: word } drawn small inside those arms. labels: draw every arm's word beside it (the pause card).
+ * just fired (warm 0..1 shifts its colours a touch warmer with the flow count); word: its word to show over the pad (or null). words: { arm: word } drawn small inside those arms. labels: draw every arm's word beside it (the pause card).
  */
-export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels = false, words = null, alpha = 1 } = {}, c = PAD) {
-  const C = c.colors, L = c.outerR + 4, B = c.barHalfW, any = PAD_ARMS.some((a) => ready[a.arm]);
+export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels = false, words = null, alpha = 1, warm = 0 } = {}, c = PAD) {
+  const C = c.colors, L = c.outerR + 4, B = c.barHalfW, W = warm > 0 ? { lit: warmColor(FLOW.lit.base, FLOW.lit.warm, warm), glow: warmColor(FLOW.glow.base, FLOW.glow.warm, warm, FLOW.glow.alpha), streak: warmColor(FLOW.streak.base, FLOW.streak.warm, warm) } : null, any = PAD_ARMS.some((a) => ready[a.arm]);
   x.save(); x.translate(centre.x, centre.y);
   x.globalAlpha = alpha * (any || lit ? 1 : c.dimAlpha);
   glass(x, () => crossPath(x, L, B, c.cornerPx), L, { top: C.glassTop, bottom: C.glassBottom, rim: C.rim }, c);
@@ -54,15 +55,15 @@ export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels
   if (fired) {
     const ang = Math.atan2(fired.to[1] - fired.from[1], fired.to[0] - fired.from[0]), fade = Math.max(0, 1 - lit.t), end = L + c.streakPx, root = B * 0.4;
     const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux, w0 = c.streakWidthPx / 2;
-    const g = x.createLinearGradient(ux * root, uy * root, ux * end, uy * end); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, C.streak); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.save(); x.globalAlpha *= fade; x.fillStyle = g; x.shadowColor = C.glow; x.shadowBlur = c.litGlowPx;
+    const g = x.createLinearGradient(ux * root, uy * root, ux * end, uy * end); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, W?.streak ?? C.streak); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.save(); x.globalAlpha *= fade; x.fillStyle = g; x.shadowColor = W?.glow ?? C.glow; x.shadowBlur = c.litGlowPx;
     x.beginPath(); x.moveTo(ux * root + px * w0, uy * root + py * w0); x.lineTo(ux * end, uy * end); x.lineTo(ux * root - px * w0, uy * root - py * w0); x.closePath(); x.fill(); x.restore();
   }
   for (const a of PAD_ARMS) {
     const on = lit?.arm === a.arm;
     x.save();
     if (!on && !ready[a.arm] && any) x.globalAlpha *= c.dimAlpha; // this arm has nothing to do
-    x.strokeStyle = on ? C.lit : C.short; x.lineWidth = on ? 3.5 : 2; x.shadowColor = on ? C.glow : C.shadow; x.shadowBlur = on ? c.litGlowPx : 2;
+    x.strokeStyle = on ? (W?.lit ?? C.lit) : C.short; x.lineWidth = on ? 3.5 : 2; x.shadowColor = on ? (W?.glow ?? C.glow) : C.shadow; x.shadowBlur = on ? c.litGlowPx : 2;
     const ang = Math.atan2(a.to[1] - a.from[1], a.to[0] - a.from[0]);
     chevron(a.to[0], a.to[1], ang, c.chevronPx * (on ? c.litScale : 1));
     x.restore();
