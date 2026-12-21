@@ -54,14 +54,24 @@ export function originOf(key, C = INTERIORS) {
   return { x: C.origin.x + i * C.spacing, z: C.origin.z };
 }
 
+/** The floor (into B) and the four walls, each into its own builder so the camera can see through it (see_through.js). */
 function shell(B, R, H) {
-  const { w, d } = R, t = 0.25;
+  const { w, d } = R, t = 0.25, wall = {};
+  for (const id of ['back', 'left', 'right', 'front']) wall[id] = createBuilder();
   B.flat(-w / 2, -d / 2, w / 2, d / 2, 0.01, R.floor);
-  B.block(0, 0, -d / 2 - t / 2, w + 2 * t, H, t, R.wall);
-  for (const s of [-1, 1]) B.block(s * (w / 2 + t / 2), 0, 0, t, H, d, R.wall);
-  for (const s of [-1, 1]) B.block(s * (w / 4 + 0.6), 0, d / 2 + t / 2, w / 2 - 1.2, 1.0, t, R.wall); // low front wall, door gap in the middle
-  B.block(0, 0, -d / 2 + 0.01, w, 0.18, 0.04, R.trim);
-  for (const s of [-1, 1]) B.block(s * (w / 2 - 0.01), 0, 0, 0.04, 0.18, d, R.trim);
+  wall.back.block(0, 0, -d / 2 - t / 2, w + 2 * t, H, t, R.wall);
+  for (const s of [-1, 1]) wall[s < 0 ? 'left' : 'right'].block(s * (w / 2 + t / 2), 0, 0, t, H, d, R.wall);
+  for (const s of [-1, 1]) wall.front.block(s * (w / 4 + 0.6), 0, d / 2 + t / 2, w / 2 - 1.2, 1.0, t, R.wall); // low front wall, door gap in the middle
+  wall.back.block(0, 0, -d / 2 + 0.01, w, 0.18, 0.04, R.trim);
+  for (const s of [-1, 1]) wall[s < 0 ? 'left' : 'right'].block(s * (w / 2 - 0.01), 0, 0, 0.04, 0.18, d, R.trim);
+  return wall;
+}
+
+/** A room's walls as see-through walls in town coordinates: { id: '<room>:back' ..., x0, z0, x1, z1, h }. Pure. */
+export function roomWalls(key, C = INTERIORS) {
+  const R = C.rooms[key], o = originOf(key, C), w = R.w / 2, d = R.d / 2, H = C.height;
+  const seg = (id, ax, az, bx, bz, h) => ({ id: `${key}:${id}`, x0: o.x + ax, z0: o.z + az, x1: o.x + bx, z1: o.z + bz, h, base: 0 });
+  return [seg('back', -w, -d, w, -d, H), seg('left', -w, -d, -w, d, H), seg('right', w, -d, w, d, H), seg('front', -w, d, w, d, 1.0)];
 }
 
 const BUILD = {
@@ -113,9 +123,10 @@ const BUILD = {
 export function buildInteriors(C = INTERIORS) {
   const groups = {}, mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   for (const [k, R] of Object.entries(C.rooms)) {
-    const B = createBuilder(); shell(B, R, C.height); BUILD[k](B, R);
+    const B = createBuilder(), wall = shell(B, R, C.height); BUILD[k](B, R);
     const g = new THREE.Group(); g.add(B.mesh(mat));
-    if (R.sign && typeof document !== 'undefined') { const s = makeSign(R.sign, 4, 0.6, '#3b2f28'); s.position.set(0, C.height - 0.4, -R.d / 2 + 0.15); g.add(s); }
+    g.userData.walls = {}; for (const [id, WB] of Object.entries(wall)) { const m = WB.mesh(mat.clone()); g.add(m); g.userData.walls[`${k}:${id}`] = m; }
+    if (R.sign && typeof document !== 'undefined') { const s = makeSign(R.sign, 4, 0.6, '#3b2f28'); s.position.set(0, C.height - 0.4, -R.d / 2 + 0.15); g.userData.walls[`${k}:back`].add(s); } // fades with its wall
     if (k === 'kitchen') { const pan = itemModel('melee'); pan.position.set(1.0, 0.93, -R.d / 2 + 0.45); pan.userData.itemId = 'frying_pan'; g.add(pan); g.userData.pan = pan; }
     const o = originOf(k, C); g.position.set(o.x, 0, o.z); g.visible = false;
     const light = new THREE.PointLight('#ffe3b0', 18, 14); light.position.set(0, C.height - 0.2, 0); g.add(light);
