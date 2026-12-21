@@ -83,6 +83,9 @@ test('every sim outfit key maps to an engine 1924 outfit or a stand-in', async (
   const g = engineOutfitOf('general', { uniforms, staff });
   assert.ok(cutRank(g.cut, g.rank).sash, 'the general is drawn with the sash');
   assert.equal(g.colors.primary, '#ece6d6', 'the general is off-white, set through the engine colours option');
+  const h = engineOutfitOf('hero', { uniforms, staff }), pr = engineOutfitOf('prisoner', { uniforms, staff });
+  assert.equal(h.cut.tunic, 'tee'); assert.equal(h.cut.trousers, 'bloused'); assert.equal(h.colors.primary, uniforms.palettes.fatigues.primary, 'the hero wears the engine fatigues');
+  assert.equal(pr.colors.primary, uniforms.palettes.prisoner.primary, 'the prisoner wears the faded fatigues');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 0.9);
   assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'td_fall_forward');
   assert.equal(motionFor({ id: 'v', alive: false, conscious: false }, null, 'td_fall_back').action, 'td_fall_back', 'stays down the way he fell');

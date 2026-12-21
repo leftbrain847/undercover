@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.49.0",
-  "commit": "e858c09feb866b1f70a54116be87b835bdaf910d",
+  "commit": "c4613c8b73b8e3d19f7660cbd8e9460b4deef349",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -13,7 +13,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "e29885d7aa88617cf6cc947001288d36850f30c4acacbb5e611a82850fca7703",
+    "README.md": "43c11331b77700d9e04f922934ebf312582da6e8d4fc0372c544c9cea17cd781",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "beard_strands.js": "c44633d78c4df765f1bd6154383cc80cd1e75c2e77d0b7b519e0d711a7291738",
@@ -25,7 +25,7 @@
     "camera.js": "6acdda6bfa69f133028b895e3a4bb060b43ba4254a4d87056f5e08a75d09f8cd",
     "camera_views.js": "805f03fee202e9e8fb9d397fe0b87ab78ee3acce779bb359bac299201186e203",
     "camera_views_ui.js": "116b1fc5ebc0b3f0275fcf419fc2f628ac2761f496a25ddd1cf1236d347bc4a8",
-    "casual_outfit.js": "3263da8212505c89d26c3b78afd44dcc0e13bf6ace45fd7181a2a9126690d301",
+    "casual_outfit.js": "5ae5ef8d273c28874137bbf4a75eb7cfceef63367f1071d7e31a28f095a88fd6",
     "character_controls.js": "17c8dc456d868745f6df471afbf16a11ca9a08f0e3fdcfa52d861eba2eacac4d",
     "character_spec.js": "fb7a13a6c466dd2f1366715750b827886d562fe539cc14404157228eb85707e7",
     "characters.js": "31dd2af1e2c508a993b0ff31791ad8f09e3c8f40f08061b8b927439ba9b22304",
@@ -59,7 +59,7 @@
     "furniture_materials.js": "91c1712f372b083a593cdfbdd0be0cebada58d19edb9f63bebd67bf800a2041b",
     "furniture_parts.js": "8b7ccf7c58075f6cc6a613d3422b27efe2cae77961274a4e69c44d86a843bbf7",
     "furniture_state.js": "2ce615f64acecc880a2325faf37120d9bb6f439f264df52361b803afb99c539a",
-    "gear.js": "6c7aa905e63885a808ad3da6df98c062c863dedbd53da8858d02e85adc260f9f",
+    "gear.js": "debb6eed9958f5d1824547a58c1f3eaec458c8679fd1152ecdb593176ca210c0",
     "gems.js": "f0f83b162678b9273b20a97f598ae7cdb8f9f05e29041c70e093b0ec30d76893",
     "gltf.js": "07d6110f2f0c8401565b426b1246b1e8288384045dfcc77bd3fa719c7acec993",
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
@@ -82,7 +82,7 @@
     "kits/1924/props.js": "b31f7128e9e0ad3be3b5e08d58098e8f4264a3f3c7a7b16f13c6535d0efb6be6",
     "kits/1924/schema.js": "d8d85a9ea0a7d18ee2fcff3e9108a1053abf4b41bc0ae2ffb03a4b21959f0dcb",
     "kits/1924/staff.js": "2aeb96362463e994044c5e57a9b8f9e8262af3f59914796a838eac382f4b71e3",
-    "kits/1924/uniforms.js": "80aec396beebd79512a0494037856982437ca2e5e882ac9973bd3c939aea2c49",
+    "kits/1924/uniforms.js": "302305ab569cd62bf16260260b8154e0e570da316c22804ec74635f89e910eab",
     "kits/1924/vehicles.js": "eb6a7da00d8ca4e24756993573fe7acb44afab0fca1146b2da1ccd10597484fa",
     "kits/1924/verbs.js": "af744d9dedb370f30e5fec09d7fa2b5130e08a0cacc328038cd2a7b09ee2e51c",
     "kits/football/CREDITS.md": "dd44503c0f953fc319a9c7f837624061d420c572d2613a2d540aa93151309806",
@@ -176,7 +176,7 @@
     "stadiums.js": "c10723d335d50e7c022d6dec3702015bbd9e24126008ae418507f536bdfd408d",
     "stepping_stone.js": "271f4b7ecbf447c2770389883acc37aa0ae93c4a58a3353ac25709c021f79ffb",
     "stick.js": "907ec7713f8e3094bf70c9268c5b3e4655c0b734972b060f374e367f96447bd2",
-    "tailored.js": "4bfb7a6c3fe0ec5a3a30e08eabcea3e53527ceecc7e97ae38b5c6f3fb52c7f51",
+    "tailored.js": "fdb2016795d13ad3444a4d00ce052a560c944b263d2523a9b882a88ee0ae4715",
     "takedowns.js": "ef90dce777325e1fc85c2563304bed6b72cf42835d8efd24371a2f150f998ed6",
     "tone.js": "2e6069e165a2282f8ac702d100af429154de60d3747b15af58e9f9e6cabb4232",
     "town_plan.js": "4d876f543c854cc75c8a22123f00e80b6abd24b2c532287aeab5773c3926aa10",
