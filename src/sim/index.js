@@ -502,7 +502,8 @@ export function createSim(opts = {}) {
         suspicion: +p.suspicion.toFixed(3), weapon: p.weapon })),
       player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
-      items: items.filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
+      // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
+      items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       objectives: objectives(), stats: { ...S.stats },
     };
   }
