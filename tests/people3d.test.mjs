@@ -79,7 +79,11 @@ test('every sim outfit key maps to an engine 1924 outfit or a stand-in', async (
     const o = engineOutfitOf(k, { uniforms, staff });
     if (UNIFORM_MAP[k]) { assert.ok(o?.cut && o.colors?.primary, k); } else assert.equal(o, null);
   }
-  assert.ok(engineOutfitOf('general', { uniforms, staff }).rank.sash, 'general wears the sash');
+  const { cutRank } = await import('../vendor/3d_engine/tailored.js');
+  const g = engineOutfitOf('general', { uniforms, staff });
+  assert.ok(cutRank(g.cut, g.rank).sash, 'the general is drawn with the sash');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 0.9);
+  assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'fall_forward');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'seized', seized: true }).action, 'fall_forward');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'walk' }).action, 'run');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'idle', busy: { type: 'knockout' } }).action, 'tk_behind');

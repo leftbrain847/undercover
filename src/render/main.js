@@ -107,7 +107,10 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   const everyone = [...sc.people, me];
   crowd.sync(everyone, camera.position, dt, now / 1000);
-  if (realCrowd) for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId)) crowd.figs.get(id).root.visible = false;
+  if (realCrowd) {
+    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId)) crowd.figs.get(id).root.visible = false; }
+    catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
+  }
   controls.update(s.player, playing ? sim.nearby() : []);
   hudView.update(s, now);
 

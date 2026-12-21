@@ -28,6 +28,7 @@ export const FIG3D = {
   buildPerFrame: 1, // new bodies built per frame, so walking into a crowd doesn't stall a frame
   tones: ['light', 'medium', 'dark'],
   device: 'phone',
+  downAction: 'fall_forward', settleSeconds: 3,
 };
 
 const FILES = {
@@ -64,7 +65,7 @@ function outfitFor(kit, key) {
 export function createRealCrowd(scene, kit, C = FIG3D) {
   const live = new Map(); // id -> { holder, fig, motion, outfit, action }
   const stats = { real: 0, built: 0 };
-  function drop(id) { const r = live.get(id); if (!r) return; scene.remove(r.holder); r.fig.dispose?.(); live.delete(id); }
+  function drop(id) { const r = live.get(id); if (!r) return; scene.remove(r.holder); r.motion.dispose?.(); r.fig.dispose?.(); live.delete(id); }
   function build(p, seed) {
     const outfit = outfitFor(kit, p.outfit); if (!outfit) return null;
     const fig = makeFigure(kit.assets, { spec: { kind: 'character', values: {} }, skin: C.tones[seed % C.tones.length], outfit, team: kit.teams.get(p.outfit), device: C.device });
@@ -86,7 +87,10 @@ export function createRealCrowd(scene, kit, C = FIG3D) {
       if (!r) { if (builds-- <= 0) continue; r = build(p, hash(p.id)); if (!r) continue; live.set(p.id, r); }
       r.holder.position.set(f.x, p.y ?? 0, f.z); r.holder.rotation.y = f.h;
       const m = motionFor(p);
-      if (m.action !== r.action || m.params?.speed !== r.speed) { r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed; }
+      if (m.action !== r.action || m.params?.speed !== r.speed) {
+        const fresh = r.action === null; r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed;
+        if (fresh && m.action === C.downAction) r.motion.update(C.settleSeconds); // a body rebuilt on the ground stays down, no second fall
+      }
       r.motion.update(dt);
       r.fig.update?.(eye);
       drawn.add(p.id);
@@ -94,5 +98,5 @@ export function createRealCrowd(scene, kit, C = FIG3D) {
     stats.real = drawn.size;
     return drawn;
   }
-  return { sync, stats, live };
+  return { sync, stats, live, clear() { for (const id of [...live.keys()]) drop(id); } };
 }
