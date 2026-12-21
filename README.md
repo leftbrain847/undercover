@@ -16,8 +16,8 @@ npm test
 
 ## Deployed
 - Live: (link)
-- Day snapshot: `YYYY-MM-DD - Project` (frozen; never edited)
-- Living version: `live/Project.html` (updated by every later change)
+- Day snapshot: `snapshots/2026-12-20 - Undercover.html` (public; frozen, never edited)
+- Living version: `live/Undercover.html` (updated by every later change)
 
 ## Ship a sprint day
 Set `project` in `sprint.config.json`, then freeze the day's page:
