@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "c4195079ed8a60aa8d10ee145b0e7d02de2eb328",
+  "commit": "b85e97d90fbc142eae3b0a51873d6b931bbd507b",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,9 +14,10 @@
     "street_1924"
   ],
   "files": {
-    "README.md": "0e29b311fdfe101e376b7c2cdd817aa8442b35719862a9ad0756e9488c84db85",
+    "README.md": "912377c5618a7ca3446cc267ba5bccc2b41521398fb7dff0567075bf468e73fd",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
+    "auto_cam.js": "5ec815f461ed960293948aca76f91f4a469ebd55a3a03ba8011fb808ae3b553e",
     "beard_strands.js": "c44633d78c4df765f1bd6154383cc80cd1e75c2e77d0b7b519e0d711a7291738",
     "body_fat.js": "ad38e33128bef8d6c7ceae46cd6a59d6b988db1f5304e7bba127f909b508c26e",
     "boomerang.js": "f52b44b8f6b56f805c731a889d6c2fffc351098fb81cdfdddcf13332f5131b3e",
@@ -34,6 +35,7 @@
     "cloth.js": "9f4174f77b8c208d915d8021f882fec8bd4e7975321a571b139e9c8d29611696",
     "colour_card.js": "c0ac200bb0477201b4abcc5664343e329e63312f6d9b4392aa1ac306271d67de",
     "content.js": "071b3b8191b7616efd1e8a67a10c413385419fb5ec0e2a0a8656ed20441f3028",
+    "control_places.js": "5741e512ccd586d188e1182da826f053aa1cbf1cd54aafcf597f1a35b8d2914b",
     "core.js": "53a2ce2089da39df8a88502ba29708d32b7504c106ca08c6e8860a81cd50b3e2",
     "creature_parts.js": "103554bbe26c33308eb1ff339a603431c1449a076e54be728df7935cd4d23fbf",
     "crowd.js": "5a5f8ba8eb4752920801e89debf85a24e1e9fd2e36847036bf446ac72f330868",
@@ -57,6 +59,7 @@
     "fields.js": "89abfeb4503c82705c05174de647b501995c105bc20594f8d9944c2db0473c9a",
     "figures.js": "1129021399f89e120d6957120a8ca0652d66c3174c29796baa3ecd9df356bc2a",
     "flame.js": "b545f3344380093499f6cf40a8c6570d027b197d2e5ee11a3445e3f4f0fe3259",
+    "flick_pad.js": "f02281946b4260d961ebade01865dd6051074c0483cb332f511425aadc45f5ee",
     "furniture.js": "da6227e69ec40404ee6510b3dd024de612ab25e7f27a73d3845243c17ff9fcaa",
     "furniture_materials.js": "91c1712f372b083a593cdfbdd0be0cebada58d19edb9f63bebd67bf800a2041b",
     "furniture_parts.js": "8b7ccf7c58075f6cc6a613d3422b27efe2cae77961274a4e69c44d86a843bbf7",
@@ -65,7 +68,7 @@
     "gems.js": "f0f83b162678b9273b20a97f598ae7cdb8f9f05e29041c70e093b0ec30d76893",
     "gltf.js": "07d6110f2f0c8401565b426b1246b1e8288384045dfcc77bd3fa719c7acec993",
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
-    "index.js": "6e5a91821459b3d417aaf9fc78367a10254877a1eb3a4f6d6df26c5fb87ef0e3",
+    "index.js": "d072833f8f9bb97053f5d149eb809dce2b155dcadd7861bb9a16cb6896bdb1a8",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "23568e5193b6447906eb34be893be7f9c76d3d3b7da0b02baeaed28c053de7d0",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
@@ -174,6 +177,7 @@
     "motion_state.js": "5a92519e796277aa1d8a4a96a82d57f6d7845b50855da408f206574e7ca993a4",
     "moves.js": "3fedfffeebb75638e120212f5e4f45d55b65df04ef23abe35623b00b46afbf8b",
     "nav.js": "8dcaf92a4f2385ae325818771424bbc952dad09fad8d9fbff9d3f897e003c52e",
+    "pad_draw.js": "d7a1d93cbed7ce358bb037d2419cb2331505015656efe8c1a0208703ee889fd6",
     "pick.js": "1c5337946bbfe90197b6465ab2378d13c07447ca41f6b757099f3cabe16b1d6b",
     "portrait.js": "574afe9027283fed19101f5a7e50317987c5fa04a2ca66b917791609e09aa970",
     "room_camera.js": "5fc7e95382c1ce843c7dc01052cd9bf0909feba6e35a41876ad86d995d238925",
