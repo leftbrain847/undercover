@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "b85e97d90fbc142eae3b0a51873d6b931bbd507b",
+  "commit": "a893026ea8bb6cf42e6fbcbb953813efe3aacc87",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,7 +14,7 @@
     "street_1924"
   ],
   "files": {
-    "README.md": "912377c5618a7ca3446cc267ba5bccc2b41521398fb7dff0567075bf468e73fd",
+    "README.md": "336e126879c13e835911d8559617945a71db9f1abed2b202f772b42da5b51ccb",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "auto_cam.js": "5ec815f461ed960293948aca76f91f4a469ebd55a3a03ba8011fb808ae3b553e",
@@ -68,7 +68,7 @@
     "gems.js": "f0f83b162678b9273b20a97f598ae7cdb8f9f05e29041c70e093b0ec30d76893",
     "gltf.js": "07d6110f2f0c8401565b426b1246b1e8288384045dfcc77bd3fa719c7acec993",
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
-    "index.js": "d072833f8f9bb97053f5d149eb809dce2b155dcadd7861bb9a16cb6896bdb1a8",
+    "index.js": "8c3d7698832810c7c0d9a76be8d93d790b32a14b650ab3986176c72b5523e619",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "23568e5193b6447906eb34be893be7f9c76d3d3b7da0b02baeaed28c053de7d0",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
@@ -197,7 +197,7 @@
     "tone.js": "2e6069e165a2282f8ac702d100af429154de60d3747b15af58e9f9e6cabb4232",
     "town_dress.js": "3f8c54882b8c782ad25690dcc72eb7e46f5e29b165e78ada0e302a18896e4e83",
     "town_plan.js": "8455f3eb62d7d5f4157bedee3813e836e7a4544b01cd1fba900da650fdacacc9",
-    "town_walk.js": "ca507a6eef11d2f10f3ce208dcd208e84bf6f80e707d2e4c71c30427097c2ca7",
+    "town_walk.js": "68f8a2c5322643b91c128e603d2cfa7479c757af8aa4712135bc8d40989afbcb",
     "towns.js": "79e425ce0300af782cf30f5a4222bf52868d5fab114e89760f1afe93cb60847f",
     "underwear.js": "bad5b80eb66aad07afb9590e3436c7769643492b780f5c161ff08b99fb557403",
     "vehicles.js": "fab82b270204dddd8f22b28f96a1ac70ab955f6b5698a3e3564715b23c629b50",

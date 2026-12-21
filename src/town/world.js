@@ -10,7 +10,7 @@
 import TOWN_DATA from '../../data/town.json' with { type: 'json' };
 import TOWN_SPEC from '../../data/town_spec.json' with { type: 'json' };
 import { planTown } from '../../vendor/3d_engine/town_plan.js';
-import { townWalkGrid, townFindPath, townWalkable, townNearestWalkable } from '../../vendor/3d_engine/town_walk.js';
+import { townWalkGrid, townFindPath, townWalkable, townNearestWalkable, townSurfaceY } from '../../vendor/3d_engine/town_walk.js';
 import { ensureEngine } from './engine.js';
 import { townObjects, OBJECTS } from './objects.js';
 
@@ -34,6 +34,8 @@ export function makeTown(data = TOWN_DATA, spec = TOWN_SPEC) {
   const placeLot = new Map(plan.places.map((p) => [p.id, plan.lots.find((l) => l.id === p.lot)]));
 
   town.walkable = (x, z) => townWalkable(grid, x, z);
+  /** The ground's height at (x, z) in metres: 0 on a road, one curb up on sidewalks, open lots and building floors. */
+  town.surfaceY = (x, z) => townSurfaceY(grid, x, z);
   town.seesThrough = (x, z) => townWalkable(sight, x, z);
   /** The nearest open spot to (x, z) (the point itself when open). */
   town.nearest = (x, z, r = TOWN_FRAME.near) => townNearestWalkable(grid, x, z, r) ?? { x, z };

@@ -95,7 +95,7 @@ export function buildLanterns(doors, C = TOWN_FX.lanterns) {
 /** The fountain: a stone basin (four rim walls, a pedestal and a bowl in one merged mesh) with the engine's water in it. */
 export function buildFountain(objects, renderer, C = TOWN_FX.fountain) {
   const o = objects.find((q) => q.id === C.id); if (!o) return null;
-  const group = new THREE.Group(); group.name = 'fountain'; group.position.set(o.x, 0, o.z); group.rotation.y = o.heading;
+  const group = new THREE.Group(); group.name = 'fountain'; group.position.set(o.x, o.y ?? 0, o.z); group.rotation.y = o.heading;
   const B = createBuilder(), W = C.wall, hw = o.w / 2, hd = o.d / 2, P = C.pedestal;
   for (const sgn of [-1, 1]) {
     B.block(0, 0, sgn * (hd - W.thick / 2), o.w, W.height, W.thick, W.color); B.block(0, W.height, sgn * (hd - W.thick / 2), o.w, W.capH, W.thick + 0.1, W.cap);
