@@ -34,6 +34,23 @@ J (01:50): new repos keep rebuilding what 3D_engine already has, because nothing
 - [ ] #6 Interiors framed for a phone: room layouts deeper than wide, or a camera fit that fills portrait and landscape.
 - [ ] #7 Walkable interiors: each interior exposes its floor rect, door gap, walls and solid furniture as a walk grid, so a game can move people inside and exit through the door gap.
 
+- [ ] Rooms as finished scenes (J, 02:17): each of the five game rooms (tribunal, jail cell with its office, kitchen, dining room, balcony) dressed as a finished scene: furniture, era props and lighting, every solid piece blocking movement, NPC stations lined up with the furniture, the hiding spots visible. A headless screenshot of each room in the PR. The other ~17 buildings stay shells tonight.
+- [ ] Reuse first (J, 02:17): before building anything new, take it from what 3D_engine already has, or transform it cheaply (recolour, retexture, rescale, re-key a clip) into something right for 1924 or useful in play. Note each reuse in docs/CATALOG.md. Candidates, cheapest first:
+  - modern kit furniture (100 recipes) recoloured to 1924 wood and brass: desks, filing cabinets, wardrobes (wardrobes double as hiding spots)
+  - flame.js: wall lanterns, the general's cigar ember on the balcony, the stove fire, torches at the gate
+  - motes.js: cigar smoke, chimney smoke, dust in the jail
+  - liquid.js (tomb's water): the river on the west edge, a plaza fountain, spilled soup and wine
+  - vehicles: parked horse carts and the convoy truck, whose cart beds double as hiding spots
+  - ladders.js: a few rooftop routes (stealth paths over the streets)
+  - whip_rope.js: flag ropes, washing lines, the ropes on the prisoner
+  - stepping_stone.js: the residence garden path
+  - stadium crowd shader: cheap onlookers at the execution and the general's speech
+  - portrait.js + faces.js: sepia dossier portraits of the targets for the briefing and pause sheet, and a "wanted" poster of the hero after an alarm
+  - casual_outfit.js: townsfolk to fill the streets
+  - expressions.js: a startled face when someone turns suspicious
+  - broadcast.js camera rails: a short convoy-arrival intro shot
+  - 1924 furniture verbs (sit, use counter): blending in. Sitting at a desk or working a counter in the matching outfit lowers suspicion (Undercover sim, U3)
+
 ## 3D_engine lane E2: People and motion (one session)
 - [ ] #17 Locomotion: football's mocap walk, jog, run, sprint and backpedal (`kits/football` motions, `gait.js` foot planting) into the shared motion set, blended by speed, for any figure. No shrugging shoulders, natural knees.
 - [ ] #17 Clothing fit: the fatigues' t-shirt flares at the shoulders and bunches at the belt. Fit it to the blue-shirt-and-jeans lighthouse standard.
