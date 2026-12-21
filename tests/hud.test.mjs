@@ -17,8 +17,8 @@ test('objectives show the general first, then the prisoner, then the officers', 
 });
 
 test('end screen score lines come from the sim\'s score parts, zeros dropped', () => {
-  const lines = scoreLines({ parts: { kill_general: 5000, alarms: -200, shots: 0 }, total: 4800 });
-  assert.deepEqual(lines, [['General eliminated', 5000], ['Alarms raised', -200]]);
+  const lines = scoreLines({ parts: { take_general: 5000, alarms: -200, shots: 0 }, total: 4800 });
+  assert.deepEqual(lines, [['Took down the general', 5000], ['Alarms raised', -200]]);
 });
 
 test('a full run ends with an over state the end screen can read', () => {
@@ -76,4 +76,13 @@ test('the log sits above the flick pad in portrait and landscape, left of the ca
   }
   assert.ok(logSpot(430, 932).maxWidth < 430 * 0.7, 'narrow enough to leave the right side (camera button) clear');
   assert.equal(shortLine('Halt! You there, stop right now and show your papers to the guard at the gate.').endsWith('…'), false);
+});
+
+test('score lines name each objective ("Took down Colonel Ruffo"), not its id, using the sim\'s real parts', () => {
+  const sim = createSim({ seed: 1 });
+  let s; for (let i = 0; i < 260 && !s?.over; i++) s = sim.tick(5);
+  const os = [{ id: 'take_ruffo', label: 'Take down Colonel Ruffo' }, { id: 'take_general', label: 'Take down General Bombasto' }, { id: 'free_prisoner', label: 'Free your comrade before the execution' }];
+  const lines = scoreLines({ parts: { take_ruffo: 1500, take_general: 5000, free_prisoner: 3000, alarms: -200 } }, undefined, os);
+  assert.deepEqual(lines.map((l) => l[0]), ['Took down Colonel Ruffo', 'Took down General Bombasto', 'Freed your comrade', 'Alarms raised']);
+  for (const [label] of scoreLines(s.over.score, undefined, s.over.objectives)) assert.ok(!/_/.test(label), `${label}: no raw ids on the end screen`);
 });
