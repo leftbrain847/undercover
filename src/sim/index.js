@@ -495,6 +495,10 @@ export function createSim(opts = {}) {
     const rating = player.dead ? 'Killed in action' : clean ? 'Silent Assassin' : C.ratings.find((r) => total >= r.min).label;
     return { total, parts, rating, clean };
   }
+  /** 'complete' once the general is down (however the run ends), 'killed' if you died, else 'truck_left'. */
+  const result = (reason) => (down(byId.general ?? { alive: true, conscious: true }) ? 'complete' : reason === 'player_killed' ? 'killed' : 'truck_left');
+  /** The next thing to do, in words (null when there is nothing to say). */
+  const prompt = () => (!S.over && !player.dead && byId.general && down(byId.general) ? C.prompts.slipAway : null);
   /** The cause chain: first spotter and why, alarm, bodies found, combat, then how it ended. */
   function recap(reason) {
     const out = []; let spotted = false, alarmed = false;
@@ -510,7 +514,7 @@ export function createSim(opts = {}) {
     if (S.over) return;
     if (reason === 'truck_departed') { S.truckGone = true; for (const p of people) if (p.vip && active(p) && !p.boarded) p.boarded = true; }
     S.over = { reason, minute: +(S.t / 60).toFixed(2) };
-    Object.assign(S.over, { objectives: objectives(), score: scoreRun(), recap: recap(reason) });
+    Object.assign(S.over, { result: result(reason), objectives: objectives(), score: scoreRun(), recap: recap(reason) });
     say(reason === 'exfil' ? 'You slip away over the wall.' : reason === 'truck_departed' ? 'The truck rumbles out through the gate.' : 'Mission over.');
   }
 
@@ -539,7 +543,7 @@ export function createSim(opts = {}) {
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
-      objectives: objectives(), stats: { ...S.stats },
+      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(),
       // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };
