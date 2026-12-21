@@ -1,6 +1,15 @@
 # Overnight log (0.0.06)
 
 One line per merge: time ET, repo #PR, what, test link. Each session ends with a Summary.
+- 02:19 3D_engine #141 (lane E2 #17): locomotion for anyone, `withLocomotion` (stand, walk, jog, run, sprint, move by speed, backpedal); shoulders settled (were 4.4–6.3 cm hunched, now within 1.5 cm of the stand); planted knees keep 8° (`MOTION.plant.minKnee`, all games; were locking straight at 1.7°). Test: tests/locomotion.test.mjs.
+- 02:27 3D_engine #145 (lane E2 #17): fatigues tee fits like the casual t-shirt (shoulder 1.7 cm off the skin, was 2.3; casual 1.6) and tapers into the belt over 20 cm (no ridge). Test: tests/tee_fit.test.mjs.
+- 02:34 3D_engine #149 (lane E2 #16): street moves `withMoves`: vault, crouch, crouch_walk, slide_cover, drag_back, hit reactions (`hitReaction`); the takedown `drag` now steps backwards. Test: tests/moves.test.mjs.
+- 02:38 3D_engine #152 (lane E2 #13): crowd skin, `crowdSkin(seed)` → one shared tan range, seed only, worn as `makeFigure({ skinTint })`; `crowdFace(seed)`. Test: tests/crowd_skin.test.mjs.
+- 02:42 3D_engine #154 (lane E2 #16): wall climb, keyed and baked per height (1.4/1.8/2.2/2.6 m); `wallMove(h)`, `wallClimb(h)` (action, then move the root forward/up). Test: tests/moves.test.mjs.
+
+### Summary: 3D People 0.0.06 (3D_engine lane E2), done 02:50
+All four E2 items merged on green CI, each with its CATALOG.md entry in the same PR: #141 locomotion (shoulders down, soft knees), #145 tee fit, #149 street moves (vault, crouch, crouch-walk, slide into cover, drag-back, hit reactions), #152 crowd skin, #154 wall climb. Not done: the short-sleeve bulge at the shoulder while running (all shirts; one attempt reverted, see questions_for_j.md). Undercover has already re-vendored the moves and tee fit (#59) and adopted the crowd skin (#65); locomotion and the climb arrive with its next re-vendor (U3).
+
 - 02:13 3D_engine #138 (lane E0): docs/CATALOG.md ("I need X → use Y", every capability, who uses it, limits, what's missing) and docs/START_A_GAME.md; README top and CLAUDE.md point at them; tests/docs.test.mjs fails if an exported module lacks a catalog entry or a snippet calls a name the engine doesn't export.
 - 02:06 undercover #31 (U1 #2): sim over.recap, the cause chain (spotter and why, alarm, bodies, combat, end), capped at 8 lines; tests/sim_recap.test.mjs
 - 02:08 undercover #33 (U1 #3): challenge beat, 4 s "You there, who are you?" stage before the alarm; suspicion x0.5 in rooms
