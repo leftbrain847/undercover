@@ -129,3 +129,34 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
     },
   };
 }
+
+/**
+ * Keep the camera on the player's side of free-standing walls (the retaining wall, the perimeter): walls are
+ * { a: {x, z}, b: {x, z}, height }. If the line from the player to the camera crosses one below its top, the camera
+ * stops short of it (gap m).
+ */
+export function clampToWalls(from, to, walls, gap = 0.35, lift = 3.5) {
+  // first choice: rise over the wall (up to `lift` m above where the camera wanted to be) and keep the distance
+  // (the height the camera needs so the sight line clears the wall's top where it crosses)
+  const over = Math.max(0, ...walls.map((w) => { const t = crosses(from, to, w); return t > 0 ? from.y + (w.height + 0.5 - from.y) / t : 0; }));
+  if (over > to.y && over - to.y <= lift) return clampToWalls(from, { ...to, y: over }, walls, gap, -1);
+  let tMin = 1;
+  const dx = to.x - from.x, dz = to.z - from.z;
+  for (const w of walls) {
+    const ex = w.b.x - w.a.x, ez = w.b.z - w.a.z, den = dx * ez - dz * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((w.a.x - from.x) * ez - (w.a.z - from.z) * ex) / den, u = ((w.a.x - from.x) * dz - (w.a.z - from.z) * dx) / den;
+    if (t <= 0 || t >= tMin || u < 0 || u > 1) continue;
+    const y = from.y + (to.y - from.y) * t;
+    if (y > w.height + 0.3) continue;
+    tMin = Math.max(0, t - gap / Math.max(1e-6, Math.hypot(dx, dz)));
+  }
+  return { x: from.x + dx * tMin, y: from.y + (to.y - from.y) * tMin, z: from.z + dz * tMin };
+}
+
+function crosses(from, to, w) {
+  const dx = to.x - from.x, dz = to.z - from.z, ex = w.b.x - w.a.x, ez = w.b.z - w.a.z, den = dx * ez - dz * ex;
+  if (Math.abs(den) < 1e-9) return -1;
+  const t = ((w.a.x - from.x) * ez - (w.a.z - from.z) * ex) / den, u = ((w.a.x - from.x) * dz - (w.a.z - from.z) * dx) / den;
+  return t > 0 && t < 1 && u >= 0 && u <= 1 && from.y + (to.y - from.y) * t <= w.height + 0.3 ? t : -1;
+}

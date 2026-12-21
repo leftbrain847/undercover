@@ -52,3 +52,16 @@ test('drawn people: only those in the player\'s room (or outdoors with them); a 
   assert.ok(Math.hypot(v[1].x, v[1].z) < 1.5);
   assert.deepEqual(visiblePeople({ ...s, player: { ...s.player, room: 'kitchen' } }).map((p) => p.id), ['k']);
 });
+
+test('camera rises over or stops short of a free-standing wall it would see from behind, but can look over it from high up', async () => {
+  const { clampToWalls } = await import('../src/render/controls.js');
+  const wall = [{ a: { x: -5, z: 0 }, b: { x: 5, z: 0 }, height: 1.9 }];
+  const low = clampToWalls({ x: 0, y: 1.6, z: 2 }, { x: 0, y: 1.9, z: -2 }, wall, 0.35, 0);
+  assert.ok(low.z > 0, 'stays on the player\'s side when it may not rise');
+  const lifted = clampToWalls({ x: 0, y: 1.6, z: 2 }, { x: 0, y: 1.9, z: -2 }, wall);
+  assert.ok(lifted.z === -2 && lifted.y > 1.9 + 0.3, 'rises over a low wall and keeps its distance');
+  const high = clampToWalls({ x: 0, y: 1.6, z: 2 }, { x: 0, y: 8, z: -6 }, wall);
+  assert.equal(high.z, -6);
+  const beside = clampToWalls({ x: 9, y: 1.6, z: 2 }, { x: 9, y: 1.9, z: -2 }, wall);
+  assert.equal(beside.z, -2);
+});
