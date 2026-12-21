@@ -12,7 +12,7 @@ sim.act(oneOfNearby);                 // pass an entry from nearby() back to act
 sim.act({ type: 'equip', itemId });   // pick which held item is in hand
 ```
 
-State: `clockMin` (0 to 20), `alert` (`calm` / `suspicious` / `search` / `combat`), `warned`, `log[]` ({min, text}), `objectives[]` ({id, label, primary, status: open/done/failed}), `stats`, `over` (null, or {reason: truck_departed / exfil / player_killed, minute, objectives, score: {total, parts, rating, clean}}).
+State: `clockMin` (0 to 20), `alertness` (bodies found so far, 0 to 3: everyone notices faster), `alert` (`calm` / `suspicious` / `search` / `combat`), `warned`, `log[]` ({min, text}), `objectives[]` ({id, label, primary, status: open/done/failed}), `stats`, `over` (null, or {reason: truck_departed / exfil / player_killed, minute, objectives, score: {total, parts, rating, clean}}).
 
 - `people[]`: id, name, role (target, bodyguard, prisoner, escort, executioner, jailer, clerk, staff, guard), rank, outfit, x, z (metres, town_plan frame), heading (radians, 0 = +z), room (null outdoors), anim (idle, walk, march, run, sit, smoke, work, serve, aim, seized, down), seized, alive, conscious, hidden, boarded, escaped, suspicion (0 to 1), weapon.
 - `player`: x, z, heading, room, outfit, hp, item (held), items, carrying, dead, busy.
@@ -25,3 +25,12 @@ Rooms are zones, not geometry yet: someone in a room stands at the building's do
 Action types from `nearby()`: knockout, eliminate, take_outfit, take_gun, drag, drop, hide_body, pick_up, use_item (poison or throw), shoot, free, enter, exit, exfil.
 
 Debug and tests: `sim.teleport(locationKey | {x, z, room})`, `sim.debug({ outfit, items, invisible })`.
+
+## Tonight's MVP rules (J, 2026-12-20)
+
+- The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.
+- Ranks by chain (data/outfits.json): military general (off-white, sash) > colonel (dark blue) > sergeant (tan) > private (green); kitchen chef > line cook; dining server > bus boy. Within a chain, anyone of higher rank stops and questions you up close. Chains don't question each other; rooms your outfit doesn't belong in are trespass.
+- Targets are taken down by tackling: an objective is done when its target is down.
+- A body found raises alertness (search, plus everyone notices faster for the rest of the run). It never ends the run.
+- Silent Assassin: the general down, never spotted, no body found, no shots, nobody killed. Tackling bystanders for their clothes only costs points.
+- Outfit keys: hero, prisoner, underwear, private, sergeant, colonel, general, line_cook, chef, bus_boy, server. Each has a `look` line describing what to draw.

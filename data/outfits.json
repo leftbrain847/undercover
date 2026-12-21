@@ -1,15 +1,102 @@
 {
- "$comment": "What each outfit is worth as a disguise. rank: who outranks whom (a higher-ranked observer can question a lower outfit up close). knownBy: the lowest observer rank that knows the real wearers by sight and sees through a stranger in this outfit within recognizeAt metres (null = nobody: there are too many of them to know). suspicious: wearing it anywhere military can see you is a problem on its own.",
- "civilian":  { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Your own clothes" },
- "prisoner":  { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Prisoner's rags" },
- "underwear": { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Underwear" },
- "private":   { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Private" },
- "cook":      { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Cook" },
- "waiter":    { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Waiter" },
- "jailer":    { "rank": 1,  "knownBy": 1,    "recognizeAt": 3, "suspicious": false, "label": "Jailer" },
- "clerk":     { "rank": 1,  "knownBy": 4,    "recognizeAt": 3, "suspicious": false, "label": "Tribunal clerk" },
- "sergeant":  { "rank": 1,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Sergeant" },
- "bodyguard": { "rank": 2,  "knownBy": 2,    "recognizeAt": 4, "suspicious": false, "label": "Bodyguard" },
- "officer":   { "rank": 4,  "knownBy": 1,    "recognizeAt": 5, "suspicious": false, "label": "Officer" },
- "general":   { "rank": 6,  "knownBy": 0,    "recognizeAt": 9, "suspicious": false, "label": "General" }
+ "$comment": "Disguise rules. chain + rank: within a chain, anyone of higher rank stops and questions you up close (military: private < sergeant < colonel < general; kitchen: line cook < chef; dining: bus boy < server). Chains don't question each other; trespassing a room your outfit doesn't belong in is its own rule. knownBy: the lowest rank in the same chain that knows the real wearers by sight and sees through a stranger within recognizeAt metres (null = nobody). suspicious: wearing it anywhere you can be seen is a problem on its own. look: what the renderer draws.",
+ "hero": {
+  "chain": null,
+  "rank": -1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": true,
+  "label": "Your own clothes",
+  "look": "1920s suit and hat"
+ },
+ "prisoner": {
+  "chain": null,
+  "rank": -1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": true,
+  "label": "Prisoner's clothes",
+  "look": "prisoner"
+ },
+ "underwear": {
+  "chain": null,
+  "rank": -1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": true,
+  "label": "Underwear",
+  "look": "vest and shorts"
+ },
+ "private": {
+  "chain": "military",
+  "rank": 0,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Private",
+  "look": "green uniform"
+ },
+ "sergeant": {
+  "chain": "military",
+  "rank": 1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Sergeant",
+  "look": "tan uniform"
+ },
+ "colonel": {
+  "chain": "military",
+  "rank": 2,
+  "knownBy": 1,
+  "recognizeAt": 5,
+  "suspicious": false,
+  "label": "Colonel",
+  "look": "dark blue uniform"
+ },
+ "general": {
+  "chain": "military",
+  "rank": 3,
+  "knownBy": 0,
+  "recognizeAt": 9,
+  "suspicious": false,
+  "label": "General",
+  "look": "off-white uniform with sash"
+ },
+ "line_cook": {
+  "chain": "kitchen",
+  "rank": 0,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Line cook",
+  "look": "line cook whites"
+ },
+ "chef": {
+  "chain": "kitchen",
+  "rank": 1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Chef",
+  "look": "chef's whites and toque"
+ },
+ "bus_boy": {
+  "chain": "dining",
+  "rank": 0,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Bus boy",
+  "look": "bus boy jacket"
+ },
+ "server": {
+  "chain": "dining",
+  "rank": 1,
+  "knownBy": null,
+  "recognizeAt": 0,
+  "suspicious": false,
+  "label": "Server",
+  "look": "server's jacket"
+ }
 }

@@ -24,6 +24,7 @@ export function createSim(opts = {}) {
   const S = {
     t: 0, alert: 'calm', searchLeft: 0, warned: false, combat: false, truckGone: false, over: null,
     log: [], fired: new Set(),
+    alertness: 0, // bodies found so far (capped): makes everyone quicker to notice
     stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
   };
   const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
@@ -170,16 +171,18 @@ export function createSim(opts = {}) {
   }
 
   function perceive(dt) {
-    const fit = outfits[player.outfit] ?? outfits.civilian, sus = C.suspicion, mult = S.warned ? sus.warnedMult : 1;
+    const fit = outfits[player.outfit] ?? outfits.hero, sus = C.suspicion;
+    const mult = (S.warned ? sus.warnedMult : 1) * (1 + sus.alertnessStep * S.alertness);
     for (const o of people) {
       if (!active(o) || o.role === 'prisoner' || player.dead) continue;
       const d = C.debug.invisiblePlayer ? Infinity : sees(o, player);
       let rate = 0;
       if (d < Infinity) {
         if (fit.suspicious && d <= sus.noticeAt) rate += sus.civilian;
-        if (fit.knownBy != null && o.rank >= fit.knownBy && d <= fit.recognizeAt) rate += sus.seenThrough;
+        const mine = outfits[o.outfit] ?? {}, sameChain = !!fit.chain && mine.chain === fit.chain;
+        if (sameChain && fit.knownBy != null && mine.rank >= fit.knownBy && d <= fit.recognizeAt) rate += sus.seenThrough;
         if (player.room && !rooms[player.room].allowed.includes(player.outfit)) rate += sus.trespass;
-        if (fit.rank >= 0 && o.rank > fit.rank && d <= sus.questionAt) rate += sus.questioned;
+        if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) rate += sus.questioned; // a higher rank stops you
         if (player.carrying) rate += sus.carrying;
         if (holdingGun() && !S.combat) rate += sus.holdingGun;
       }
@@ -196,7 +199,8 @@ export function createSim(opts = {}) {
         if (o === b || sees(o, b) === Infinity) continue;
         b.found = true;
         if (b.accident) { say(`${o.name} finds ${b.name}. A terrible accident, surely.`); break; }
-        S.stats.bodiesFound++; say(`${o.name} finds ${b.name}'s body and raises the alarm!`); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
+        S.stats.bodiesFound++; S.alertness = Math.min(C.suspicion.alertnessMax, S.alertness + 1);
+        say(`${o.name} finds ${b.name}! Everyone's on edge now.`); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
         break;
       }
     }
@@ -328,7 +332,7 @@ export function createSim(opts = {}) {
         continue;
       }
       if (active(p)) {
-        out.push({ type: 'knockout', targetId: p.id, label: `Knock out ${p.name}` });
+        out.push({ type: 'knockout', targetId: p.id, label: `Tackle ${p.name}` });
         out.push({ type: 'eliminate', targetId: p.id, label: `Eliminate ${p.name}` });
       } else {
         if (p.outfit !== 'underwear' && p.outfit !== player.outfit) out.push({ type: 'take_outfit', targetId: p.id, label: `Take the ${outfits[p.outfit]?.label ?? p.outfit} outfit` });
@@ -351,8 +355,8 @@ export function createSim(opts = {}) {
     if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
     if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
     if (player.room) out.push({ type: 'exit', label: 'Step outside' });
-    if (!byId.general?.alive) for (const k of day.player.exfil ?? []) if (!player.room && dist(T.where(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
-    return out;
+    if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(T.where(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
+    return out.filter((n) => C.actions.includes(n.type));
   }
 
   /** The player does something. Returns true if it happened. */
@@ -448,7 +452,7 @@ export function createSim(opts = {}) {
   function objectives() {
     return day.objectives.map((o) => {
       let status = 'open';
-      if (o.target) { const t = byId[o.target]; if (t && !t.alive) status = 'done'; else if (S.over && (t?.boarded || S.truckGone)) status = 'failed'; }
+      if (o.target) { const t = byId[o.target]; if (t && down(t)) status = 'done'; else if (S.over && (t?.boarded || S.truckGone)) status = 'failed'; }
       if (o.id === 'free_prisoner') { const p = byId.prisoner; status = p?.escaped || (p?.freed && p?.alive) ? 'done' : p && !p.alive ? 'failed' : 'open'; }
       if (S.over && status === 'open') status = 'failed';
       return { id: o.id, label: o.label, primary: !!o.primary, status };
@@ -463,7 +467,9 @@ export function createSim(opts = {}) {
     parts.alarms = S.stats.alarms * sc.alarm; parts.bodiesFound = S.stats.bodiesFound * sc.bodyFound; parts.shots = S.stats.shots * sc.shotFired;
     parts.accidents = people.filter((p) => p.role === 'target' && p.accident).length * sc.accident;
     const total = Object.values(parts).reduce((a, b) => a + b, 0);
-    const clean = !byId.general?.alive && S.stats.alarms === 0 && S.stats.bodiesFound === 0 && S.stats.shots === 0 && hurt.every((p) => p.alive && p.conscious);
+    // Silent Assassin: the general down, never spotted, no body found, no shots, nobody killed who wasn't a target
+    // (tackling bystanders for their clothes is allowed; it only costs points)
+    const clean = down(byId.general ?? { alive: true, conscious: true }) && S.stats.alarms === 0 && S.stats.bodiesFound === 0 && S.stats.shots === 0 && hurt.every((p) => p.alive);
     const rating = player.dead ? 'Killed in action' : clean ? 'Silent Assassin' : C.ratings.find((r) => total >= r.min).label;
     return { total, parts, rating, clean };
   }
@@ -490,7 +496,7 @@ export function createSim(opts = {}) {
     S.alert = S.combat ? 'combat' : S.searchLeft > 0 ? 'search' : anyWary ? 'suspicious' : 'calm';
     const log = S.log; if (drain) S.log = [];
     return {
-      clockMin: +(S.t / 60).toFixed(3), alert: S.alert, warned: S.warned, over: S.over, log,
+      clockMin: +(S.t / 60).toFixed(3), alert: S.alert, alertness: S.alertness, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
         anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
         suspicion: +p.suspicion.toFixed(3), weapon: p.weapon })),

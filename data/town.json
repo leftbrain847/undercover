@@ -340,58 +340,58 @@
    "place": "cityhall",
    "allowed": [
     "general",
-    "officer",
-    "bodyguard",
-    "private",
-    "clerk"
+    "colonel",
+    "sergeant",
+    "private"
    ]
   },
   "holding_cell": {
    "place": "precinct",
    "allowed": [
-    "private",
-    "jailer",
-    "officer",
     "general",
-    "bodyguard"
+    "colonel",
+    "sergeant",
+    "private"
    ]
   },
   "jail_office": {
    "place": "precinct",
    "allowed": [
-    "private",
-    "jailer",
-    "officer",
     "general",
-    "bodyguard"
+    "colonel",
+    "sergeant",
+    "private"
    ]
   },
   "kitchen": {
    "place": "hill",
    "allowed": [
-    "cook",
-    "waiter",
-    "officer",
+    "chef",
+    "line_cook",
+    "server",
+    "bus_boy",
     "general",
-    "bodyguard"
+    "colonel",
+    "sergeant"
    ]
   },
   "dining_room": {
    "place": "hill",
    "allowed": [
-    "waiter",
-    "officer",
+    "server",
+    "bus_boy",
     "general",
-    "bodyguard"
+    "colonel",
+    "sergeant"
    ]
   },
   "balcony": {
    "place": "hill",
    "allowed": [
-    "officer",
     "general",
-    "bodyguard",
-    "waiter"
+    "colonel",
+    "sergeant",
+    "server"
    ]
   }
  },
