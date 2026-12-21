@@ -112,6 +112,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   // every touch has one owner, decided where it starts (touch_route.js): the pad, the stick, the camera button, pause, or the camera view
   const router = createTouchRouter({
     places: () => S.places,
+    screen: () => ({ w: S.w, h: S.h }),
     hooks: {
       stick(v, knob) { S.v = v; S.knob = knob; },
       flick: (arm) => fire(arm),

@@ -14,6 +14,21 @@ export const PLACES = {
   layouts: { play: { ...CONTROL_PLACES.layouts.play, pause: 'follow' } }, // pause: where its CSS puts it (the game passes that spot)
 };
 
+/**
+ * The pad's corner zone (J, 2026-12-21, option A: tackles missed because a flick starting just off the pad went to the camera).
+ * A touch that starts in the pad's corner of the screen, on no other control, is a pad flick: from the bottom edge up to just
+ * below the camera button, and from the pad's side edge to the screen's midline. The side swap mirrors it (the zone follows
+ * the pad). The stick, camera button and pause keep their own footprints and win where they overlap.
+ */
+export const PAD_ZONE = { belowCameraGapPx: 6, midlineFrac: 0.5 };
+
+/** The zone as a rect { minX, maxX, minY, maxY } (px) for the current places and screen, or null without a screen size. Pure. */
+export function padZone(places, screen, Z = PAD_ZONE, C = PLACES) {
+  if (!screen || !(screen.w > 0) || !places.pad) return null;
+  const mid = screen.w * Z.midlineFrac, left = places.pad.x < mid, top = (places.camera ? places.camera.y + (C.radiusPx.camera ?? 0) + Z.belowCameraGapPx : places.pad.y - (C.radiusPx.pad ?? 0));
+  return { minX: left ? 0 : mid, maxX: left ? mid : screen.w, minY: top, maxY: screen.h };
+}
+
 /** Where every control sits now: { pad, stick, camera, pause } (px). pause: the pause button's centre, or null (hidden). */
 export function placesNow(w, h, side, pause = null, C = PLACES) {
   const at = resolvePlaces(null, w, h, pause, side, C);
@@ -21,13 +36,17 @@ export function placesNow(w, h, side, pause = null, C = PLACES) {
 }
 
 /** The owner of a touch starting at p: a control id, or 'view' (the camera) when it starts on none. */
-export const ownerAt = (p, places, C = PLACES) => controlAt(p, places, C) ?? 'view';
+export function ownerAt(p, places, C = PLACES, screen = null) {
+  const own = controlAt(p, places, C); if (own) return own; // the stick, camera button, pause and the pad itself win
+  const z = padZone(places, screen, PAD_ZONE, C);
+  return z && p.x >= z.minX && p.x <= z.maxX && p.y >= z.minY && p.y <= z.maxY ? 'pad' : 'view';
+}
 
 /**
  * The router. hooks: { stick(v, knob|null), flick(arm), camera(), pause(), viewDown(t), viewTurn(dxPx), viewEnd(totalDxPx, ms) }.
  * places(): the controls' current spots. Feed it down / move / up / cancel for every pointer.
  */
-export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK }) {
+export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK, screen = () => null }) {
   const owners = new Map(); // pointerId -> { owner, ... }
   let stickId = null;
   const centre = () => places().stick;
@@ -37,7 +56,7 @@ export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK }) {
     get stickHeld() { return stickId !== null; },
     down(id, x, y, t = 0) {
       if (owners.has(id)) return owners.get(id).owner; // a pointer has one owner for life
-      const owner = ownerAt({ x, y }, places());
+      const owner = ownerAt({ x, y }, places(), PLACES, screen());
       if (owner === 'stick') { if (stickId !== null) { owners.set(id, { owner: 'none' }); return 'none'; } stickId = id; owners.set(id, { owner }); stickAt(x, y); }
       else if (owner === 'pad') owners.set(id, { owner, samples: [{ x, y, at: t }] });
       else if (owner === 'camera') { owners.set(id, { owner }); hooks.camera?.(); }
