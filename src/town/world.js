@@ -25,7 +25,7 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
   const U = plan.U;
   // solid stashes (crates, closets) block walking, so nobody walks through or stands on them; bushes stay walkable
   for (const [k, st] of Object.entries(data.stashes ?? {})) {
-    if (k.startsWith('$') || st.kind === 'bushes') continue;
+    if (k.startsWith('$') || st.kind === 'bushes' || !st.at) continue; // room stashes and bushes don't block
     const h = (st.size ?? 1.2) / 2, x = st.at[0] * U, z = st.at[1] * U;
     blockRect(plan, [x - h, z - h, x + h, z + h]);
   }
@@ -53,7 +53,7 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
   /** Any location key (spot, stash, room or place) to metres. */
   town.where = (key) => {
     if (data.spots[key]) return town.spot(key);
-    if (data.stashes?.[key]) { const c = data.stashes[key].at; return nearestWalkable(plan, c[0] * U, c[1] * U); }
+    if (data.stashes?.[key]) { const st = data.stashes[key]; if (st.room) return town.room(st.room).door; const c = st.at; return nearestWalkable(plan, c[0] * U, c[1] * U); }
     if (data.rooms[key]) return town.room(key).door;
     return town.placeSpot(key);
   };

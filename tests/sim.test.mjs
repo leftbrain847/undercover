@@ -222,3 +222,22 @@ test('crates and closets are solid: the player cannot walk onto one', () => {
     assert.ok(!(Math.abs(s.player.x - at.x) < 0.6 && Math.abs(s.player.z - at.z) < 0.6), `walked onto the crate at tick ${i}`);
   }
 });
+
+test('carry a body into the kitchen and hide it in the pantry; ▼ offers hiding before dropping', () => {
+  const sim = ghost();
+  sim.teleport('kitchen');
+  sim.act({ type: 'knockout', targetId: 'cook_1' }); finish(sim);
+  assert.ok(sim.act({ type: 'drag', targetId: 'cook_1' }));
+  const types = sim.nearby().map((n) => n.type);
+  assert.ok(types.indexOf('hide_body') >= 0 && types.indexOf('hide_body') < types.indexOf('drop'));
+  assert.ok(sim.act({ type: 'hide_body', stashId: 'pantry_kitchen' }));
+  const s = finish(sim);
+  assert.equal(who(s, 'cook_1').hidden, true);
+  assert.equal(s.stashes.find((x) => x.id === 'pantry_kitchen').used, 1);
+});
+
+test('the state lists every stash with its spot and how full it is', () => {
+  const s = ghost().state;
+  assert.ok(s.stashes.length >= 12);
+  for (const st of s.stashes) assert.ok(Number.isFinite(st.x) && Number.isFinite(st.z) && st.capacity > 0, st.id);
+});

@@ -272,6 +272,7 @@ export function buildTown3D(town, C = TOWN3D) {
   // body stashes in the open town: crates, bushes, closets
   info.stashes = [];
   for (const [id, st] of Object.entries(town.data.stashes ?? {})) {
+    if (!st.at) continue; // room stashes (pantry, closets) are drawn by their interior
     if (id.startsWith('$')) continue;
     const x = st.at[0] * town.U, z = st.at[1] * town.U; stashModel(B, st.kind, x, z); info.stashes.push({ id, kind: st.kind, x, z });
   }
