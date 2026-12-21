@@ -60,6 +60,10 @@ export function makeTown(data = TOWN_DATA, spec = TOWN_SPEC) {
     const r = town.lotRect(key); if (!r) throw new Error(`unknown place: ${key}`);
     return town.nearest((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2);
   };
+  // named spots never move, so each is looked up once (the sim asks for every stash's spot every tick, and each lookup scans up to
+  // TOWN_FRAME.near m of the grid for open ground: 10 ms a tick before this); callers get their own copy
+  const once = (f) => { const seen = new Map(); return (key) => { let v = seen.get(key); if (v === undefined) seen.set(key, v = f(key)); return structuredClone(v); }; };
+  town.spot = once(town.spot); town.placeSpot = once(town.placeSpot);
   /** A room inside a building: its place key and where people stand to enter it. */
   town.room = (key) => {
     const r = data.rooms[key];
@@ -67,12 +71,12 @@ export function makeTown(data = TOWN_DATA, spec = TOWN_SPEC) {
     return { key, ...r, door: town.placeSpot(r.place) };
   };
   /** Any location key (spot, stash, room or place) to metres. */
-  town.where = (key) => {
+  town.where = once((key) => {
     if (data.spots[key]) return town.spot(key);
     if (data.stashes?.[key]) { const st = data.stashes[key]; if (st.room) return town.room(st.room).door; return town.nearest(st.at[0] * U, st.at[1] * U); }
     if (data.rooms[key]) return town.room(key).door;
     return town.placeSpot(key);
-  };
+  });
   /** Walking route between two location keys (or {x,z} points): points in metres, and its length. */
   town.route = (a, b) => {
     const pa = typeof a === 'string' ? town.where(a) : a, pb = typeof b === 'string' ? town.where(b) : b;
