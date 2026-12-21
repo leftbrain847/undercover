@@ -56,8 +56,10 @@ Object.assign(OUTFITS, {
   line_cook: { ...OUTFITS.cook, hat: 'beret', hatColor: '#ffffff', belly: 1, moustache: false },
   server: { ...OUTFITS.waiter },
   bus_boy: { ...OUTFITS.waiter, vest: '#7a1f1f', bowtie: false, tray: false },
-  hero: { ...OUTFITS.civilian },
+  // J (2026-12-20): hero and prisoner wear no hat; light green t-shirt and camo fatigues (data/outfits.json look)
+  hero: { coat: '#a9c48a', trousers: '#6f6a44', boots: '#1d1a17', hat: 'none', hair: '#2a1d14', camo: ['#8a6f45', '#1d1a17'] },
 });
+OUTFITS.prisoner = { ...OUTFITS.hero, coat: '#9db582', bandage: true, sling: true, torn: true };
 
 const G = {}; // shared geometries
 function geos() {
@@ -135,6 +137,7 @@ function buildPerson(outfitKey, seed) {
   if (O.sash) { const s = part(torso, g.box, O.sash, 0, 0.36, 0, 0.46 * b, 0.07, 0.32 * b); s.rotation.z = 0.6; }
   for (let i = 0; i < (O.medals ?? 0); i++) part(torso, g.sphere, i % 2 ? '#d8b13a' : '#c9c9c9', -0.12 + (i % 3) * 0.05 + 0.02, 0.5 - Math.floor(i / 3) * 0.06, 0.15 * b + 0.01, 0.022, 0.022, 0.012);
   if (O.keys) part(torso, g.cyl, '#c9a74a', 0.2, -0.02, 0.1, 0.05, 0.02, 0.05);
+  if (O.camo) for (let i = 0; i < 6; i++) part(torso, g.box, O.camo[i % 2], (i % 3 - 1) * 0.11, -0.02 + (i > 2 ? 0.05 : -0.04), 0.13 - (i % 2) * 0.26, 0.09, 0.05, 0.01);
   if (O.torn) part(torso, g.box, '#c96a5a', 0.08, 0.3, 0.155, 0.08, 0.05, 0.01);
   if (O.cape) part(torso, g.box, O.cape, 0, 0.3, -0.17 * b, 0.44 * b, 0.62, 0.03);
   // head
@@ -174,6 +177,7 @@ function buildPerson(outfitKey, seed) {
     part(hp, g.cap, O.trousers, 0, -0.22, 0, 0.085, 0.2, 0.085);
     const kn = joint(hp, 0, -0.47, 0);
     part(kn, g.cap, O.trousers, 0, -0.2, 0, 0.075, 0.18, 0.075);
+    if (O.camo) { part(hp, g.box, O.camo[0], 0.02 * s, -0.2, 0.07, 0.08, 0.1, 0.03); part(kn, g.box, O.camo[1], -0.02 * s, -0.12, 0.065, 0.07, 0.07, 0.03); part(hp, g.box, O.camo[1], -0.03 * s, -0.32, -0.07, 0.07, 0.08, 0.03); }
     part(kn, g.box, O.boots, 0, -0.44, 0.05, 0.13, 0.1, 0.26);
     return { hp, kn };
   };
