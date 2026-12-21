@@ -25,6 +25,7 @@ import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup, buildFx } from './props.js';
 import { updateFlames } from '../../vendor/3d_engine/flame.js';
 import { updateMotes } from '../../vendor/3d_engine/motes.js';
+import { createGroundFollower } from './ground_y.js';
 import { updateLiquids } from '../../vendor/3d_engine/liquid.js';
 import { buildChimneys, buildFountain, buildLanterns, jailDust, TOWN_FX } from './town_fx.js';
 
@@ -44,11 +45,12 @@ const town = makeTown();
 const sim = createSim({ seed: RENDER.seed, town }); // first: the town's climb spot is built where the sim puts the entry
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry });
 scene.add(town3d.group);
+const onGround = (list) => list.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })); // placed things carry the ground's height
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
 town3d.group.add(buildLanterns(town3d.info.doors).group); // wall lanterns by the street doors
-town3d.group.add(buildFountain(town.objects, renderer).group); // the plaza fountain (liquid.js water)
+town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
@@ -84,13 +86,14 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
 const interiors = buildRooms();
 for (const g of Object.values(interiors.groups)) scene.add(g);
 interiors.groups[TOWN_FX.jailDust.room]?.add(jailDust()); // dust in the cell block
+const ground = createGroundFollower(); // people, the hero and dropped items stand on the ground's height (ground_y.js)
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
   const seen = new Set();
   for (const it of s.items ?? []) {
     if (it.room) continue;
     seen.add(it.id);
-    if (!pickups.has(it.id)) { const g = itemPickup(it.kind); g.position.set(it.x, 0, it.z); scene.add(g); pickups.set(it.id, g); }
+    if (!pickups.has(it.id)) { const g = itemPickup(it.kind); g.position.set(it.x, town.surfaceY(it.x, it.z), it.z); scene.add(g); pickups.set(it.id, g); }
     animatePickup(pickups.get(it.id), t);
   }
   for (const [id, g] of pickups) if (!seen.has(id)) { scene.remove(g); pickups.delete(id); }
@@ -207,7 +210,9 @@ renderer.setAnimationLoop((now) => {
   scene.background.set(sc.interior ? RENDER.interiorBg : RENDER.sky); scene.fog.color.set(sc.interior ? RENDER.interiorBg : RENDER.fog.color);
   for (const g of pickups.values()) g.visible = !sc.interior;
   syncItems(s, now / 1000);
-  const everyone = [...sc.people, me];
+  // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
+  const stand = (p) => (sc.interior || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
+  const everyone = [...sc.people.map(stand), stand(me)];
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {

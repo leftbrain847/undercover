@@ -179,7 +179,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   }
   // props: checkpoint, sentry boxes, sandbags, flagpole, the stashes, wire on the wall top (3D_engine 1924 props)
   for (const o of town.objects) if (town.data.stashes?.[o.id]) info.stashes.push({ id: o.id, kind: town.data.stashes[o.id].kind, x: o.x, z: o.z });
-  group.add(mergedProps([...townObjects(town.data, town.U), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
+  group.add(mergedProps([...townObjects(town.data, town.U).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   group.userData.info = info;
   return { group, info, ground };
 }
