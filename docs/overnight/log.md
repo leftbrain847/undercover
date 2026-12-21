@@ -50,3 +50,16 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - 02:44 undercover #65 (U3, #13): engine crowdSkin shared tan range per person by seed; unused skin textures dropped (-27 KB)
 - 02:47 undercover #66 (U3): re-vendor 9749b0e; opening plays the engine climb over the retaining wall
 - 02:48 undercover #67 (U3): questions (town spec vs engine boomtown.json)
+- 02:51 3D_engine #155 (E1 rooms): Undercover's five rooms as finished scenes at the game's sizes: a hiding place in each (wardrobe or folding screen, `hide_*` spot, Hide verb), the warden's office, clerk's desk and colours, kitchen shelves/sink/crates, candelabra, drinks trolley; the 10 x 7 dining room gets a table again. Lab: tools/asset_lab.html?item=finished_rooms.
+- 02:57 3D_engine #153 (E1 #6, #7): `room.walk` (floor, door gap, walls, solid furniture as a walk grid; townFindPath/collideCircle work on it; interiorExit), `roomCameraFit` (every corner on screen, portrait or landscape; names the wall to cut) and `phoneRoomShape`. Lab: ?item=room_fit.
+- 02:58 3D_engine #151 (E1 #15): town spec `objects` (props, parked vehicles), open-lot dressing placed by the plan, walk grid blocks every solid by its footprint, `blockSolids` at run time (town and room grids); trees built but off (#157).
+- 02:59 3D_engine #156 (E1 reuse): lantern and ember flames, smoke, wine and soup spills, `kit1924.periodFurniture`; CATALOG "Reuse for 1924" notes every item on J's list. Lab: ?item=reuse_1924.
+- 03:03 3D_engine #147 (E1 #12): occupied-town props: sandbag wall, checkpoint barrier, sentry box, flagpole, barbed wire (2 m wall-top runs); placeable as town objects. Lab: ?item=occupied_town.
+
+## Summary: 3D World 0.0.06 (3D_engine lanes E0, E1), 03:05
+- **Done (merged, green CI):** E0 docs #138; E1 #12 street kit #140, vehicles and horses #144, occupied-town props #147; #15 solid objects #151; #6/#7 walkable, phone-framed interiors #153; finished rooms #155; reuse first #156. Every capability has its CATALOG.md entry.
+- **Held for J:** #157 trees as walk-grid solids. It moves one probe point in an existing test (tests/town_walk.test.mjs), so it needs your OK; an independent review passed it with nits, all applied.
+- **CI flake (not fixed):** tests/no_alloc.mjs's retained-heap check fails at random on CI. #147 and #151 each had one red run from it; I didn't re-run them. Both then needed real rebases (conflicts after other merges), and both CI runs on the rebased commits passed, so they merged on fully green CI. The flake itself is still there: #150 (the E2/E3 session's diagnostic) waits on your OK.
+- **For U3 (Undercover):** re-vendor with `--kits=1924,football` (add `street_1924` if Undercover wants the Poly Haven props, surfaces and sky, ~16 MB). The town's walk grid now blocks stalls, monument, fences and spec objects; rooms come with `room.walk` and a camera fit.
+- **Not done in E1:** a seated-rider pose (the saddle has a seat anchor); lighting beyond the rooms' own fixtures (use the new lantern flames).
+- **Queue file:** I can't tick items in queue.md (this session may only PR log.md and questions_for_j.md); the PR numbers above are the ticks.
