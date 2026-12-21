@@ -61,7 +61,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
     realCrowd = createRealCrowd(scene, kit, lod ? { ...FIG3D, forceLevel: Number(lod) } : FIG3D);
     const pre = realCrowd.preload(sim.state.people, hashId);
     const tick = () => {
-      try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 100)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); realCrowd = null; return finishLoading(); }
+      try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 100)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(); }
       if (pre.done) finishLoading(); else requestAnimationFrame(tick);
     };
     tick();
@@ -140,7 +140,7 @@ let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
-  const playing = ready && !paused && intro.t >= INTRO.seconds;
+  const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
   if (!paused) sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
   const T0 = performance.now();
@@ -174,14 +174,14 @@ renderer.setAnimationLoop((now) => {
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
-  else if (sc.interior) { const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
+  else if (sc.interior) { camera.updateProjectionMatrix(); const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
   else {
-    const yaw = playing ? controls.yaw : INTRO.yaw;
-    const view0 = cameraFor(me, yaw, playing ? controls.mode : 'raised'), adj = playing || paused ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
+    const yaw = started ? controls.yaw : INTRO.yaw;
+    const view0 = cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
     const from = { x: me.x, y: (me.y ?? 0) + 1.6, z: me.z };
-    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), playing ? camWalls : []);
+    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), started ? camWalls : []);
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
     eye.lerp(new THREE.Vector3(safe.x, safe.y, safe.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
     camera.position.copy(eye); camera.lookAt(look); first = false;

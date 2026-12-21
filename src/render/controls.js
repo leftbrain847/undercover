@@ -114,7 +114,11 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     const arm = classifyFlick(f.samples);
     if (arm) { S.yaw = f.yaw0; fire(arm); } // a flick, not a camera turn
   };
-  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', (e) => { // a cancelled touch (a system swipe) never fires an arm
+    if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
+    const f = flicks.get(e.pointerId); if (f) { flicks.delete(e.pointerId); S.yaw = f.yaw0; }
+  });
   const KEYS = { ' ': 'up', e: 'up', f: 'down', r: 'left', g: 'right', enter: 'right' };
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(); S.keys.add(k);
@@ -123,6 +127,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     if (k === 'p' || k === 'escape') onPause?.();
   });
   addEventListener('keyup', (e) => S.keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => S.keys.clear()); // a keyup lost while away never leaves the player walking
 
   function fire(arm) {
     const n = S.targets[arm]; if (!n) return;
