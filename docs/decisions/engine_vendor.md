@@ -10,3 +10,10 @@
 - Motions: the football kit's library (idle, walk/jog/run blend, `tk_behind`, `fall_forward`) until the engine's takedown
   set lands.
 - Assets are inlined into the page by `scripts/build.mjs` (`?bytes` imports), so the snapshot stays one file.
+
+## Rooms are the engine's (2026-12-21)
+The tribunal, jail (warden's office and cell block in one room), kitchen and dining room are built by the engine's
+`buildInterior` (kits/1924 finished rooms, 3D_engine #155) through `src/render/rooms.js`, which only holds game choices:
+sizes, palette, who stands at which engine spot, and the fit options for `roomCameraFit` (#153). The room camera is the
+engine's fit (whole room on screen, portrait or landscape) and sets the controls' yaw so the stick stays screen-relative.
+The balcony stays on the residence in the town.
