@@ -4,5 +4,5 @@ import { CONTROLS } from './controls.js';
 import { CAMERA_RANGES } from './config.js';
 
 export function undercoverCams() {
-  return cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel, adjust: CAMERA_RANGES });
+  return cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel, ranges: CAMERA_RANGES });
 }

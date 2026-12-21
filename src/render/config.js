@@ -13,12 +13,11 @@ export const RENDER = {
   seed: 1920,
 };
 
-// Undercover's camera Adjust ranges (J, 2026-12-21). The game owns these, whatever the starting camera: they are offsets
-// from the picked camera (3D_engine camera_views.js), so Shoulder, Raised and Overhead all use the same ranges.
-// sliderFraction 1: the sliders show the whole range (the engine's default shows only the first third).
+// Undercover's camera Adjust ranges (J, 2026-12-21), handed to the engine's cameraViewsConfig({ ranges }) (3D_engine
+// camera_views.js, #142). The game owns these, whatever the starting camera: they are offsets from the picked camera,
+// so Shoulder, Raised and Overhead all use the same ranges, and the sliders show the whole range.
 export const CAMERA_RANGES = {
-  zoom: { min: 0.5, max: 2.5, step: 0.01 }, // x the preset's distance from the look point
-  height: { min: -1.5, max: 12, step: 0.5 }, // metres added to the camera's height
-  subject: { min: 20, max: 80, step: 1, default: 33 }, // the player's place on screen, % of the height up from the bottom
-  sliderFraction: 1,
+  zoom: [0.5, 2.5], // x the preset's distance from the look point
+  heightM: [-1.5, 12], // metres added to the camera's height
+  subjectPct: [20, 80, 33], // the player's place on screen, % of the height up from the bottom: min, max, default
 };
