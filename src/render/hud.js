@@ -20,10 +20,13 @@ export const HUD = {
   },
   status: { open: '○', done: '✓', failed: '✗' },
   scoreLabels: {
-    kill_general: 'General eliminated', free_prisoner: 'Comrade freed', kill_colonel: 'Colonel eliminated', kill_major: 'Major eliminated',
+    take_general: 'Took down the general', free_prisoner: 'Freed your comrade', take_pompa: 'Took down Colonel Pompa', take_ruffo: 'Took down Colonel Ruffo',
     nonTargetKilled: 'Bystanders killed', nonTargetKnockedOut: 'Bystanders knocked out', alarms: 'Alarms raised', bodiesFound: 'Bodies found',
     shots: 'Shots fired', accidents: 'Accidents staged',
   },
+  // an objective's own label, put in the past tense for the score list: [pattern, replacement]
+  pastTense: [[/^Take down /i, 'Took down '], [/^Free /i, 'Freed ']],
+  freedLabel: 'Freed your comrade', // free_prisoner's label is a plan ("before the execution"), so the score uses this
   endTitles: { exfil: 'You slipped away', truck_departed: 'The truck has left', player_killed: 'Caught' },
 };
 
@@ -58,9 +61,16 @@ export function alertShown(alert) { return !!alert && alert !== 'calm'; }
 /** Objective lines for the pause sheet: '✓ label', in mission order. */
 export function objectiveLines(list, C = HUD) { return orderObjectives(list ?? []).map((o) => ({ status: o.status, text: `${C.status[o.status] ?? C.status.open} ${o.label}` })); }
 
-/** Score lines for the end screen: [label, points] with zero lines dropped. */
-export function scoreLines(score, C = HUD) {
-  return Object.entries(score?.parts ?? {}).filter(([, v]) => v).map(([k, v]) => [C.scoreLabels[k] ?? k.replace(/_/g, ' '), v]);
+/** One score line's label: for an objective's points, its own label in the past tense ("Took down Colonel Ruffo"). */
+export function scoreLabel(key, objectives = [], C = HUD) {
+  if (key === 'free_prisoner') return C.freedLabel;
+  const o = (objectives ?? []).find((x) => x.id === key);
+  if (o?.label) { for (const [re, to] of C.pastTense) if (re.test(o.label)) return o.label.replace(re, to); }
+  return C.scoreLabels[key] ?? key.replace(/_/g, ' ');
+}
+/** Score lines for the end screen: [label, points] with zero lines dropped. Pass the objectives for their names. */
+export function scoreLines(score, C = HUD, objectives = []) {
+  return Object.entries(score?.parts ?? {}).filter(([, v]) => v).map(([k, v]) => [scoreLabel(k, objectives, C), v]);
 }
 const text = (l) => (typeof l === 'string' ? l : l?.text ?? '');
 
@@ -115,7 +125,7 @@ export function createHud(host, { onRestart } = {}, C = HUD) {
       placeLog();
       if (s.over && !ended) {
         ended = true;
-        const sc = s.over.score ?? {}, rows = scoreLines(sc, C).map(([k, v]) => `<tr><td>${k}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('');
+        const sc = s.over.score ?? {}, rows = scoreLines(sc, C, s.over.objectives ?? s.objectives).map(([k, v]) => `<tr><td>${k}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('');
         const objs = orderObjectives(s.over.objectives ?? s.objectives ?? []).map((o) => `${C.status[o.status]} ${o.label}`).join('<br>');
         end.innerHTML = `<div class="card"><h1>${C.endTitles[s.over.reason] ?? 'Mission over'}</h1><h2>${sc.rating ?? ''} · minute ${Math.floor(s.over.minute ?? s.clockMin)}</h2><div class="objs">${objs}</div><table>${rows}<tr class="total"><td>Score</td><td>${sc.total ?? 0}</td></tr></table><button>Play again</button></div>`;
         end.style.display = 'flex';
