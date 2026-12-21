@@ -117,3 +117,26 @@ test('the HUD DOM shows the title and the prompt from stub states', async () => 
     assert.ok(made.some((e) => /<h1>Mission complete<\/h1>/.test(e.innerHTML)), 'end title from over.result');
   } finally { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; }
 });
+
+test('the end card shows the recap (over.recap) in order, and nothing when the sim gives none', async () => {
+  const { recapLines } = await import('../src/render/hud.js');
+  const sim = createSim({ seed: 1 });
+  let s; for (let i = 0; i < 400 && !s?.over; i++) s = sim.tick(5);
+  const real = recapLines(s.over);
+  assert.ok(real.length >= 1 && real.length <= HUD.recapMax, 'the real run has a recap');
+  assert.equal(real[real.length - 1].kind === 'end' || real.length === HUD.recapMax, true);
+  const stub = recapLines({ recap: [{ min: 1, kind: 'spotted', text: 'Sgt. Vega spotted you.' }, { min: 2, kind: 'alarm', text: 'The alarm went up.' }, { text: '' }] });
+  assert.deepEqual(stub.map((e) => e.text), ['Sgt. Vega spotted you.', 'The alarm went up.']);
+  assert.deepEqual(recapLines({}), []); assert.deepEqual(recapLines(null), []);
+  assert.equal(recapLines({ recap: Array.from({ length: 20 }, (_, i) => ({ text: `l${i}` })) }).length, HUD.recapMax);
+  // on the card
+  const made = [];
+  const mk = () => { const e = { style: {}, _q: {}, textContent: '', innerHTML: '', append() {}, appendChild(c) { return c; }, remove() {}, addEventListener() {}, querySelector(x) { return (this._q[x] ??= mk()); } }; made.push(e); return e; };
+  Object.assign(globalThis, { document: { createElement: () => mk(), head: { appendChild() {} } }, innerWidth: 430, innerHeight: 932 });
+  try {
+    const hud = createHud({ append() {} });
+    hud.update({ clockMin: 8, alert: 'calm', player: { hp: 4 }, objectives: [], log: [], over: { reason: 'exfil', minute: 8, score: { total: 0, parts: {} }, objectives: [], recap: [{ text: 'Sgt. <Vega> spotted you.' }] } }, 0);
+    const card = made.find((e) => /class="card"/.test(e.innerHTML))?.innerHTML ?? '';
+    assert.match(card, /How it went/); assert.match(card, /Sgt\. &lt;Vega&gt; spotted you\./);
+  } finally { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; }
+});
