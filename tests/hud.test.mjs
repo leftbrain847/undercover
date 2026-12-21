@@ -140,3 +140,34 @@ test('the end card shows the recap (over.recap) in order, and nothing when the s
     assert.match(card, /How it went/); assert.match(card, /Sgt\. &lt;Vega&gt; spotted you\./);
   } finally { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; }
 });
+
+test('minimap turns so the camera view is up: spots ahead of the camera go up, you stay centred, N follows north', async () => {
+  const { mapPoint, northPoint, MINIMAP, createMinimap } = await import('../src/render/minimap.js');
+  const hero = { x: 10, z: 10 }, near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (const yaw of [0, 1, Math.PI / 2, 2.5, -2, Math.PI]) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw); // where the camera looks
+    const p = mapPoint(hero, yaw, hero.x + fx * 6, hero.z + fz * 6);
+    assert.ok(near(p.x, 0) && p.y < 0, `yaw ${yaw}: 6 m ahead is straight up (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`);
+    const r = mapPoint(hero, yaw, hero.x - fz * 6, hero.z + fx * 6); // 6 m to the camera's right
+    assert.ok(r.x > 0 && near(r.y, 0), `yaw ${yaw}: to the right is right`);
+    const n = northPoint(yaw); assert.ok(near(Math.hypot(n.x, n.y), MINIMAP.sizePx / 2 - MINIMAP.north.insetPx));
+  }
+  assert.deepEqual(mapPoint(hero, 0.7, 10, 10), { x: 0, y: 0, clamped: false }, 'you are the centre');
+  const far = mapPoint(hero, 0, 10, -500); assert.ok(far.clamped && Math.hypot(far.x, far.y) <= MINIMAP.sizePx / 2 - MINIMAP.edgePx + 1e-9, 'far marks stay on the rim');
+  const n0 = northPoint(0); assert.ok(near(n0.x, 0) && n0.y < 0, 'facing north: N at the top');
+  const n1 = northPoint(Math.PI / 2); assert.ok(n1.x > 0 && near(n1.y, 0), 'facing west: north is to the right');
+  // drawing: a stub canvas records the calls
+  const calls = [];
+  const ctx = new Proxy({}, { get: (_, k) => (k === 'canvas' ? {} : (...a) => { calls.push([k, ...a]); }), set: () => true });
+  const cv = () => ({ style: {}, width: 0, height: 0, getContext: () => ctx });
+  Object.assign(globalThis, { document: { createElement: cv }, devicePixelRatio: 1 });
+  try {
+    const mm = createMinimap({ appendChild() {} }, { bounds: { minX: 0, minZ: 0, maxX: 100, maxZ: 150 }, roads: [], footprints: [] });
+    calls.length = 0;
+    mm.update({ player: { x: 50, z: 70, heading: 1 }, people: [], objectives: [] }, 0.5);
+    assert.ok(calls.some((c) => c[0] === 'rotate' && Math.abs(c[1] - 0.5) < 1e-9), 'the town is turned by the camera yaw');
+    assert.ok(calls.some((c) => c[0] === 'fillText' && c[1] === 'N'), 'the N marker is drawn');
+    const half = MINIMAP.sizePx / 2, centred = calls.filter((c) => c[0] === 'translate' && c[1] === half && c[2] === half);
+    assert.ok(centred.length >= 2, 'the hero and marks are drawn from the centre of the map');
+  } finally { delete globalThis.document; delete globalThis.devicePixelRatio; }
+});
