@@ -9,12 +9,12 @@ export const MINIMAP = {
   north: { text: 'N', color: '#ffe9a8', fontPx: 8, insetPx: 6 },
   background: 'rgba(30,20,12,0.2)', road: 'rgba(255,240,210,0.18)', building: 'rgba(255,240,210,0.1)', edge: 'rgba(255,255,255,0.3)',
   opacity: 0.75, // the whole map
-  target: '#e5483a', down: 'rgba(229,72,58,0.55)', prisoner: '#5aa9e6', freed: '#7fd16a', me: '#ffffff',
+  exit: '#7fd16a', target: '#e5483a', down: 'rgba(229,72,58,0.55)', prisoner: '#5aa9e6', freed: '#7fd16a', me: '#ffffff',
   dotPx: 2.2,
   spreadM: 6, // marks closer than this fan out (the map is small: about 2 px)
 };
 
-/** What the map marks: [{ kind: 'target' | 'prisoner' | 'me', x, z, down?, freed?, heading? }]. Pure. */
+/** What the map marks: [{ kind: 'target' | 'prisoner' | 'exit' | 'me', x, z, down?, freed?, heading? }]. Pure. */
 export function mapMarks(s, C = MINIMAP) {
   const out = [];
   for (const p of s.people ?? []) {
@@ -23,6 +23,7 @@ export function mapMarks(s, C = MINIMAP) {
   }
   // people at the same spot (a group at a door) fan out so each shows
   for (let i = 0; i < out.length; i++) { let k = 0; for (let j = 0; j < i; j++) if (Math.hypot(out[j].x - out[i].x, out[j].z - out[i].z) < C.spreadM) k++; if (k) { out[i].x += C.spreadM * Math.cos(k * 2.1); out[i].z += C.spreadM * Math.sin(k * 2.1); } }
+  if (s.entry) out.push({ kind: 'exit', x: s.entry.x, z: s.entry.z }); // the exit marker: where you slip away (fixed, so it isn't fanned out)
   out.push({ kind: 'me', x: s.player.x, z: s.player.z, heading: s.player.heading });
   return out;
 }
@@ -74,7 +75,8 @@ export function createMinimap(host, plan, C = MINIMAP) {
         if (m.kind === 'me') continue;
         const p = mapPoint(me, yaw, m.x, m.z, C);
         x.save(); x.translate(p.x, p.y);
-        if (m.kind === 'target' && m.down) { x.strokeStyle = C.down; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-r, -r); x.lineTo(r, r); x.moveTo(r, -r); x.lineTo(-r, r); x.stroke(); }
+        if (m.kind === 'exit') { x.strokeStyle = C.exit; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, -r * 1.5); x.lineTo(r * 1.5, 0); x.lineTo(0, r * 1.5); x.lineTo(-r * 1.5, 0); x.closePath(); x.stroke(); }
+        else if (m.kind === 'target' && m.down) { x.strokeStyle = C.down; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-r, -r); x.lineTo(r, r); x.moveTo(r, -r); x.lineTo(-r, r); x.stroke(); }
         else { x.fillStyle = m.kind === 'target' ? C.target : m.freed ? C.freed : C.prisoner; x.strokeStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill(); x.stroke(); }
         x.restore();
       }
