@@ -24,6 +24,7 @@ import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_nor
 import { engineOutfitOf, motionFor, scriptedActions } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../vendor/3d_engine/crowd.js';
 import { withTakedowns } from '../../vendor/3d_engine/takedowns.js';
+import { withLocomotion } from '../../vendor/3d_engine/locomotion.js';
 
 export const FIG3D = {
   underwearKey: 'underwear', // the sim's outfit key for a stripped body (drawn in the engine's underwear)
@@ -50,8 +51,8 @@ async function read(path) {
 /** Decode the bodies and motions (a second or two on a phone): call behind the loading screen. */
 export async function loadFigures() {
   const assets = await readFigureAssets({ body: 'players/body.gltf', read, skins: { light, medium, dark }, normal });
-  // the football library (locomotion) plus the engine's takedown set, baked on this body's skeleton
-  const lib = withTakedowns(await readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read }), assets.skeleton);
+  // the football library plus the engine's takedown set and shared locomotion (walk, jog, run, sprint by speed), baked on this body's skeleton
+  const lib = withLocomotion(withTakedowns(await readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read }), assets.skeleton), assets.skeleton);
   return { assets, lib, outfits: new Map(), teams: new Map() };
 }
 
