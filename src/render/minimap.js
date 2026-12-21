@@ -54,7 +54,7 @@ export function createMinimap(host, plan, C = MINIMAP) {
   if (g) {
     g.scale(K, K); g.translate(-b.minX, -b.minZ);
     const rect = (r, col) => { g.fillStyle = col; g.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); };
-    for (const r of plan.roads ?? []) rect(r, C.road);
+    for (const r of [...(plan.walks ?? []), ...(plan.roads ?? [])]) rect(r, C.road);
     for (const f of plan.footprints ?? []) rect(f.rect, C.building);
     g.strokeStyle = C.edge; g.lineWidth = 1 / K * 2; g.strokeRect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
   }

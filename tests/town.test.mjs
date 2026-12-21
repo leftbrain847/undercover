@@ -8,7 +8,7 @@ const near = (p, q, tol = 2.5) => Math.hypot(p.x - q.x, p.z - q.z) <= tol;
 
 test('all 21 Boomtown places build, buildings get doors and open places do not', () => {
   assert.equal(town.plan.places.length, 21);
-  for (const p of town.plan.places) assert.equal(!!p.door, !p.open, `${p.key} door/open mismatch`);
+  for (const p of town.plan.places) assert.equal(!!p.door, town.plan.lots.find((l) => l.id === p.lot).use === 'building', `${p.id} door/open mismatch`); // open places are the lots that are not buildings
 });
 
 test('the four game places are cast and the rest are empty shells', () => {
@@ -21,7 +21,7 @@ test('every named spot and room resolves to walkable ground in metres', () => {
     const p = town.spot(k); assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z), k);
   }
   for (const k of Object.keys(town.data.rooms).filter((k) => !k.startsWith('$'))) {
-    const r = town.room(k); assert.ok(town.plan.places.some((p) => p.key === r.place), k);
+    const r = town.room(k); assert.ok(town.plan.places.some((p) => p.id === r.place), k);
   }
 });
 
