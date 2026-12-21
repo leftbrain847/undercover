@@ -39,3 +39,14 @@ for (const [a, b] of LEGS) {
     assert.ok(r.length > 5 && r.length < 400, `odd length ${r.length.toFixed(1)} m`);
   });
 }
+
+// 2026-12-21: after the town became an engine spec, the sim asked town.where() for every stash every tick and each lookup scanned
+// the grid for open ground: 10.5 ms a tick (0.05 before), which would eat a phone's frame
+test('named spots are looked up once, not scanned for every tick, and callers get their own copy', async () => {
+  const { createSim } = await import('../src/sim/index.js');
+  const t = makeTown(); let scans = 0; const nearest = t.nearest; t.nearest = (...a) => { scans++; return nearest(...a); };
+  const sim = createSim({ seed: 1, town: t }); const before = scans;
+  for (let i = 0; i < 600; i++) sim.tick(1 / 60);
+  assert.ok(scans - before <= 20, `${scans - before} grid scans in 600 ticks (should be about the handful of route endpoints)`);
+  const a = t.where('crate_plaza'); a.x += 1000; assert.notEqual(t.where('crate_plaza').x, a.x, 'a caller changing its copy leaves the town alone');
+});
