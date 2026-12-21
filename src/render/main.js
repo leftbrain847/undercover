@@ -20,6 +20,7 @@ import { undercoverCams } from './cams.js';
 import { viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
 import { flowCount, flowWarmth, createFlowSound } from './flow.js';
+import { roadAxes } from '../../vendor/3d_engine/auto_cam.js';
 import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup, buildFx } from './props.js';
 import { updateFlames } from '../../vendor/3d_engine/flame.js';
@@ -150,7 +151,11 @@ function seeThrough(key, wantEye, head, dt, pullIn) {
   return r.pos;
 }
 const introWall = town3d.info.breach ?? town3d.info.retaining; // the low stretch at the entry; the retaining wall only if the entry has none
+let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town's streets, once
 const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };
+
+/** the auto camera's pull-back: the eye moves out from the look point by its distance scale */
+const followed = (v) => (camV && camV.distanceScale !== 1 ? { eye: { x: v.look.x + (v.eye.x - v.look.x) * camV.distanceScale, y: v.look.y + (v.eye.y - v.look.y) * camV.distanceScale, z: v.look.z + (v.eye.z - v.look.z) * camV.distanceScale }, look: v.look } : v);
 
 // Fill the screen either way up: size from what the canvas actually covers (CSS: the whole dynamic viewport), and
 // look again on every resize, rotation and viewport change (iOS sends rotation before the new size settles).
@@ -179,7 +184,13 @@ renderer.setAnimationLoop((now) => {
   if (moving) intro.moved = true;
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : intro.heading, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
-  if (playing) controls.follow(dt, me.heading, moving); // the auto camera (the hero's heading before a room or balcony moves him)
+  // the auto camera (3D_engine v2), in the engine town's frame: the hero's velocity from his sim spot, focus from state.focus
+  const off = town.off, hv = prevHero && dt > 0 ? { vx: (s.player.x - prevHero.x) / dt, vz: (s.player.z - prevHero.z) / dt } : { vx: 0, vz: 0 }; prevHero = { x: s.player.x, z: s.player.z };
+  if (!started) camV = null; // paused keeps the last view
+  if (playing && !s.player.room) {
+    const c = controls.follow(dt, now, { x: s.player.x + off, z: s.player.z + off, ...hv, heading: moving ? Math.atan2(mv.dx, mv.dz) : s.player.heading }, roads, s.focus ? { x: s.focus.x + off, z: s.focus.z + off } : null);
+    if (c) camV = { distanceScale: c.distanceScale, look: { x: c.look.x - off, z: c.look.z - off } };
+  }
   const sc = sceneOf(s, town3d.info.balconySpot, interiors);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior, s.player.at, s.player.heading), anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle' }; // walks round the room on the sim's spot
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
@@ -210,7 +221,7 @@ renderer.setAnimationLoop((now) => {
     const fit = sc.interior ? interiors.camera(sc.interior, camera.aspect) : null; // a room: the engine's phone framing, the whole room on screen
     if (fit && started) controls.setYaw(fit.yaw);
     const yaw = started ? controls.yaw : intro.yawAt();
-    const view0 = fit ? { eye: fit.eye, look: fit.look } : cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
+    const view0 = fit ? { eye: fit.eye, look: fit.look } : followed(cameraFor(camV ? { ...me, x: camV.look.x, z: camV.look.z } : me, yaw, started ? controls.mode : 'raised')), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);

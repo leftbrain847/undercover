@@ -6,3 +6,9 @@
 - **Pull-in only at walls that can't fade.** These are the perimeter and the retaining wall. The old building clamp (`cameraClamp`) is no longer used by the renderer.
 - Test: `tests/see_through.test.mjs` orbits a full turn next to City Hall and in the narrowest street. Every building that the sight line passes through (an independent box test) is fading on every frame, and the camera is never pulled in by a building.
 - **Auto camera, on by default.** While the hero moves and nobody is turning the camera, the camera eases round behind the hero's facing (`autoYaw` in `controls.js`, about 1.5 s to settle from 90°). It never snaps. A manual turn, by drag or the J/L keys, holds it off for 3 s. While the hero runs at the camera (more than about 127° off), it holds still, so backing up never swings it round. There is an on/off switch in the pause sheet's camera settings, saved per device (`localStorage` `undercover.autoCam`).
+
+## Auto camera is the engine's v2 (2026-12-21)
+`vendor/3d_engine/auto_cam.js` drives the yaw: it follows the street the hero walks (`roadAxes(town.plan)`, engine frame, so
+the game adds `town.off`), pulls back with speed, snaps 90 degrees on a quick swipe at a crossroads (the swipe is the touch
+router's camera-view touch, `touch_route.js`) and leans toward `state.focus`. Off the streets (a square, a yard) the old
+ease-behind-his-facing (`autoYaw`) still applies. Rooms keep the engine's fixed fit.

@@ -172,3 +172,28 @@ test('the opening camera starts behind him for the climb and eases to the normal
   for (let t = 1 / 60; t <= INTRO.seconds; t += 1 / 60) { const y = introCamYaw(t, wall, start); worst = Math.max(worst, turn(y, prev) * 60); prev = y; }
   assert.ok(worst < 2, `the camera never turns faster than 2 rad/s (was ${worst.toFixed(2)})`);
 });
+
+// E3: the engine's auto camera v2, fed by the game (hero velocity, the town's streets, state.focus)
+test('the auto camera follows the street, pulls back with speed, leans to state.focus, and holds off after a manual touch', async () => {
+  const { createAutoCam, roadAxes, AUTO_CAM } = await import('../vendor/3d_engine/auto_cam.js');
+  const { makeTown } = await import('../src/town/world.js');
+  const { createSim } = await import('../src/sim/index.js');
+  const town = makeTown(), axes = roadAxes(town.plan), off = town.off;
+  assert.ok(axes.segs.length >= 4 && axes.crossings.length >= 4, 'the town has streets and crossroads');
+  const seg = axes.segs.find((s) => s.len > 30 && s.ux === 1);
+  const hero = { x: seg.x0 + 15, z: seg.z0, vx: 3, vz: 0 }; // walking east along an east-west street
+  const run = (cam, focus, secs = 4, h = hero, t0 = 100000) => { let v; for (let i = 0; i < secs * 30; i++) v = cam.step(1 / 30, t0 + (i * 1000) / 30, h, axes, focus); return v; };
+  const a = createAutoCam({ yaw: 0 }), v = run(a);
+  const along = Math.atan2(1, 0) + Math.PI; // yaw that looks east
+  assert.ok(Math.abs(Math.atan2(Math.sin(v.yaw - along), Math.cos(v.yaw - along))) < 0.05, `turned along the street (yaw ${v.yaw.toFixed(2)})`);
+  assert.equal(v.mode, 'auto');
+  assert.ok(run(createAutoCam({ yaw: 0 }), null, 4, { ...hero, vx: 5.5 }).distanceScale > run(createAutoCam({ yaw: 0 }), null, 4, { ...hero, vx: 1 }).distanceScale, 'pulls back with speed');
+  const sim = createSim({ seed: 1 }); let s = sim.state; while (!s.people.some((p) => p.role === 'target' && p.room === 'tribunal_room') && s.clockMin < 5) s = sim.tick(0.5);
+  s = sim.teleport('tribunal_room'); // a target in your room: state.focus is a point { x, z } when something wants the eye
+  assert.ok(s.focus && Number.isFinite(s.focus.x) && Number.isFinite(s.focus.z), 'the sim gives a focus');
+  const f = { x: hero.x + 10, z: hero.z + 8 }, withF = run(createAutoCam({ yaw: 0 }), f), without = run(createAutoCam({ yaw: 0 }), null);
+  assert.ok(Math.hypot(withF.look.x - f.x, withF.look.z - f.z) < Math.hypot(without.look.x - f.x, without.look.z - f.z), 'the look point leans toward the focus');
+  const m = createAutoCam({ yaw: 0 }); m.touch(100000); assert.equal(m.step(1 / 30, 100500, hero, axes, null).mode, 'manual', 'a manual touch holds auto off');
+  assert.ok(m.step(1 / 30, 100000 + AUTO_CAM.idleReturnS * 1000 + 10, hero, axes, null).mode === 'auto', 'and it returns after idleReturnS');
+  assert.ok(off > 0);
+});
