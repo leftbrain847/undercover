@@ -1,0 +1,15 @@
+{
+ "$comment": "What each outfit is worth as a disguise. rank: who outranks whom (a higher-ranked observer can question a lower outfit up close). knownBy: the lowest observer rank that knows the real wearers by sight and sees through a stranger in this outfit within recognizeAt metres (null = nobody: there are too many of them to know). suspicious: wearing it anywhere military can see you is a problem on its own.",
+ "civilian":  { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Your own clothes" },
+ "prisoner":  { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Prisoner's rags" },
+ "underwear": { "rank": -1, "knownBy": null, "recognizeAt": 0, "suspicious": true,  "label": "Underwear" },
+ "private":   { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Private" },
+ "cook":      { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Cook" },
+ "waiter":    { "rank": 0,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Waiter" },
+ "jailer":    { "rank": 1,  "knownBy": 1,    "recognizeAt": 3, "suspicious": false, "label": "Jailer" },
+ "clerk":     { "rank": 1,  "knownBy": 4,    "recognizeAt": 3, "suspicious": false, "label": "Tribunal clerk" },
+ "sergeant":  { "rank": 1,  "knownBy": null, "recognizeAt": 0, "suspicious": false, "label": "Sergeant" },
+ "bodyguard": { "rank": 2,  "knownBy": 2,    "recognizeAt": 4, "suspicious": false, "label": "Bodyguard" },
+ "officer":   { "rank": 4,  "knownBy": 1,    "recognizeAt": 5, "suspicious": false, "label": "Officer" },
+ "general":   { "rank": 6,  "knownBy": 0,    "recognizeAt": 9, "suspicious": false, "label": "General" }
+}
