@@ -83,3 +83,6 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - **Not done / limits:** sandbags can't be vaulted (the engine has no 0.6 to 1.4 m wall move); positional reach in rooms is off by default (about 60 test setups act on anyone in a room); the jeep and truck stay local low-poly (the engine's vehicle meshes are in the 16 MB street kit); no phone UAT tonight, every visual check was headless (SwiftShader), so fps numbers aren't phone numbers.
 - **Read first:** docs/overnight/questions_for_j.md (climb spot, town-spec and walkable-room defaults, vault limits, the flaky engine checks, the unlocked debug hooks).
 - **Page:** 5.0 MB (4.7 MB at the start; the growth is the engine's rooms, props and town spec).
+- 10:47 3D_engine #139 (E3 #18): flick pad in the engine: game-supplied arms and arm words, left/right side swap saved per device, camera button slot above the pad, 4/8-way and out-and-back flicks, ▼ drag then ▼ again drop/hide. Rebased at J's 10:10 go; review PASS WITH NITS, nits fixed. Test: tests/flick_pad.test.mjs.
+- 10:58 3D_engine #143 (E3 #18): pad and stick drawing (glass, arm words, lit arm). Test: tests/pad_draw.test.mjs.
+- 11:15 3D_engine #148 (E3 #18): player-placed controls; football_game's own cases pass with its config (review: 20k-case parity). Test: tests/control_places.test.mjs.
