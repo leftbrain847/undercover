@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { undercoverCams } from '../src/render/cams.js';
 import { CAMERA_RANGES } from '../src/render/config.js';
-import { overrideCamera, sliderRange, sliderValue, adjustDefault, parseCustomView, viewAdjust, subjectProjectionShift } from '../vendor/3d_engine/camera_views.js';
+import { overrideCamera, adjustRanges, sliderRange, sliderValue, adjustDefault, parseCustomView, viewAdjust, subjectProjectionShift } from '../vendor/3d_engine/camera_views.js';
 
 const C = undercoverCams(), pos = { x: 0, y: 8.5, z: 9 }, look = { x: 0, y: 1, z: 0 };
 
@@ -10,7 +10,8 @@ test('Undercover camera ranges: zoom 0.5 to 2.5, height -1.5 to +12 m, player 20
   assert.deepEqual([C.adjust.zoom.min, C.adjust.zoom.max], [0.5, 2.5]);
   assert.deepEqual([C.adjust.height.min, C.adjust.height.max], [-1.5, 12]);
   assert.deepEqual([C.adjust.subject.min, C.adjust.subject.max, C.adjust.subject.default], [20, 80, 33]);
-  assert.equal(C.adjust.zoom.step, CAMERA_RANGES.zoom.step, 'they come from the config object');
+  assert.deepEqual(CAMERA_RANGES, { zoom: [0.5, 2.5], heightM: [-1.5, 12], subjectPct: [20, 80, 33] }, 'they live in the config object and go through the engine\'s ranges option');
+  assert.deepEqual(adjustRanges(C), { zoom: { min: 0.5, max: 2.5, step: 0.01 }, heightM: { min: -1.5, max: 12, step: 0.5 }, subjectPct: C.adjust.subject }, 'what the engine says the sliders show');
 });
 
 test('the sliders show the whole range, not the engine\'s first third', () => {
