@@ -1,7 +1,12 @@
 // The translucent map, upper left: the walled town (roads and buildings) from above, every target and the prisoner,
-// and you. A target taken down is crossed out; the prisoner turns green once freed. North up, fixed scale.
+// and you. A target taken down is crossed out; the prisoner turns green once freed. The map turns so the camera's view
+// is always up, you stay at the centre, and a small N shows where north is.
 export const MINIMAP = {
-  widthPx: 46, // height follows the town's shape
+  sizePx: 64, // the round map's width and height
+  spanM: 90, // metres across the map
+  baseScale: 3, // px per metre of the town drawn once, then turned and scaled each frame
+  edgePx: 5, // marks beyond the map's rim are held this far inside it, so their direction still shows
+  north: { text: 'N', color: '#ffe9a8', fontPx: 8, insetPx: 6 },
   background: 'rgba(30,20,12,0.2)', road: 'rgba(255,240,210,0.18)', building: 'rgba(255,240,210,0.1)', edge: 'rgba(255,255,255,0.3)',
   opacity: 0.75, // the whole map
   target: '#e5483a', down: 'rgba(229,72,58,0.55)', prisoner: '#5aa9e6', freed: '#7fd16a', me: '#ffffff',
@@ -22,41 +27,63 @@ export function mapMarks(s, C = MINIMAP) {
   return out;
 }
 
+/** Where a town spot lands on the turned map: px from the map's centre (x right, y down), with you at 0,0 and the camera's
+ *  view up. yaw is the camera's (0 looks toward -z). Beyond the rim the spot is pulled to it (clamped: true). Pure. */
+export function mapPoint(hero, yaw, x, z, C = MINIMAP) {
+  const k = C.sizePx / C.spanM, dx = (x - hero.x) * k, dz = (z - hero.z) * k, c = Math.cos(yaw), s = Math.sin(yaw);
+  const px = dx * c - dz * s, py = dx * s + dz * c, lim = C.sizePx / 2 - C.edgePx, d = Math.hypot(px, py);
+  return d > lim ? { x: (px * lim) / d, y: (py * lim) / d, clamped: true } : { x: px, y: py, clamped: false };
+}
+/** Where the N marker sits: on the rim, toward north (-z), as the camera sees it. Pure. */
+export function northPoint(yaw, C = MINIMAP) { const r = C.sizePx / 2 - C.north.insetPx; return { x: r * Math.sin(yaw), y: -r * Math.cos(yaw) }; }
+
 /** Town metres to map px for bounds b ({ minX, minZ, maxX, maxZ }) and a map w px wide. */
 export function toMap(b, w, x, z) { const k = w / (b.maxX - b.minX); return { x: (x - b.minX) * k, y: (z - b.minZ) * k }; }
 
-/** Build the map into host. plan: the town plan (bounds, roads, footprints). Returns { update(state) }. */
+/** Build the map into host. plan: the town plan (bounds, roads, footprints). Returns { update(state, yaw) }. */
 export function createMinimap(host, plan, C = MINIMAP) {
-  const b = plan.bounds, w = C.widthPx, h = Math.round(w * (b.maxZ - b.minZ) / (b.maxX - b.minX));
+  const b = plan.bounds, w = C.sizePx, K = C.baseScale;
   const canvas = Object.assign(document.createElement('canvas'), { id: 'hud-map' });
-  canvas.style.cssText = `position:fixed;left:calc(4px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:${w}px;height:${h}px;border-radius:6px;pointer-events:none;opacity:${C.opacity}`;
-  const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  canvas.style.cssText = `position:fixed;left:calc(4px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:${w}px;height:${w}px;border-radius:50%;pointer-events:none;opacity:${C.opacity}`;
+  const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * dpr);
   host.appendChild(canvas);
-  // the town once, into an offscreen canvas
-  const base = document.createElement('canvas'); base.width = canvas.width; base.height = canvas.height;
+  // the town once, into an offscreen canvas at baseScale px per metre
+  const base = document.createElement('canvas'); base.width = Math.ceil((b.maxX - b.minX) * K); base.height = Math.ceil((b.maxZ - b.minZ) * K);
   const g = base.getContext('2d');
   if (g) {
-    g.scale(dpr, dpr); g.fillStyle = C.background; g.fillRect(0, 0, w, h);
-    const rect = (r, col) => { const a = toMap(b, w, r[0], r[1]), c = toMap(b, w, r[2], r[3]); g.fillStyle = col; g.fillRect(a.x, a.y, c.x - a.x, c.y - a.y); };
+    g.scale(K, K); g.translate(-b.minX, -b.minZ);
+    const rect = (r, col) => { g.fillStyle = col; g.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); };
     for (const r of plan.roads ?? []) rect(r, C.road);
     for (const f of plan.footprints ?? []) rect(f.rect, C.building);
-    g.strokeStyle = C.edge; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+    g.strokeStyle = C.edge; g.lineWidth = 1 / K * 2; g.strokeRect(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
   }
   const x = canvas.getContext('2d');
   return {
-    height: h,
-    update(s) {
+    height: w,
+    update(s, yaw = 0) {
       if (!x) return;
-      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); x.drawImage(base, 0, 0); x.scale(dpr, dpr);
+      const me = s.player, c = w / 2, k = w / C.spanM;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, w);
+      x.save(); x.beginPath(); x.arc(c, c, c - 0.5, 0, Math.PI * 2); x.clip();
+      x.fillStyle = C.background; x.fillRect(0, 0, w, w);
+      x.translate(c, c); x.rotate(yaw); x.scale(k, k); x.translate(-me.x, -me.z); // the town, turned so the camera's view is up
+      x.drawImage(base, b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
+      x.restore(); x.save(); x.translate(c, c);
       const r = C.dotPx;
       for (const m of mapMarks(s)) {
-        const p = toMap(b, w, m.x, m.z);
+        if (m.kind === 'me') continue;
+        const p = mapPoint(me, yaw, m.x, m.z, C);
         x.save(); x.translate(p.x, p.y);
-        if (m.kind === 'me') { x.rotate(-m.heading); x.fillStyle = C.me; x.beginPath(); x.moveTo(0, r * 1.6); x.lineTo(r, -r); x.lineTo(-r, -r); x.closePath(); x.fill(); }
-        else if (m.kind === 'target' && m.down) { x.strokeStyle = C.down; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-r, -r); x.lineTo(r, r); x.moveTo(r, -r); x.lineTo(-r, r); x.stroke(); }
+        if (m.kind === 'target' && m.down) { x.strokeStyle = C.down; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-r, -r); x.lineTo(r, r); x.moveTo(r, -r); x.lineTo(-r, r); x.stroke(); }
         else { x.fillStyle = m.kind === 'target' ? C.target : m.freed ? C.freed : C.prisoner; x.strokeStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill(); x.stroke(); }
         x.restore();
       }
+      // you: always at the centre; the arrow turns with your heading against the camera's
+      x.rotate(yaw - me.heading); x.fillStyle = C.me; x.beginPath(); x.moveTo(0, r * 1.6); x.lineTo(r, -r); x.lineTo(-r, -r); x.closePath(); x.fill();
+      x.rotate(-(yaw - me.heading));
+      const n = northPoint(yaw, C); x.font = `700 ${C.north.fontPx}px -apple-system, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = C.north.color; x.fillText(C.north.text, n.x, n.y);
+      x.restore();
+      x.strokeStyle = C.edge; x.lineWidth = 1; x.beginPath(); x.arc(c, c, c - 0.5, 0, Math.PI * 2); x.stroke();
     },
   };
 }

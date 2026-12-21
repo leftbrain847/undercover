@@ -189,7 +189,7 @@ renderer.setAnimationLoop((now) => {
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
   controls.draw(now, playing);
-  hudView.update(s, now); minimap.update(s);
+  hudView.update(s, now); minimap.update(s, started ? controls.yaw : INTRO.yaw);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
