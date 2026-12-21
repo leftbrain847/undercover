@@ -39,3 +39,14 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - To resume: merge #139 → retarget #143 and #148 to main → merge #146, each on its own green CI.
 - 02:22 3D_engine #140 (E1 #12): street kit `kits/street_1924` (opt-in): 14 Poly Haven CC0 props with measured footprints and a solid flag, 12 PBR surfaces, the sky; phone copies; credits. Test: tests/street_kit.test.mjs.
 - 02:32 3D_engine #144 (E1 #12): 1924 car, truck and horse-cart meshes; the Quaternius horse with gait (idle/walk/trot), harness or saddle with a rider seat. Lab: tools/asset_lab.html?item=street_vehicles.
+- 02:27 undercover #52 (U lane): living copy after U1/U2, independent review PASS (byte-for-byte rebuild match)
+- 02:28 undercover #54 (U3): re-vendor 3D_engine 0.49.0 c4613c8 → 0.50.0 2f5c961 (kits 1924, football; street_1924 left out)
+- 02:30 undercover #55 (U3, E3 #20): camera ranges through the engine's cameraViewsConfig ranges
+- 02:32 undercover #56 (U3, E2 #17): engine locomotion, walk/jog/sprint blended by speed from player.gait
+- 02:36 undercover #58 (U3): ◀ "Dress comrade" ahead of take outfit; exit marker at state.entry in 3D and on the minimap
+- 02:38 undercover #59 (U3): re-vendor 69a5d41 (tee fit #145, street moves #149)
+- 02:40 undercover #60 (U3, E2 #16): crouch-walk on the lightest stick band, 0.7 m/s, notice range x0.6
+- 02:41 undercover #61 (U3): re-vendor c1f7448
+- 02:44 undercover #65 (U3, #13): engine crowdSkin shared tan range per person by seed; unused skin textures dropped (-27 KB)
+- 02:47 undercover #66 (U3): re-vendor 9749b0e; opening plays the engine climb over the retaining wall
+- 02:48 undercover #67 (U3): questions (town spec vs engine boomtown.json)
