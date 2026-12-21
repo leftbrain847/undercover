@@ -29,7 +29,7 @@ import { updateFlames } from '../../vendor/3d_engine/flame.js';
 import { updateMotes } from '../../vendor/3d_engine/motes.js';
 import { createGroundFollower } from './ground_y.js';
 import { updateLiquids } from '../../vendor/3d_engine/liquid.js';
-import { buildChimneys, buildFountain, buildLanterns, buildLines, jailDust, TOWN_FX } from './town_fx.js';
+import { buildChimneys, buildFountain, buildLanterns, buildLines, buildPath, jailDust, TOWN_FX } from './town_fx.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -55,6 +55,7 @@ town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke o
 town3d.group.add(buildLanterns(town3d.info.doors).group); // wall lanterns by the street doors
 town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
 town3d.group.add(buildLines(onGround(town.objects), town3d.info.gate).group); // washing lines in the yards, bunting over the gate (whip_rope.js)
+town3d.group.add(buildPath(town3d.info.doors, town.surfaceY).group); // the residence's stepping-stone garden path (stepping_stone.js)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { motesEmitter } from '../../vendor/3d_engine/motes.js';
 import { flame, setFlameState } from '../../vendor/3d_engine/flame.js';
 import { liquidSurface } from '../../vendor/3d_engine/liquid.js';
+import { steppingStone } from '../../vendor/3d_engine/stepping_stone.js';
 import { whipRope, updateWhipRope, WHIP_ROPE } from '../../vendor/3d_engine/whip_rope.js';
 import { createBuilder } from './geo.js';
 
@@ -44,6 +45,10 @@ export const TOWN_FX = {
     bunting: { // a rope between the two gate flag poles, with small pennants in the regime's colours
       y: 10.3, zOffset: 0, pennants: 9, w: 0.4, h: 0.5, thick: 0.03, colors: ['#2f6b3a', '#f2d04a', '#b3302c'],
     },
+  },
+  path: { // a stepping-stone garden path out from the residence's street door (stepping_stone.js); decoration you walk over
+    building: 'hill', count: 4, first: 1.0, pitch: 1.05, // m from the door to the first stone, between stones
+    stone: [0.7, 0.55], wobble: 0.14, lift: 0.03, seed: 4, // stone size along and across the path, sideways wobble (m), how far the top sits over the ground
   },
   jailDust: { room: 'jail', volume: { w: 6, h: 2.6, d: 5 }, y: 0.3, seed: 31 }, // the cell block's air in the lamp light
 };
@@ -142,4 +147,23 @@ export function buildLines(objects, gate, C = TOWN_FX.lines) {
   }
   group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })));
   return { group, ropes };
+}
+
+/** The garden path's stones: [{ x0, x1, z0, z1, y }] slabs out from the door along its outward direction. Pure; surfaceY(x, z) is the ground's height. */
+export function pathSlabs(doors, surfaceY = () => 0, C = TOWN_FX.path) {
+  const d = doors.find((q) => q.key === C.building); if (!d) return [];
+  const ox = Math.sin(d.heading), oz = Math.cos(d.heading), out = [];
+  for (let i = 0; i < C.count; i++) {
+    const t = C.first + i * C.pitch, side = (i % 2 ? 1 : -1) * C.wobble, cx = d.x + ox * t + oz * side, cz = d.z + oz * t - ox * side;
+    const alongX = Math.abs(ox) > 0.5, hx = (alongX ? C.stone[0] : C.stone[1]) / 2, hz = (alongX ? C.stone[1] : C.stone[0]) / 2;
+    out.push({ x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y: surfaceY(cx, cz) + C.lift });
+  }
+  return out;
+}
+
+/** The garden path: one stepping stone per slab. */
+export function buildPath(doors, surfaceY, C = TOWN_FX.path) {
+  const group = new THREE.Group(); group.name = 'garden_path';
+  pathSlabs(doors, surfaceY, C).forEach((slab, i) => group.add(steppingStone(slab, { seed: C.seed + i })));
+  return { group };
 }
