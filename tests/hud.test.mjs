@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { logSpot, logVisible, HUD, clockText, orderObjectives, scoreLines, currentGoal, shortLine, alertShown, objectiveLines } from '../src/render/hud.js';
+import { createHud, endTitle, promptText, logSpot, logVisible, HUD, clockText, orderObjectives, scoreLines, currentGoal, shortLine, alertShown, objectiveLines } from '../src/render/hud.js';
 import { createSim } from '../src/sim/index.js';
 
 test('clock counts down the 20 minutes until the truck leaves', () => {
@@ -85,4 +85,35 @@ test('score lines name each objective ("Took down Colonel Ruffo"), not its id, u
   const lines = scoreLines({ parts: { take_ruffo: 1500, take_general: 5000, free_prisoner: 3000, alarms: -200 } }, undefined, os);
   assert.deepEqual(lines.map((l) => l[0]), ['Took down Colonel Ruffo', 'Took down General Bombasto', 'Freed your comrade', 'Alarms raised']);
   for (const [label] of scoreLines(s.over.score, undefined, s.over.objectives)) assert.ok(!/_/.test(label), `${label}: no raw ids on the end screen`);
+});
+
+test('the end title comes from over.result ("Mission complete"), else from the reason ("The truck has left")', () => {
+  assert.equal(endTitle({ reason: 'truck_departed', result: 'complete' }), 'Mission complete');
+  assert.equal(endTitle({ reason: 'exfil', result: 'complete' }), 'Mission complete');
+  assert.equal(endTitle({ reason: 'truck_departed' }), 'The truck has left');
+  assert.equal(endTitle({ reason: 'truck_departed', result: null }), 'The truck has left');
+  assert.equal(endTitle({ reason: 'player_killed' }), 'Caught');
+  assert.equal(endTitle(null), 'Mission over');
+});
+
+test('the slip-away prompt shows when state.prompt is set (string or { text }) and falls back to nothing', () => {
+  assert.equal(promptText({ prompt: 'The general is down. Slip away.' }), 'The general is down. Slip away.');
+  assert.equal(promptText({ prompt: { text: ' Slip away ' } }), 'Slip away');
+  assert.equal(promptText({}), ''); assert.equal(promptText({ prompt: null }), ''); assert.equal(promptText(null), '');
+});
+
+test('the HUD DOM shows the title and the prompt from stub states', async () => {
+  const made = [];
+  const mk = () => { const e = { style: {}, _q: {}, textContent: '', innerHTML: '', append() {}, appendChild(c) { return c; }, remove() {}, addEventListener() {}, querySelector(sel) { return (this._q[sel] ??= mk()); } }; made.push(e); return e; };
+  Object.assign(globalThis, { document: { createElement: () => mk(), head: { appendChild() {} } }, innerWidth: 430, innerHeight: 932 });
+  try {
+    const hud = createHud({ append() {} });
+    const base = { clockMin: 3, alert: 'calm', player: { hp: 4 }, objectives: [], log: [] };
+    hud.update({ ...base, prompt: 'Slip away.' }, 0);
+    assert.ok(made.some((e) => e.textContent === 'Slip away.'), 'the prompt text is on the page');
+    hud.update(base, 100);
+    assert.ok(!made.some((e) => e.textContent === 'Slip away.'), 'and goes when state.prompt clears');
+    hud.update({ ...base, over: { reason: 'truck_departed', result: 'complete', minute: 8, score: { total: 1, parts: {}, rating: 'Tourist' }, objectives: [] } }, 200);
+    assert.ok(made.some((e) => /<h1>Mission complete<\/h1>/.test(e.innerHTML)), 'end title from over.result');
+  } finally { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; }
 });

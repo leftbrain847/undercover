@@ -27,8 +27,16 @@ export const HUD = {
   // an objective's own label, put in the past tense for the score list: [pattern, replacement]
   pastTense: [[/^Take down /i, 'Took down '], [/^Free /i, 'Freed ']],
   freedLabel: 'Freed your comrade', // free_prisoner's label is a plan ("before the execution"), so the score uses this
+  // the end title: over.result first (the sim says "complete" once the general is down), else the reason the run ended
+  resultTitles: { complete: 'Mission complete' },
+  endTitleFallback: 'Mission over',
   endTitles: { exfil: 'You slipped away', truck_departed: 'The truck has left', player_killed: 'Caught' },
 };
+
+/** The end screen's title: from over.result when the sim gives one, else from over.reason. Pure. */
+export function endTitle(over, C = HUD) { return C.resultTitles[over?.result] ?? C.endTitles[over?.reason] ?? C.endTitleFallback; }
+/** The prompt line (state.prompt, for example "Slip away") as text, or '' when absent. It may be a string or { text }. Pure. */
+export function promptText(s) { const p = s?.prompt; return String(typeof p === 'string' ? p : p?.text ?? '').trim(); }
 
 /** Minutes left until the truck leaves, as m:ss. */
 export function clockText(clockMin, C = HUD) {
@@ -82,6 +90,7 @@ const css = `
 #hud-clock{font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 #hud-alert{font-size:10px;text-transform:uppercase;letter-spacing:1px;display:none}
 #hud-goal{font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;opacity:0;transition:opacity .8s}
+#hud-prompt{font:700 12px -apple-system,BlinkMacSystemFont,sans-serif;white-space:normal;text-align:center;max-width:52vw;color:#2a1d14;background:rgba(242,208,74,.92);text-shadow:none;display:none}
 #hud-hp{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));font-size:11px;letter-spacing:1px;color:#e96a5a;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
 #hud-log{position:fixed;width:max-content;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
 #hud-log div{transition:opacity .8s;white-space:normal;overflow-wrap:anywhere;text-align:left;background:rgba(42,29,20,.35);border-radius:6px;padding:1px 6px}
@@ -100,21 +109,23 @@ const css = `
 export function createHud(host, { onRestart } = {}, C = HUD) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const top = Object.assign(document.createElement('div'), { id: 'hud-top' });
-  top.innerHTML = '<div id="hud-clock" class="hud-pill">20:00</div><div id="hud-alert" class="hud-pill"></div><div id="hud-goal" class="hud-pill"></div>';
+  top.innerHTML = '<div id="hud-clock" class="hud-pill">20:00</div><div id="hud-alert" class="hud-pill"></div><div id="hud-goal" class="hud-pill"></div><div id="hud-prompt" class="hud-pill"></div>';
   const hp = Object.assign(document.createElement('div'), { id: 'hud-hp' });
   const log = Object.assign(document.createElement('div'), { id: 'hud-log' });
   const end = Object.assign(document.createElement('div'), { id: 'hud-end' });
   host.append(top, hp, log, end);
-  const clock = top.querySelector('#hud-clock'), alert = top.querySelector('#hud-alert'), goal = top.querySelector('#hud-goal');
+  const clock = top.querySelector('#hud-clock'), alert = top.querySelector('#hud-alert'), goal = top.querySelector('#hud-goal'), prompt = top.querySelector('#hud-prompt');
   let lastW = 0, lastH = 0;
   const placeLog = () => { const w = innerWidth, h = innerHeight; if (w === lastW && h === lastH) return; lastW = w; lastH = h; const p = logSpot(w, h, C); log.style.left = `${p.left}px`; log.style.bottom = `${p.bottom}px`; log.style.maxWidth = `${p.maxWidth}px`; };
-  const lines = []; let lastObj = null, goalAt = -Infinity, lastClock = '', lastAlert = '', lastHp = -1, ended = false;
+  const lines = []; let lastObj = null, goalAt = -Infinity, lastClock = '', lastAlert = '', lastHp = -1, lastPrompt = null, ended = false;
   return {
     update(s, now) {
       const ct = clockText(s.clockMin, C);
       if (ct !== lastClock) { clock.textContent = ct; lastClock = ct; }
       if (s.alert !== lastAlert) { const a = C.alerts[s.alert] ?? C.alerts.calm; alert.textContent = a.label; alert.style.background = a.color; alert.style.display = alertShown(s.alert) ? 'block' : 'none'; lastAlert = s.alert; }
       if (s.player.hp !== lastHp) { hp.textContent = '♥'.repeat(Math.max(0, s.player.hp)); lastHp = s.player.hp; }
+      const pt = promptText(s);
+      if (pt !== lastPrompt) { prompt.textContent = pt; prompt.style.display = pt ? 'block' : 'none'; lastPrompt = pt; }
       const key = (s.objectives ?? []).map((o) => o.id + o.status).join();
       if (key !== lastObj) { const g = currentGoal(s.objectives); goal.textContent = g ? g.label : ''; lastObj = key; goalAt = now; } // shows again whenever an objective changes
       goal.style.opacity = goal.textContent && now - goalAt < C.goalSeconds * 1000 ? 1 : 0;
@@ -127,7 +138,7 @@ export function createHud(host, { onRestart } = {}, C = HUD) {
         ended = true;
         const sc = s.over.score ?? {}, rows = scoreLines(sc, C, s.over.objectives ?? s.objectives).map(([k, v]) => `<tr><td>${k}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('');
         const objs = orderObjectives(s.over.objectives ?? s.objectives ?? []).map((o) => `${C.status[o.status]} ${o.label}`).join('<br>');
-        end.innerHTML = `<div class="card"><h1>${C.endTitles[s.over.reason] ?? 'Mission over'}</h1><h2>${sc.rating ?? ''} · minute ${Math.floor(s.over.minute ?? s.clockMin)}</h2><div class="objs">${objs}</div><table>${rows}<tr class="total"><td>Score</td><td>${sc.total ?? 0}</td></tr></table><button>Play again</button></div>`;
+        end.innerHTML = `<div class="card"><h1>${endTitle(s.over, C)}</h1><h2>${sc.rating ?? ''} · minute ${Math.floor(s.over.minute ?? s.clockMin)}</h2><div class="objs">${objs}</div><table>${rows}<tr class="total"><td>Score</td><td>${sc.total ?? 0}</td></tr></table><button>Play again</button></div>`;
         end.style.display = 'flex';
         end.querySelector('button').addEventListener('click', () => onRestart?.());
       }
