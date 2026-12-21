@@ -186,7 +186,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     /** what each arm would do now, from the sim's nearby() (people: the drawn people; where: id -> drawn {x, z, heading}) */
     update(player, nearby, people = [], where = null) { S.targets = armTargets(nearby ?? [], player, people, where); },
     /** draw the pad and the stick for this frame (show: false hides them, e.g. paused or during the intro) */
-    draw(now, show = true) {
+    draw(now, show = true, warm = 0) {
       layout();
       const x = canvas.getContext('2d'); if (!x) return;
       x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); x.clearRect(0, 0, S.w, S.h);
@@ -194,7 +194,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
       if (!show) return;
       const ready = Object.fromEntries(PAD_ARMS.map((a) => [a.arm, !!S.targets[a.arm]]));
       const word = S.word && now - S.word.at < PAD.wordMs ? S.word.text : null;
-      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word, words: armWords(S.targets) });
+      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word, words: armWords(S.targets), warm });
       drawStick(x, S.spots.stick, S.knob);
     },
   };

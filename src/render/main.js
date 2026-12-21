@@ -17,6 +17,7 @@ import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
 import { cameraViewsConfig, viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
+import { flowCount, flowWarmth, createFlowSound } from './flow.js';
 import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup } from './props3d.js';
 
@@ -89,6 +90,7 @@ const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: O
 if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
 const minimap = createMinimap(hud, town.plan);
+const flowSound = createFlowSound();
 let paused = false, speed = 1; // speed: the pause sheet's 1x / 2x / 4x, applied to the time fed to the sim
 // Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
 const CAMS = cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel });
@@ -189,7 +191,8 @@ renderer.setAnimationLoop((now) => {
   const T3 = performance.now();
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
-  controls.draw(now, playing);
+  const flow = flowCount(s); if (playing) flowSound.onFlow(flow);
+  controls.draw(now, playing, flowWarmth(flow));
   hudView.update(s, now); minimap.update(s, started ? controls.yaw : INTRO.yaw);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
