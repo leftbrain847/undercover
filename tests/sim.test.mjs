@@ -241,3 +241,29 @@ test('the state lists every stash with its spot and how full it is', () => {
   assert.ok(s.stashes.length >= 12);
   for (const st of s.stashes) assert.ok(Number.isFinite(st.x) && Number.isFinite(st.z) && st.capacity > 0, st.id);
 });
+
+test('quick hide: carrying a body outdoors where nobody can see you, ▼ hides it right there', () => {
+  const sim = ghost();
+  let s = runTo(sim, 2.5, 1);
+  const v = who(s, 'patrol_2'); sim.teleport({ x: v.x - 1, z: v.z });
+  sim.act({ type: 'move', dx: 1, dz: 0 }); sim.tick(0.05); sim.act({ type: 'move', dx: 0, dz: 0 });
+  assert.ok(sim.act({ type: 'knockout', targetId: 'patrol_2' })); finish(sim);
+  assert.ok(sim.act({ type: 'drag', targetId: 'patrol_2' }));
+  const hide = sim.nearby().find((n) => n.type === 'hide_body');
+  assert.ok(hide, 'hide offered');
+  assert.ok(sim.act(hide)); s = finish(sim);
+  assert.equal(who(s, 'patrol_2').hidden, true);
+});
+
+test('dropping a dragged body leaves it just behind the hero, not thrown ahead', () => {
+  const sim = ghost();
+  let s = runTo(sim, 2.5, 1);
+  const v = who(s, 'patrol_2'); sim.teleport({ x: v.x - 1, z: v.z });
+  sim.act({ type: 'move', dx: 1, dz: 0 }); sim.tick(0.05); sim.act({ type: 'move', dx: 0, dz: 0 });
+  sim.act({ type: 'knockout', targetId: 'patrol_2' }); finish(sim);
+  sim.act({ type: 'drag', targetId: 'patrol_2' });
+  assert.ok(sim.act({ type: 'drop' }));
+  s = sim.state; const b = who(s, 'patrol_2'), p = s.player;
+  const ahead = (b.x - p.x) * Math.sin(p.heading) + (b.z - p.z) * Math.cos(p.heading);
+  assert.ok(ahead < 0, 'body lies behind the hero');
+});
