@@ -42,6 +42,8 @@ Gaits: the stick's push (`|d|`, 0 to 1) picks the player's gait from `SIM.gaits`
 
 Flow: `state.flow` is `{ count, left, window, best }`. `count` is the number of consecutive clean actions (`SIM.flow.actions`: tackle, take outfit, dress comrade, hide, drag, free, ...) finished while nobody could see you, each within `SIM.flow.window` (4 s) of the last. `left` is seconds until it lapses. It resets to 0 when anyone can see you (line of sight, not only suspicion) or when you go idle past the window; `best` keeps the run's peak. The renderer maps `count` to the subtle feedback (warmer arm, rising sound); there is no multiplier in the sim.
 
+Focus: `state.focus` is the look-at point, `{ kind, id, x, z }` or null (follow the street). First match wins: `gun` (an armed person aiming at you in combat, nearest), `watcher` (an active person with suspicion at or above `SIM.focus.suspicious`, 0.5, the most suspicious), `target` (a living target in your room or outdoors zone within `SIM.focus.targetRange`, 20 m, the nearest), `stash` (while carrying a body, the nearest stash with room), else null. `id` is the person or stash id.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.
