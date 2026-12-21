@@ -24,6 +24,8 @@ import { roadAxes } from '../../vendor/3d_engine/auto_cam.js';
 import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup, buildFx } from './props.js';
 import { updateFlames } from '../../vendor/3d_engine/flame.js';
+import { updateMotes } from '../../vendor/3d_engine/motes.js';
+import { buildChimneys, jailDust, TOWN_FX } from './town_fx.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -43,6 +45,7 @@ const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry });
 scene.add(town3d.group);
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
+town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
@@ -77,6 +80,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
 
 const interiors = buildRooms();
 for (const g of Object.values(interiors.groups)) scene.add(g);
+interiors.groups[TOWN_FX.jailDust.room]?.add(jailDust()); // dust in the cell block
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
   const seen = new Set();
@@ -231,7 +235,7 @@ renderer.setAnimationLoop((now) => {
     camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false;
   }
   const T4 = performance.now();
-  updateFlames(now / 1000, dt, renderer);
+  updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer);
   renderer.render(scene, camera);
   const T5 = performance.now();
   if (stats) { const P = stats.p ??= { sim: 0, crowd: 0, real: 0, rest: 0, draw: 0 }; P.sim += T1 - T0; P.crowd += T2 - T1; P.real += T3 - T2; P.rest += T4 - T3; P.draw += T5 - T4; }
