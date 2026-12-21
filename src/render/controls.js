@@ -1,8 +1,9 @@
-// Touch and keyboard input for the player, football_game's two thumbs: the steering stick bottom right, flicks anywhere
-// off it read by the flick pad bottom left (flick_pad.js, drawn by pad_draw.js), a slow drag turns the camera, a small
-// Cam icon and the pause button. The pure parts (stick shaping, camera-relative direction, camera placement) are
+// Touch and keyboard input for the player, football_game's two thumbs: the steering stick bottom right, flicks that
+// start on the flick pad bottom left (3D_engine's pad, drawn by pad_draw.js), a drag that starts on no control turns the camera, a small
+// Cam icon and the pause button; touch_route.js decides who owns each touch. The pure parts (stick shaping, camera-relative direction, camera placement) are
 // exported for tests; the DOM part is bindControls().
-import { PAD, PAD_ARMS, STICK, controlSpots, classifyFlick, armTargets, padLitAt, fireWord, armWords } from './flick_pad.js';
+import { PAD, PAD_ARMS, armTargets, padLitAt, fireWord, armWords, loadControlsSide, saveControlsSide, controlsSideKey, SIDE_GAME_ID } from './flick_pad.js';
+import { createTouchRouter, placesNow } from './touch_route.js';
 import { drawPad, drawStick } from './pad_draw.js';
 
 export const CONTROLS = {
@@ -70,7 +71,7 @@ export function cameraFor(p, yaw, mode, C = CONTROLS.cams) {
 
 const css = `
 #ctl-pad{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.ctl-btn{position:fixed;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;touch-action:none;pointer-events:auto;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.ctl-btn{position:fixed;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;touch-action:none;pointer-events:none;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .ctl-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ctl-cam{width:40px;height:40px}
 #ctl-pause{right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));width:40px;height:40px}
@@ -91,11 +92,11 @@ export function actionOf(n) {
 }
 
 /**
- * Bind the controls: the steering stick bottom right, the flick pad bottom left (flicks anywhere off the stick: ▲ tackle,
- * ▼ engage an item or body / release, ◀ take outfit, ▶ use), a slow drag off the stick turns the camera, a small Cam icon and the pause button.
+ * Bind the controls: the steering stick bottom right, the flick pad bottom left (flicks that start on the pad: ▲ tackle,
+ * ▼ engage an item or body / release, ◀ take outfit, ▶ use), a drag that starts off every control turns the camera, a small Cam icon and the pause button.
  * Returns { frame(dt), update(player, nearby, people, where), draw(now), yaw, mode, setMode, targets }.
  */
-export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }) {
+export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTouch, onViewSwipe, yaw = 0 }) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const canvas = Object.assign(document.createElement('canvas'), { id: 'ctl-pad' });
   const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
@@ -104,45 +105,37 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   const store = typeof localStorage !== 'undefined' ? localStorage : null;
   const saved = store?.getItem(CONTROLS.auto.storageKey);
   const S = { yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
-  let stickId = null; const flicks = new Map(); // pointerId -> { samples, yaw0, lastX }
+  S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID));
+  S.places = null;
+  // every touch has one owner, decided where it starts (touch_route.js): the pad, the stick, the camera button, pause, or the camera view
+  const router = createTouchRouter({
+    places: () => S.places,
+    hooks: {
+      stick(v, knob) { S.v = v; S.knob = knob; },
+      flick: (arm) => fire(arm),
+      camera: () => toggleCam(),
+      pause: () => onPause?.(),
+      viewDown: () => { S.manualAt = performance.now(); onViewTouch?.(performance.now()); },
+      viewTurn: (dx) => { S.manualAt = performance.now(); S.yaw -= dx * CONTROLS.turn.perPx * CONTROLS.turn.scale; }, // a drag off every control turns the camera (and holds the auto camera off)
+      viewEnd: (dx, ms) => onViewSwipe?.(dx, ms, performance.now()),
+    },
+  });
 
   function layout() {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
-    if (w === S.w && h === S.h) return;
+    const pr = pause.getBoundingClientRect(), pc = pr.width ? { x: pr.left + pr.width / 2, y: pr.top + pr.height / 2 } : null; // pause: where its CSS puts it
+    if (w === S.w && h === S.h && S.places && (!pc || (S.places.pause && S.places.pause.x === pc.x && S.places.pause.y === pc.y))) return;
     S.w = w; S.h = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); S.dpr = dpr;
-    S.spots = controlSpots(w, h);
-    cam.style.left = `${S.spots.stick.x - 20}px`; cam.style.top = `${S.spots.stick.y - STICK.radiusPx - 56}px`;
+    S.places = placesNow(w, h, S.side, pc); S.spots = S.places;
+    const c = S.places.camera, r = 20;
+    cam.style.left = `${c.x - r}px`; cam.style.top = `${c.y - r}px`;
   }
   layout(); addEventListener('resize', layout);
-  const blocked = (e) => e.target.closest?.('.ctl-btn, .hud-hit, .sheet');
-  addEventListener('pointerdown', (e) => {
-    if (blocked(e)) return;
-    const st = S.spots.stick;
-    if (stickId === null && Math.hypot(e.clientX - st.x, e.clientY - st.y) <= STICK.radiusPx * 1.35) { stickId = e.pointerId; moveStick(e); return; }
-    flicks.set(e.pointerId, { samples: [{ x: e.clientX, y: e.clientY, at: e.timeStamp }], yaw0: S.yaw, manual0: S.manualAt, lastX: e.clientX });
-  });
-  function moveStick(e) {
-    const st = S.spots.stick, dx = e.clientX - st.x, dy = e.clientY - st.y, r = Math.min(1, STICK.radiusPx / Math.max(1, Math.hypot(dx, dy)));
-    S.knob = { x: dx * r, y: dy * r }; S.v = shapeStick(dx, dy, { radius: STICK.radiusPx, dead: STICK.dead, curve: STICK.curve });
-  }
-  addEventListener('pointermove', (e) => {
-    if (e.pointerId === stickId) { moveStick(e); return; }
-    const f = flicks.get(e.pointerId); if (!f) return;
-    f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
-    if (e.clientX !== f.lastX) S.manualAt = performance.now(); S.yaw -= (e.clientX - f.lastX) * CONTROLS.turn.perPx * CONTROLS.turn.scale; f.lastX = e.clientX; // a slow drag turns the camera (and holds the auto camera off)
-  });
-  const up = (e) => {
-    if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
-    const f = flicks.get(e.pointerId); if (!f) return; flicks.delete(e.pointerId);
-    f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
-    const arm = classifyFlick(f.samples);
-    if (arm) { S.yaw = f.yaw0; S.manualAt = f.manual0; fire(arm); } // a flick, not a camera turn
-  };
-  addEventListener('pointerup', up);
-  addEventListener('pointercancel', (e) => { // a cancelled touch (a system swipe) never fires an arm
-    if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
-    const f = flicks.get(e.pointerId); if (f) { flicks.delete(e.pointerId); S.yaw = f.yaw0; S.manualAt = f.manual0; }
-  });
+  const blocked = (e) => e.target.closest?.('.hud-hit, .sheet'); // other UI (the HUD's tap targets, the pause sheet) keeps its own touches
+  addEventListener('pointerdown', (e) => { if (blocked(e)) return; layout(); router.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); });
+  addEventListener('pointermove', (e) => router.move(e.pointerId, e.clientX, e.clientY, e.timeStamp));
+  addEventListener('pointerup', (e) => router.up(e.pointerId, e.clientX, e.clientY, e.timeStamp));
+  addEventListener('pointercancel', (e) => router.cancel(e.pointerId));
   const KEYS = { ' ': 'up', e: 'up', f: 'down', r: 'left', g: 'right', enter: 'right' };
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(); S.keys.add(k);
@@ -159,14 +152,16 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     onAct(actionOf(n));
   }
   const toggleCam = () => { if (onCamNext) return onCamNext(); S.mode = nextCam(S.mode); onCam?.(S.mode); };
-  cam.addEventListener('pointerdown', (e) => { e.preventDefault(); toggleCam(); });
-  pause.addEventListener('pointerdown', (e) => { e.preventDefault(); onPause?.(); });
 
   return {
     get yaw() { return S.yaw; },
     get mode() { return S.mode; },
     get targets() { return S.targets; },
     get autoCam() { return S.auto; },
+    get side() { return S.side; },
+    get router() { return router; },
+    /** the pad on the other side (the pause sheet's switch), saved on this device */
+    setSide(side) { S.side = side; saveControlsSide(store, side, controlsSideKey(SIDE_GAME_ID)); S.w = 0; layout(); },
     /** a room's fixed camera sets the yaw so the stick stays screen-relative */
     setYaw(y) { S.yaw = y; },
     /** the pause sheet's Auto camera switch, saved on this device */
@@ -178,7 +173,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     /** per frame: turn with keys, return the sim move */
     frame(dt) {
       const k = S.keys; let v = S.v;
-      if (stickId === null) {
+      if (!router.stickHeld) {
         const x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
         const y = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
         const m = Math.hypot(x, y); v = m ? { x: x / m, y: y / m, m: 1 } : { x: 0, y: 0, m: 0 };
@@ -198,8 +193,8 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
       if (!show) return;
       const ready = Object.fromEntries(PAD_ARMS.map((a) => [a.arm, !!S.targets[a.arm]]));
       const word = S.word && now - S.word.at < PAD.wordMs ? S.word.text : null;
-      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word, words: armWords(S.targets), warm });
-      drawStick(x, S.spots.stick, S.knob);
+      drawPad(x, S.places.pad, { ready, lit: padLitAt(S.last, now), word, words: armWords(S.targets), warm });
+      drawStick(x, S.places.stick, S.knob);
     },
   };
 }
