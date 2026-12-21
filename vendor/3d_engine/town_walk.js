@@ -8,10 +8,15 @@
  *
  * Open: plan.walkable rects (roads, sidewalks, open lots, the yard round each building). Blocked: everything else,
  * building footprints, and the plan's walls (plan.walls, if any) except at their gates. Each door opens a strip from
- * its outside step to door_depth metres into the building, so a route can end just inside a door.
- * Frame: metres as planTown (origin at the grid's north-west corner, +x east, +z south). The module also exports the
+ * its outside step to door_depth metres into the building, so a route can end just inside a door. Then every solid
+ * (townSolids: trees, stalls, monument, fences, solid objects; town_dress.js) blocks the cells it touches, by its own
+ * footprint (UAT #15); grid.solids counts the cells each type took. opts.seed: the dressing's seed (buildTown's).
+ * Frame: metres as planTown (origin at the grid's north-west corner, +x east, +z south). A grid with x0 / z0 starts
+ * there instead (interior_walk.js makes such grids); the route functions work on either. The module also exports the
  * two functions as walkGrid and findPath; src/index.js re-exports only the town* names (lot.js has its own pair).
  */
+
+import { blockSolids, townSolids } from './town_dress.js';
 
 /** Walk grid knobs. */
 export const TOWN_WALK = {
@@ -20,9 +25,10 @@ export const TOWN_WALK = {
   door_min_width: 0.9, // m: a door opens at least this wide on the grid
   snap: 1.0, // m: a start or end on a blocked cell moves to the nearest open cell this close, else no route
   wall_pad: 0, // m added on each side of a wall's own thickness when it blocks the grid
+  solid_pad: 0, // m added round each solid (beyond touching the cell) when it blocks the grid
 };
 
-/** The walk grid for a plan. opts: { res, door_depth, door_min_width, wall_pad } override TOWN_WALK. */
+/** The walk grid for a plan. opts: { res, door_depth, door_min_width, wall_pad, solid_pad } override TOWN_WALK; opts.seed the dressing's. */
 export function townWalkGrid(plan, opts = {}) {
   const C = { ...TOWN_WALK, ...opts }, g = C.res;
   const w = Math.max(1, Math.ceil(plan.size.x / g - 1e-9)), h = Math.max(1, Math.ceil(plan.size.z / g - 1e-9));
@@ -52,11 +58,14 @@ export function townWalkGrid(plan, opts = {}) {
     const r = { minX: Math.min(ax, bx) - (nx ? 0 : half), maxX: Math.max(ax, bx) + (nx ? 0 : half), minZ: Math.min(az, bz) - (nz ? 0 : half), maxZ: Math.max(az, bz) + (nz ? 0 : half) };
     fill(r, 0); doors.push({ lot: d.lot, rect: r });
   }
-  return { cell: g, w, h, blocked, doors, walls, snap: C.snap };
+  const G = { cell: g, w, h, blocked, doors, walls, snap: C.snap, solids: {} };
+  for (const s of townSolids(plan, opts.seed ?? plan.seed ?? 1)) G.solids[s.type] = (G.solids[s.type] || 0) + blockSolids(G, [s], { pad: C.solid_pad }).length;
+  return G;
 }
 
-const cellOf = (G, x, z) => [Math.floor(x / G.cell), Math.floor(z / G.cell)];
-const centre = (G, i, j) => ({ x: (i + 0.5) * G.cell, z: (j + 0.5) * G.cell });
+// a grid may start at (G.x0, G.z0) instead of the origin (an interior's grid is in the room's centred frame)
+const cellOf = (G, x, z) => [Math.floor((x - (G.x0 || 0)) / G.cell), Math.floor((z - (G.z0 || 0)) / G.cell)];
+const centre = (G, i, j) => ({ x: (G.x0 || 0) + (i + 0.5) * G.cell, z: (G.z0 || 0) + (j + 0.5) * G.cell });
 const open = (G, i, j) => i >= 0 && j >= 0 && i < G.w && j < G.h && !G.blocked[j * G.w + i];
 
 /** Can someone stand at (x, z)? */
