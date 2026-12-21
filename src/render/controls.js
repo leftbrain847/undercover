@@ -7,7 +7,10 @@ export const CONTROLS = {
   cams: {
     shoulder: { back: 3.2, up: 1.9, side: 0.7, look: 1.55, lookAhead: 4 },
     raised: { back: 9, up: 8.5, side: 0, look: 1.0, lookAhead: 1.5 },
+    overhead: { back: 2, up: 22, side: 0, look: 0, lookAhead: 0.5 },
   },
+  camOrder: ['shoulder', 'raised', 'overhead'], // the Cam button cycles these
+  camLabels: { shoulder: 'Cam: Shoulder', raised: 'Cam: Raised', overhead: 'Cam: Overhead' },
   camEase: 8,
 };
 
@@ -26,6 +29,9 @@ export function stickToWorld(v, yaw) {
   return { dx: rx * v.x - fx * v.y, dz: rz * v.x - fz * v.y };
 }
 
+/** The camera mode after `mode` on the Cam button. */
+export function nextCam(mode, C = CONTROLS) { const o = C.camOrder; return o[(o.indexOf(mode) + 1) % o.length]; }
+
 /** Where the camera wants to be for a player at p, yaw, mode: { eye, look }. */
 export function cameraFor(p, yaw, mode, C = CONTROLS.cams) {
   const c = C[mode] ?? C.shoulder, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -42,7 +48,7 @@ const css = `
 #ctl-act{right:calc(22px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:14px}
 #ctl-act.off{opacity:.35}
 #ctl-item{right:calc(128px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:11px}
-#ctl-cam{right:calc(22px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));width:50px;height:50px;font-size:11px}
+#ctl-cam{right:calc(22px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));min-width:50px;width:auto;padding:0 8px;height:50px;font-size:11px}
 #ctl-more{position:fixed;right:calc(124px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #ctl-more button{border-radius:14px;border:1px solid rgba(255,244,220,.7);background:rgba(58,32,20,.78);color:#f6ead0;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 10px}
 `;
@@ -66,7 +72,7 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
   const stick = Object.assign(document.createElement('div'), { id: 'ctl-stick' }); stick.innerHTML = '<div id="ctl-knob"></div>';
   const act = Object.assign(document.createElement('button'), { id: 'ctl-act', className: 'ctl-btn off', textContent: '—' });
   const item = Object.assign(document.createElement('button'), { id: 'ctl-item', className: 'ctl-btn', textContent: 'No item' });
-  const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', textContent: 'Cam' });
+  const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', textContent: CONTROLS.camLabels.shoulder });
   const more = Object.assign(document.createElement('div'), { id: 'ctl-more' });
   host.append(stick, act, item, cam, more);
   const knob = stick.firstChild;
@@ -97,7 +103,7 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
 
   const fire = (i) => { const n = S.options[i]; if (n && !n.disabled) onAct(actionOf(n)); };
   const useItem = () => { if (S.item) onAct({ type: 'use_item', itemId: S.item }); };
-  const toggleCam = () => { S.mode = S.mode === 'shoulder' ? 'raised' : 'shoulder'; cam.textContent = S.mode === 'shoulder' ? 'Cam' : 'Cam ↑'; onCam?.(S.mode); };
+  const toggleCam = () => { S.mode = nextCam(S.mode); cam.textContent = CONTROLS.camLabels[S.mode]; onCam?.(S.mode); };
   act.addEventListener('pointerdown', (e) => { e.preventDefault(); fire(0); });
   item.addEventListener('pointerdown', (e) => { e.preventDefault(); useItem(); });
   cam.addEventListener('pointerdown', (e) => { e.preventDefault(); toggleCam(); });
