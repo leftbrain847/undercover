@@ -277,7 +277,8 @@ export function createSim(opts = {}) {
     // in an evacuation the truck leaves as soon as the general (or whatever's left of the leadership) is aboard
     if (S.combat && !S.over) {
       const vips = people.filter((p) => p.vip && p.alive && p.conscious);
-      if (vips.length && vips.every((p) => p.boarded)) end('truck_departed');
+      if (vips.length && vips.every((p) => p.boarded)) { S.evacBoardedAt ??= S.t; if (S.t - S.evacBoardedAt >= C.evac.boardSeconds) end('truck_departed'); }
+      else S.evacBoardedAt = null; // somebody got off the truck's list (or the player took the last one down)
     }
   }
 
@@ -539,6 +540,8 @@ export function createSim(opts = {}) {
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
       objectives: objectives(), stats: { ...S.stats },
+      // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
+      evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };
   }
   function tick(dtSeconds) {
