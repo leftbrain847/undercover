@@ -3,7 +3,11 @@ export const SIM = {
   timeScale: 1, // game seconds per real second (20-minute run at 1)
   step: 0.2, // s: the sim advances in steps no longer than this
 
-  speed: { walk: 1.4, march: 1.0, run: 3.2, player: 2.4, playerCarrying: 1.1, injured: 0.8 }, // m/s
+  speed: { walk: 1.4, march: 1.0, run: 3.2, player: 2.4, playerCarrying: 1.1, injured: 0.8 }, // m/s (player: legacy, unused now that gaits decide)
+  // the player's gait by how far the stick is pushed (0 to 1): below deadzone you stand still, then the first tier whose
+  // upTo covers the push. Carrying a body caps you at speed.playerCarrying.
+  stick: { deadzone: 0.15 },
+  gaits: [{ name: 'walk', upTo: 0.45, speed: 1.4 }, { name: 'jog', upTo: 0.8, speed: 3.2 }, { name: 'sprint', upTo: Infinity, speed: 5.5 }], // m/s
   arriveAt: 0.35, // m: close enough to a route point
   followSlack: 0.6, // m: a follower stops when this close to its slot
 
@@ -15,6 +19,7 @@ export const SIM = {
     trespass: 0.5, // in a room your outfit doesn't belong in
     questioned: 0.15, // a higher rank stops you up close
     carrying: 1.5, // seen carrying a body
+    sprinting: 0.12, // seen sprinting (anywhere in view): a little, since running draws the eye
     holdingGun: 0.6, // seen with a gun drawn while not in combat
     closeBoost: 1.5, // multiplier at 0 m, falling to 1 at vision range
     decay: 0.12, // per second when nothing's wrong
@@ -35,7 +40,7 @@ export const SIM = {
   recap: {
     reasons: {
       civilian: 'your clothes did not fit in', seen_through: 'he saw through your disguise', trespass: 'you were somewhere your outfit does not belong',
-      questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', gun: 'you had a gun drawn',
+      questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', sprint: 'you were running', gun: 'you had a gun drawn',
       knockout: 'you were seen tackling someone', eliminate: 'you were seen killing someone', take_outfit: 'you were seen undressing someone',
       poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', dress_comrade: 'you were seen undressing someone', comrade: 'your comrade was seen in prisoner rags', hide_body: 'you were seen hiding a body',
       attacked: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',

@@ -38,6 +38,8 @@ Entry and exit: `state.entry` is `{ x, z }`, a spot just inside the perimeter wa
 
 Dress comrade: `{ type: 'dress_comrade', targetId: bodyId }` appears first in `nearby()` (so ◀ offers it before `take_outfit`) when your freed comrade (`people[].freed`, not yet escaped) and a downed body in a non-underwear outfit different from his are both in reach. A timed action (`SIM.actionSeconds.dress_comrade`, illegal if seen): he stands still, takes the body's outfit, the body is left in `underwear`. The freed comrade is watched like the player: in prisoner rags anyone who sees him within `suspicion.noticeAt` builds suspicion (alarm reason `comrade`); in a disguise the usual rank and chain rules apply.
 
+Gaits: the stick's push (`|d|`, 0 to 1) picks the player's gait from `SIM.gaits`: under `SIM.stick.deadzone` you stand still (`player.gait` null), up to 0.45 walk (1.4 m/s), up to 0.8 jog (3.2 m/s), beyond that sprint (5.5 m/s). `player.gait` is `walk` / `jog` / `sprint` / null; the renderer picks the run cycle from it. Dragging a body is always `walk`, capped at `SIM.speed.playerCarrying`. A watcher who sees you sprinting gains `SIM.suspicion.sprinting` per second (recap reason `sprint`).
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.
