@@ -60,6 +60,8 @@ export const SIM = {
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next
+  // flow: consecutive clean actions, each within `window` s of the last, while nobody can see you. Seen or idle resets it.
+  flow: { window: 4, actions: ['knockout', 'eliminate', 'take_outfit', 'dress_comrade', 'hide_body', 'drag', 'free', 'pick_up', 'use_item'], instant: ['drag', 'pick_up'] }, // s; what counts; which of those have no timer
   evac: { boardSeconds: 90 }, // s the truck waits once the leadership is aboard (after they have run to it)
   // where you enter and leave (and where the freed comrade walks to): a spot inside the perimeter wall about equidistant by
   // walking route from the jail and the truck stop (src/sim/perimeter.js)

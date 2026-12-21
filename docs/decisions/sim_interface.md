@@ -40,6 +40,8 @@ Dress comrade: `{ type: 'dress_comrade', targetId: bodyId }` appears first in `n
 
 Gaits: the stick's push (`|d|`, 0 to 1) picks the player's gait from `SIM.gaits`: under `SIM.stick.deadzone` you stand still (`player.gait` null), up to 0.45 walk (1.4 m/s), up to 0.8 jog (3.2 m/s), beyond that sprint (5.5 m/s). `player.gait` is `walk` / `jog` / `sprint` / null; the renderer picks the run cycle from it. Dragging a body is always `walk`, capped at `SIM.speed.playerCarrying`. A watcher who sees you sprinting gains `SIM.suspicion.sprinting` per second (recap reason `sprint`).
 
+Flow: `state.flow` is `{ count, left, window, best }`. `count` is the number of consecutive clean actions (`SIM.flow.actions`: tackle, take outfit, dress comrade, hide, drag, free, ...) finished while nobody could see you, each within `SIM.flow.window` (4 s) of the last. `left` is seconds until it lapses. It resets to 0 when anyone can see you (line of sight, not only suspicion) or when you go idle past the window; `best` keeps the run's peak. The renderer maps `count` to the subtle feedback (warmer arm, rising sound); there is no multiplier in the sim.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.

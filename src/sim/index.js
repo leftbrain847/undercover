@@ -26,6 +26,7 @@ export function createSim(opts = {}) {
     t: 0, alert: 'calm', searchLeft: 0, warned: false, combat: false, truckGone: false, over: null,
     log: [], fired: new Set(), causes: [], // causes: the run's cause chain for over.recap
     alertness: 0, // bodies found so far (capped): makes everyone quicker to notice
+    flow: { count: 0, left: 0, best: 0 }, // consecutive clean actions, and seconds until it lapses
     stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
   };
   const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
@@ -327,11 +328,21 @@ export function createSim(opts = {}) {
     if (secs <= 0) { done(); return; }
     player.busy = { type, targetId: targetId ?? null, left: secs, total: secs, illegal, done, why };
   }
+  /** A clean action just finished: it counts toward flow when nobody can see you doing it. */
+  function cleanAct(type, exceptId) {
+    if (!C.flow.actions.includes(type)) return;
+    if (witnesses(exceptId ? [exceptId] : []).length) { S.flow.count = 0; S.flow.left = 0; return; }
+    S.flow.count++; S.flow.left = C.flow.window; S.flow.best = Math.max(S.flow.best, S.flow.count);
+  }
+  function stepFlow(dt) {
+    const F = S.flow; if (F.count === 0) return;
+    if ((F.left -= dt) <= 0 || witnesses().length) { F.count = 0; F.left = 0; } // idle too long, or seen
+  }
   function stepBusy(dt) {
     const b = player.busy; if (!b) return;
     if (b.illegal) for (const o of witnesses([b.targetId])) alarm(o, b.why ?? 'What are you doing?', b.type);
     b.left -= dt;
-    if (b.left <= 0) { player.busy = null; b.done(); }
+    if (b.left <= 0) { player.busy = null; b.done(); cleanAct(b.type, b.targetId); }
   }
 
   function attack(p, kill) {
@@ -414,6 +425,7 @@ export function createSim(opts = {}) {
       case 'equip': if (player.items.includes(a.itemId)) { player.held = a.itemId; return true; } return false;
     }
     if (!ok) return false;
+    if (C.flow.instant.includes(a.type)) cleanAct(a.type);
     switch (a.type) {
       case 'knockout': return attack(p, false);
       case 'eliminate': return attack(p, true);
@@ -553,7 +565,7 @@ export function createSim(opts = {}) {
   // ---------------------------------------------------------------- the loop
   function step(dt) {
     S.t += dt;
-    movePlayer(dt); stepBusy(dt);
+    movePlayer(dt); stepBusy(dt); stepFlow(dt);
     for (const p of people) stepPerson(p, dt);
     perceive(dt); combat(dt);
     if (S.searchLeft > 0) S.searchLeft -= dt;
@@ -575,7 +587,7 @@ export function createSim(opts = {}) {
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
-      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), entry: { x: entry.x, z: entry.z },
+      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), flow: { count: S.flow.count, left: +S.flow.left.toFixed(2), window: C.flow.window, best: S.flow.best }, entry: { x: entry.x, z: entry.z },
       // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };
