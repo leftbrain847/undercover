@@ -572,6 +572,25 @@ export function createSim(opts = {}) {
     if (!S.over) fireEvents();
     if (!S.over && S.t >= day.lengthMin * 60) end('truck_departed');
   }
+  /** Where the camera should look, from a fixed priority list (null = just follow the street). */
+  function focus() {
+    if (player.dead || S.over) return null;
+    const pt = (kind, p) => ({ kind, id: p.id ?? null, x: p.x, z: p.z });
+    if (S.combat) { // 1. the gun aimed at you
+      const g = people.filter((o) => active(o) && o.weapon && o.anim === 'aim' && sees(o, player) <= C.combat.gunRange).sort((a, b) => dist(a, player) - dist(b, player))[0];
+      if (g) return pt('gun', g);
+    }
+    const w = people.filter((o) => active(o) && o.role !== 'prisoner' && o.suspicion >= C.focus.suspicious).sort((a, b) => b.suspicion - a.suspicion)[0];
+    if (w) return pt('watcher', w); // 2. a suspicious watcher
+    const t = people.filter((o) => o.role === 'target' && active(o) && !o.hidden && o.room === player.room && dist(o, player) <= C.focus.targetRange).sort((a, b) => dist(a, player) - dist(b, player))[0];
+    if (t) return pt('target', t); // 3. a target within range
+    if (player.carrying) { // 4. the nearest free stash while carrying
+      const free = Object.entries(stashes).filter(([k, s]) => !k.startsWith('$') && people.filter((p) => p.hidden && p.stash === k).length < s.capacity)
+        .map(([k]) => ({ id: k, ...T.where(k) })).sort((a, b) => dist(a, player) - dist(b, player))[0];
+      if (free) return pt('stash', free);
+    }
+    return null; // 5. follow the street
+  }
   function snapshot(drain = true) {
     const anyWary = people.some((o) => active(o) && o.suspicion >= 0.5);
     S.alert = S.combat ? 'combat' : S.searchLeft > 0 ? 'search' : anyWary ? 'suspicious' : 'calm';
@@ -587,7 +606,7 @@ export function createSim(opts = {}) {
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
-      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), flow: { count: S.flow.count, left: +S.flow.left.toFixed(2), window: C.flow.window, best: S.flow.best }, entry: { x: entry.x, z: entry.z },
+      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), focus: focus(), flow: { count: S.flow.count, left: +S.flow.left.toFixed(2), window: C.flow.window, best: S.flow.best }, entry: { x: entry.x, z: entry.z },
       // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };
