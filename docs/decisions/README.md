@@ -4,3 +4,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [sim_interface.md](sim_interface.md): who owns the rules (chat: src/town, src/sim, data) and the API the renderer calls.
 - [engine_vendor.md](engine_vendor.md): 3D_engine vendored copy, which kits, how bodies and motions are used
 - [camera.md](camera.md): free camera, buildings and room walls fade when in the way (wall_cam fade), pull-in only at fixed walls; auto camera behind the hero, on by default
+- [overnight/](../overnight/queue.md): the 0.0.06 overnight queue, rules, questions and log.
