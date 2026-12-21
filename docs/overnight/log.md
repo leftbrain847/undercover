@@ -2,3 +2,20 @@
 
 One line per merge: time ET, repo #PR, what, test link. Each session ends with a Summary.
 - 02:13 3D_engine #138 (lane E0): docs/CATALOG.md ("I need X → use Y", every capability, who uses it, limits, what's missing) and docs/START_A_GAME.md; README top and CLAUDE.md point at them; tests/docs.test.mjs fails if an exported module lacks a catalog entry or a snippet calls a name the engine doesn't export.
+- 02:06 undercover #31 (U1 #2): sim over.recap, the cause chain (spotter and why, alarm, bodies, combat, end), capped at 8 lines; tests/sim_recap.test.mjs
+- 02:08 undercover #33 (U1 #3): challenge beat, 4 s "You there, who are you?" stage before the alarm; suspicion x0.5 in rooms
+- 02:09 undercover #34 (U2 #1): log lines wrap, stay 4 s, up to 3 lines above the pad
+- 02:09 undercover #35 (U1 #4): evacuation waits 90 s of boarding (SIM.evac.boardSeconds) after the leadership reaches the truck; state.evac
+- 02:10 undercover #36 (U2 #5): end-screen score lines use objective names ("Took down Colonel Ruffo")
+- 02:11 undercover #37 (U1 #8): over.result (complete / killed / truck_left) and state.prompt to slip away once the general is down
+- 02:13 undercover #38 (U2 #8): end title from over.result, slip-away prompt pill
+- 02:14 undercover #39 (U2 #2): recap on the end screen
+- 02:16 undercover #41 (U2 #9): minimap turns with the camera, hero arrow centred, N marker on the rim
+- 02:17 undercover #42 (U1 #14): dress comrade, comrade can be seen (rags vs disguise), entry/exit on the east wall about 64 m walk from both jail and truck stop (state.entry)
+- 02:19 undercover #44 (U2 #11): 1x/2x/4x in the pause sheet; rewind controls only with ?uat=1
+- 02:19 undercover #45 (U1 #19): walk 1.4 / jog 3.2 / sprint 5.5 m/s by stick push, sprinting in view adds 0.12/s suspicion
+- 02:20 undercover #46 (U1 #22): state.flow { count, left, window, best }, 4 s window, unseen = no line of sight
+- 02:22 undercover #47 (U1 #10): state.focus by priority (gun, watcher, target within 20 m, stash, null)
+- 02:22 undercover #48 (U2 #22): flow feedback, lit arm warms and a soft tone rises with state.flow.count
+- 02:24 undercover #50 (U1 #11): input log and sim.rewind(t), replays from the seed (10 min in ~80 ms)
+- 02:24 undercover #51 (U2 #20): camera ranges in config (zoom 0.5-2.5x, height -1.5 to +12 m, player 20-80%, default 33%)
