@@ -9,6 +9,7 @@ From J's guide chats (0.0.01 to 0.0.05) and the Undercover day build (2026-12-20
 
 ## Ownership (one builder per repo)
 - **3D_engine:** only the "3D_engine" lanes in queue.md, one session per lane. Mechanisms go in `src/`, era content in `kits/1924`. Keep APIs backward compatible: football_game, tomb_run and undercover vendor it.
+- **The one exception to "one builder per repo":** the 3D_engine sessions may open PRs to undercover that only append lines to `docs/overnight/log.md` or `docs/overnight/questions_for_j.md`. Append-only, nothing else in the PR; on a conflict, rebase and keep both sides' lines.
 - **Undercover:** one session only. It owns `src/render`, `src/sim`, `src/town` and `data`, and uses subagents in separate worktrees for parallel tasks. It's the only one merging to undercover.
 - **Engine first.** Before writing any 3D code in Undercover, check 3D_engine's `docs/CATALOG.md` (lane E0). Use what's there. If it's missing and isn't truly game-specific, log it for a 3D_engine lane instead of building it locally.
 - **Never edit a vendored copy** (`vendor/3d_engine`). If the engine needs a change, log it for the 3D_engine lane.
