@@ -64,3 +64,18 @@ test('the plaza fountain is a solid object in the town data: the walk grid goes 
   const f = buildFountain(town.objects);
   assert.ok(f.group.getObjectByName('liquid_water'), 'water from liquid.js');
 });
+
+import { buildLines, ropeY } from '../src/render/town_fx.js';
+
+test('the washing lines hang between solid posts that are town objects; the gate bunting spans the two flag poles', () => {
+  for (const L of TOWN_FX.lines.washing.list) for (const id of L.posts) {
+    const o = town.objects.find((q) => q.id === id); assert.ok(o && o.own && o.solid, `${id} is a solid town object`);
+    assert.ok(!town.walkable(o.x, o.z), `${id} blocks the walk grid`);
+  }
+  const { group, ropes } = buildLines(town.objects, info.gate);
+  assert.equal(ropes.length, TOWN_FX.lines.washing.list.length + 1, 'one rope per line and one over the gate');
+  assert.ok(info.gate.towers[1] - info.gate.towers[0] > 8, 'the poles are either side of the gate gap');
+  assert.ok(ropeY(2, 6, 0.5) < 2 && ropeY(2, 6, 0) === 2, 'the rope sags in the middle only');
+  assert.ok(ropes.every((r) => r.geometry.boundingSphere.radius > 1));
+  assert.ok(group.children.some((c) => c.isMesh && c.material.vertexColors), 'posts and washing are one merged mesh');
+});

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { motesEmitter } from '../../vendor/3d_engine/motes.js';
 import { flame, setFlameState } from '../../vendor/3d_engine/flame.js';
 import { liquidSurface } from '../../vendor/3d_engine/liquid.js';
+import { whipRope, updateWhipRope, WHIP_ROPE } from '../../vendor/3d_engine/whip_rope.js';
 import { createBuilder } from './geo.js';
 
 export const TOWN_FX = {
@@ -33,6 +34,16 @@ export const TOWN_FX = {
     wall: { thick: 0.35, height: 0.55, color: '#bfb49c', cap: '#d3c9b0', capH: 0.08 }, // the basin's stone rim, m
     water: { inset: 0.35, y: 0.38, seed: 5 }, // the water sits inside the rim, at this height
     pedestal: { r: 0.28, h: 1.0, bowlR: 0.7, bowlH: 0.18, color: '#cfc4aa', spoutR: 0.1, spoutH: 0.45 }, // the column and top bowl in the middle
+  },
+  lines: { // washing lines between posts in the two yards (the posts are solid objects in data/town.json, line_post_N), and bunting between the gate's flag poles
+    post: { r: 0.06, color: '#6b4a2e' },
+    washing: {
+      list: [{ posts: ['line_post_1', 'line_post_2'], y: 2.15 }, { posts: ['line_post_3', 'line_post_4'], y: 2.15 }], // y: the rope's height at the posts, m
+      cloth: { n: 5, w: 0.55, h: 0.7, thick: 0.03, drop: 0.04, colors: ['#e9e4d6', '#b9c6d6', '#c97b6a', '#d9cfa5', '#8aa08a'] }, // pieces hung from the rope, evenly spaced
+    },
+    bunting: { // a rope between the two gate flag poles, with small pennants in the regime's colours
+      y: 10.3, zOffset: 0, pennants: 9, w: 0.4, h: 0.5, thick: 0.03, colors: ['#2f6b3a', '#f2d04a', '#b3302c'],
+    },
   },
   jailDust: { room: 'jail', volume: { w: 6, h: 2.6, d: 5 }, y: 0.3, seed: 31 }, // the cell block's air in the lamp light
 };
@@ -105,4 +116,30 @@ export function buildFountain(objects, renderer, C = TOWN_FX.fountain) {
   group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   const w = liquidSurface('water', { len: o.w - 2 * C.water.inset, wid: o.d - 2 * C.water.inset, seed: C.water.seed, renderer }); w.position.y = C.water.y; group.add(w);
   return { group, object: o };
+}
+
+/** The rope's height at fraction t along a span (same parabola as the engine's: sag at the middle = sagFrac x span). */
+export const ropeY = (y, span, t, sag = 1) => y - WHIP_ROPE.rope.sagFrac * sag * span * 4 * t * (1 - t);
+
+/** Washing lines and gate bunting: posts, whip ropes, and hanging pieces in one merged mesh. { group, ropes } */
+export function buildLines(objects, gate, C = TOWN_FX.lines) {
+  const group = new THREE.Group(); group.name = 'lines'; const B = createBuilder(), ropes = [];
+  const rope = (a, b) => { const r = whipRope(); updateWhipRope(r, a, b); r.frustumCulled = false; group.add(r); ropes.push(r); return r; };
+  C.washing.list.forEach((L) => {
+    const [pa, pb] = L.posts.map((id) => objects.find((o) => o.id === id)); if (!pa || !pb) return;
+    const y0 = pa.y ?? 0; for (const p of [pa, pb]) B.cyl(p.x, p.y ?? 0, p.z, C.post.r, C.post.r, L.y + 0.15, C.post.color, 6);
+    const a = { x: pa.x, y: y0 + L.y, z: pa.z }, b = { x: pb.x, y: y0 + L.y, z: pb.z }, span = Math.hypot(b.x - a.x, b.z - a.z), W = C.washing.cloth, ang = Math.atan2(b.x - a.x, b.z - a.z);
+    rope(a, b);
+    for (let i = 0; i < W.n; i++) {
+      const t = (i + 0.5) / W.n, yy = y0 + ropeY(L.y, span, t) - W.drop;
+      B.block(a.x + (b.x - a.x) * t, yy - W.h, a.z + (b.z - a.z) * t, W.thick, W.h, W.w, W.colors[i % W.colors.length], ang);
+    }
+  });
+  if (gate && C.bunting) {
+    const K = C.bunting, a = { x: gate.towers[0], y: K.y, z: gate.z + K.zOffset }, b = { x: gate.towers[1], y: K.y, z: gate.z + K.zOffset }, span = b.x - a.x;
+    rope(a, b);
+    for (let i = 0; i < K.pennants; i++) { const t = (i + 0.5) / K.pennants; B.block(a.x + span * t, ropeY(K.y, span, t) - K.h - 0.03, a.z, K.w, K.h, K.thick, K.colors[i % K.colors.length]); }
+  }
+  group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })));
+  return { group, ropes };
 }

@@ -9,6 +9,7 @@ export const OBJECTS = {
   // the game's own object kinds (engine.js registers them): drawn as `prop` at `scale` (a crate you can hide a body in)
   custom: {
     stash_crate_big: { prop: 'stash_crate', scale: 1.5, footprint: [1.2, 1.2], height: 1.2, solid: true },
+    line_post: { own: true, footprint: [0.3, 0.3], height: 2.5, solid: true }, // a washing-line post (src/render/town_fx.js draws the post, the rope and the washing)
     fountain: { own: true, footprint: [3, 3], height: 0.9, solid: true }, // the plaza fountain: drawn by src/render/town_fx.js (stone basin and water), not an engine prop; solid, so the walk grid goes round it, and low enough to see over
   },
   wire: { run: 2.0 }, // barbed_wire is a 2 m run
