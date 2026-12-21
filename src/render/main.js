@@ -5,12 +5,13 @@ import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
 import { cameraClamp } from '../town/town_plan.js';
-import { buildTown3D } from './town3d.js';
+import { buildTown3D, TOWN3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS } from './people3d.js';
-import { bindControls, cameraFor, CONTROLS } from './controls.js';
+import { bindControls, cameraFor, clampToWalls, CONTROLS } from './controls.js';
 import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildInteriors } from './interiors.js';
+import { createHud } from './hud.js';
 import { itemPickup, animatePickup } from './props3d.js';
 
 const canvas = document.getElementById('game');
@@ -53,7 +54,12 @@ function syncItems(s, t) {
 }
 
 const hud = document.getElementById('hud');
+const hudView = createHud(hud, { onRestart: () => location.reload() });
 const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw });
+const W = town3d.info.wall, R = town3d.info.retaining, PH = TOWN3D.perimeter.height;
+const camWalls = [{ a: R.a, b: R.b, height: R.height },
+  { a: { x: W.x0, z: W.z0 }, b: { x: W.x1, z: W.z0 }, height: PH }, { a: { x: W.x1, z: W.z0 }, b: { x: W.x1, z: W.z1 }, height: PH },
+  { a: { x: W.x1, z: W.z1 }, b: { x: W.x0, z: W.z1 }, height: PH }, { a: { x: W.x0, z: W.z1 }, b: { x: W.x0, z: W.z0 }, height: PH }];
 const intro = { t: view || at ? INTRO.seconds : 0, wall: town3d.info.retaining };
 
 function resize() {
@@ -72,7 +78,8 @@ renderer.setAnimationLoop((now) => {
   const s = sim.tick(playing ? dt : 0);
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: s.player.heading, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
+  if (moving) intro.moved = true;
+  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
   if (!playing) { intro.t += dt; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   const sc = sceneOf(s, town3d.info.balconySpot);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
@@ -83,6 +90,7 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   crowd.sync([...sc.people, me], camera.position, dt, now / 1000);
   controls.update(s.player, playing ? sim.nearby() : []);
+  hudView.update(s, now);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
@@ -91,7 +99,8 @@ renderer.setAnimationLoop((now) => {
   else {
     const yaw = playing ? controls.yaw : INTRO.yaw;
     const want = cameraFor(me, yaw, playing ? controls.mode : 'raised');
-    const safe = me.y ? want.eye : cameraClamp(town.plan, { x: me.x, y: 1.6, z: me.z }, want.eye);
+    const from = { x: me.x, y: (me.y ?? 0) + 1.6, z: me.z };
+    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), playing ? camWalls : []);
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
     eye.lerp(new THREE.Vector3(safe.x, safe.y, safe.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
     camera.position.copy(eye); camera.lookAt(look); first = false;

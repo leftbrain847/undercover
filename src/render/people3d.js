@@ -11,7 +11,17 @@ export const PEOPLE = {
   walkHz: 1.8, marchHz: 1.6, swing: 0.6, marchSwing: 0.95,
   ease: 12, // how fast drawn positions chase the sim's (1/s)
   scale: 1,
+  wary: { from: 0.2, levels: [[0.2, '#f2d04a'], [0.5, '#e8862e'], [0.85, '#d6302a']], height: 2.55 }, // "!" over heads by suspicion
 };
+
+const WARY = { geo: null, mats: new Map() };
+/** The "!" over a suspicious person's head; colour by suspicion level. */
+function waryMark() {
+  if (!WARY.geo) { const a = new THREE.BoxGeometry(0.1, 0.32, 0.1); a.translate(0, 0.22, 0); const b = new THREE.BoxGeometry(0.1, 0.1, 0.1); WARY.geo = [a, b]; }
+  const g = new THREE.Group(); for (const geo of WARY.geo) g.add(new THREE.Mesh(geo)); return g;
+}
+export function waryColor(susp, C = PEOPLE.wary) { let c = null; for (const [at, col] of C.levels) if (susp >= at) c = col; return c; }
+function waryMat(color) { if (!WARY.mats.has(color)) WARY.mats.set(color, new THREE.MeshBasicMaterial({ color })); return WARY.mats.get(color); }
 
 // Outfits: colours of each body part plus extras. hat: cap | kepi | fedora | toque | none | beret | shako
 export const OUTFITS = {
@@ -191,6 +201,9 @@ export function createCrowd(scene, C = PEOPLE) {
       if (!visible) continue;
       stats.drawn++;
       f.root.position.set(f.x, p.y ?? 0, f.z); f.root.rotation.y = f.h;
+      const col = p.alive && p.conscious ? waryColor(p.suspicion ?? 0, C.wary) : null;
+      if (col && !f.wary) { f.wary = waryMark(); f.wary.position.y = C.wary.height; f.root.add(f.wary); }
+      if (f.wary) { f.wary.visible = !!col; if (col) { for (const m of f.wary.children) m.material = waryMat(col); f.wary.rotation.y = -f.h + t * 2; } }
       const anim = !p.alive || !p.conscious ? 'down' : p.anim;
       const animate = d < C.animNear || (d < C.animFar && (frame + f.phase * 10 | 0) % C.midEvery === 0) || anim !== f.anim;
       if (animate) { pose(f.root, anim, t + f.phase, C); f.anim = anim; stats.animated++; } else stats.frozen++;

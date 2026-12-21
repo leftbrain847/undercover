@@ -46,3 +46,15 @@ test('every outfit the sim uses has a look', async () => {
   const { default: SIM_OUTFITS } = await import('../data/outfits.json', { with: { type: 'json' } });
   for (const k of Object.keys(SIM_OUTFITS).filter((k) => !k.startsWith('$'))) assert.ok(OUTFITS[k], k);
 });
+
+test('suspicious people get a "!" over the head that reddens with suspicion', async () => {
+  const { waryColor } = await import('../src/render/people3d.js');
+  assert.equal(waryColor(0.1), null);
+  assert.notEqual(waryColor(0.3), waryColor(0.9));
+  const scene = new THREE.Scene(), crowd = createCrowd(scene);
+  const p = { id: 'w', outfit: 'private', x: 1, z: 0, heading: 0, anim: 'idle', alive: true, conscious: true, hidden: false, suspicion: 0.6 };
+  crowd.sync([p], { x: 0, z: 0 }, 0.1, 0);
+  assert.ok(crowd.figs.get('w').wary.visible);
+  crowd.sync([{ ...p, suspicion: 0 }], { x: 0, z: 0 }, 0.1, 0.1);
+  assert.equal(crowd.figs.get('w').wary.visible, false);
+});
