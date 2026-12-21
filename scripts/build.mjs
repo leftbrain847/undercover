@@ -7,6 +7,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// `import x from './file.bin?bytes'`: the file's bytes inlined as a Uint8Array (bodies, motions, skins)
+const bytesPlugin = {
+  name: 'bytes',
+  setup(b) {
+    b.onResolve({ filter: /\?bytes$/ }, (a) => ({ path: join(a.resolveDir, a.path.replace(/\?bytes$/, '')), namespace: 'bytes' }));
+    b.onLoad({ filter: /.*/, namespace: 'bytes' }, (a) => ({ contents: readFileSync(a.path), loader: 'binary' }));
+  },
+};
+
 export const BUILD = {
   entry: 'src/render/main.js',
   template: 'src/page/index.html',
@@ -19,7 +28,7 @@ export const BUILD = {
 export async function buildPage(root, C = BUILD) {
   const res = await esbuild({
     entryPoints: [join(root, C.entry)], bundle: true, format: 'iife', minify: true, write: false,
-    target: C.target, legalComments: 'inline', logLevel: 'silent',
+    target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [bytesPlugin],
   });
   // a literal "</script" inside the bundle would end the inline <script> early
   const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

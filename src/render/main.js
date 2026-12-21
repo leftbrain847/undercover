@@ -6,7 +6,8 @@ import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
 import { cameraClamp } from '../town/town_plan.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
-import { createCrowd, makePerson, pose, OUTFITS } from './people3d.js';
+import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
+import { loadFigures, createRealCrowd } from './figures3d.js';
 import { bindControls, cameraFor, clampToWalls, CONTROLS } from './controls.js';
 import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
@@ -37,8 +38,18 @@ const sim = createSim({ seed: RENDER.seed, town });
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
+if (at || view) globalThis.undercoverDebug = { sim, get real() { return realCrowd; } }; // debug hooks for screenshots and checks only
 const crowd = createCrowd(scene);
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
+
+// the real bodies load behind a loading screen; the stand-ins stay if they fail
+const loading = Object.assign(document.createElement('div'), { id: 'loading', textContent: 'Loading the town…' });
+loading.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#2a1d14;color:#f4ead2;font:600 18px system-ui,sans-serif;letter-spacing:.04em;z-index:10';
+document.body.appendChild(loading);
+let realCrowd = null, ready = false;
+setTimeout(() => loadFigures().then((kit) => { realCrowd = createRealCrowd(scene, kit); })
+  .catch((e) => console.warn('real bodies failed, keeping stand-ins', e))
+  .finally(() => { ready = true; loading.remove(); }), 30);
 
 const interiors = buildInteriors();
 for (const g of Object.values(interiors.groups)) scene.add(g);
@@ -78,15 +89,15 @@ let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
-  const playing = intro.t >= INTRO.seconds;
+  const playing = ready && intro.t >= INTRO.seconds;
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
   sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
   const s = sim.tick(playing ? dt : 0);
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
   if (moving) intro.moved = true;
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
-  if (!playing) { intro.t += dt; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
+  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
+  if (!playing) { intro.t += ready ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   const sc = sceneOf(s, town3d.info.balconySpot);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
@@ -94,7 +105,12 @@ renderer.setAnimationLoop((now) => {
   scene.background.set(sc.interior ? RENDER.interiorBg : RENDER.sky); scene.fog.color.set(sc.interior ? RENDER.interiorBg : RENDER.fog.color);
   for (const g of pickups.values()) g.visible = !sc.interior;
   syncItems(s, now / 1000);
-  crowd.sync([...sc.people, me], camera.position, dt, now / 1000);
+  const everyone = [...sc.people, me];
+  crowd.sync(everyone, camera.position, dt, now / 1000);
+  if (realCrowd) {
+    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId)) crowd.figs.get(id).root.visible = false; }
+    catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
+  }
   controls.update(s.player, playing ? sim.nearby() : []);
   hudView.update(s, now);
 
@@ -112,5 +128,5 @@ renderer.setAnimationLoop((now) => {
     camera.position.copy(eye); camera.lookAt(look); first = false;
   }
   renderer.render(scene, camera);
-  if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · x${renderer.getPixelRatio()}`; stats.n = 0; stats.at = now; } }
+  if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · ${realCrowd?.stats.real ?? 0} real · x${renderer.getPixelRatio()}`; stats.n = 0; stats.at = now; } }
 });

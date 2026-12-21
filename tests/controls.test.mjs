@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { shapeStick, stickToWorld, cameraFor, labelOf, actionOf, CONTROLS } from '../src/render/controls.js';
+import { nextCam, shapeStick, stickToWorld, cameraFor, labelOf, actionOf, CONTROLS } from '../src/render/controls.js';
 import { introAt, INTRO } from '../src/render/intro.js';
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
@@ -64,4 +64,10 @@ test('camera rises over or stops short of a free-standing wall it would see from
   assert.equal(high.z, -6);
   const beside = clampToWalls({ x: 9, y: 1.6, z: 2 }, { x: 9, y: 1.9, z: -2 }, wall);
   assert.equal(beside.z, -2);
+});
+
+test('Cam button cycles Shoulder, Raised, Overhead; overhead is highest', () => {
+  assert.deepEqual([nextCam('shoulder'), nextCam('raised'), nextCam('overhead')], ['raised', 'overhead', 'shoulder']);
+  const b = cameraFor({ x: 0, z: 0 }, 0, 'raised'), c = cameraFor({ x: 0, z: 0 }, 0, 'overhead');
+  assert.ok(c.eye.y > b.eye.y);
 });

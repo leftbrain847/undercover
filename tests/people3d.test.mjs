@@ -68,3 +68,23 @@ test('perf: a person is at most 12 draw calls, and people in the same outfit sha
   const a = geoOf(makePerson('private', 3)), b = geoOf(makePerson('private', 3 + PEOPLE.skin.length));
   assert.ok(a.every((g, i) => g === b[i]));
 });
+
+test('every sim outfit key maps to an engine 1924 outfit or a stand-in', async () => {
+  const { UNIFORM_MAP, engineOutfitOf, motionFor } = await import('../src/render/uniform_map.js');
+  const { uniforms } = await import('../vendor/3d_engine/kits/1924/uniforms.js');
+  const { staff } = await import('../vendor/3d_engine/kits/1924/staff.js');
+  const keys = ['hero', 'prisoner', 'underwear', 'private', 'sergeant', 'colonel', 'general', 'line_cook', 'chef', 'bus_boy', 'server'];
+  assert.deepEqual(Object.keys(UNIFORM_MAP).sort(), [...keys].sort());
+  for (const k of keys) {
+    const o = engineOutfitOf(k, { uniforms, staff });
+    if (UNIFORM_MAP[k]) { assert.ok(o?.cut && o.colors?.primary, k); } else assert.equal(o, null);
+  }
+  const { cutRank } = await import('../vendor/3d_engine/tailored.js');
+  const g = engineOutfitOf('general', { uniforms, staff });
+  assert.ok(cutRank(g.cut, g.rank).sash, 'the general is drawn with the sash');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 0.9);
+  assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'fall_forward');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'seized', seized: true }).action, 'fall_forward');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'walk' }).action, 'run');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'idle', busy: { type: 'knockout' } }).action, 'tk_behind');
+});
