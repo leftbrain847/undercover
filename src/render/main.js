@@ -5,6 +5,8 @@ import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
+import { createSurfaces } from './surfaces.js';
+import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
@@ -43,7 +45,8 @@ scene.add(sun, new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RE
 
 const town = makeTown();
 const sim = createSim({ seed: RENDER.seed, town }); // first: the town's climb spot is built where the sim puts the entry
-const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry });
+const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textures decode after the first frame and swap in (surfaces.js)
+const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);
 const onGround = (list) => list.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })); // placed things carry the ground's height
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);

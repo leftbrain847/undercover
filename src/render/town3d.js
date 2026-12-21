@@ -10,11 +10,12 @@ import { buildBuilding } from '../../vendor/3d_engine/buildings.js';
 import { createBuilder } from './geo.js';
 import { mergedProps } from './props.js';
 import { townObjects, wireRuns } from '../town/objects.js';
+import { SURFACES, groundUvMetres } from './surfaces.js';
 
 export const TOWN3D = {
   seed: 1920,
   // the engine's ground slots, in the game's warm palette (anything missing is the engine's plain colour)
-  colors: { ground_dirt: '#c8a571', road_dirt: '#8b7a66', walk_plank: '#d9cbb0', curb: '#b9ab92', park: '#7f9a4a', market: '#cdb38a', yard: '#9c7b55', lot: '#b89f78', open: '#c8a571', water: '#4f7f8c', wall_perimeter: '#d6b27a', wall_retaining: '#a89a82', lod_box: '#b4553a' },
+  colors: { ground_dirt: '#c8a571', road_dirt: '#8b7a66', walk_plank: '#d9cbb0', curb: '#b9ab92', park: '#7f9a4a', market: '#cdb38a', plaza: '#c9bfa8', yard: '#9c7b55', lot: '#b89f78', open: '#c8a571', water: '#4f7f8c', wall_perimeter: '#d6b27a', wall_retaining: '#a89a82', lod_box: '#b4553a' },
   tower: { color: '#c9a56d', cap: '#b99158', width: 3, extra: 2 }, // corner towers and the gate's towers (m)
   retaining: { height: 1.5, capHeight: 0, thick: 0.5 }, // the terrace wall in data/town_spec.json (walls: retaining)
   // the perimeter wall is the spec's (height, thickness); the climb spot at the entry is a low block in the second gate the spec leaves there
@@ -45,20 +46,24 @@ export function makeSign(text, w, h, bg = '#2f6b3a', fg = '#f4e7c2') {
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
 /** The town's own materials for the engine's ground slots. */
-function groundMaterials(C) {
+function groundMaterials(C, surf = null) {
   const out = {};
-  for (const [slot, color] of Object.entries(C.colors)) out[slot] = new THREE.MeshStandardMaterial({ color, roughness: slot === 'water' ? 0.2 : C.roughness });
+  for (const [slot, color] of Object.entries(C.colors)) {
+    out[slot] = new THREE.MeshStandardMaterial({ color, roughness: slot === 'water' ? 0.2 : C.roughness });
+    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint }); // a textured ground slot (surfaces.js)
+  }
   return out;
 }
 
 /** One building's own materials (so one building can fade alone): plain slots as materials, spec-coloured slots as makers. */
-function buildingMaterials(C) {
+function buildingMaterials(C, surf = null) {
   const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: C.roughness });
   const colors = { brick: '#b46a50', stone: '#d8c9a8', clapboard: '#d9c9a8', stucco: '#e8c9a8', glass: '#34454f', door: '#4a2e1e', floor_slab: '#2a2622' };
   const m = {};
   for (const slot of C.slots) m[slot] = std(colors[slot]);
   m.glass.transparent = true; m.glass.opacity = 0.85;
-  for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => std(c);
+  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint });
+  for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle() }); return x; };
   m.sign = (c) => new THREE.MeshBasicMaterial({ color: c });
   return m;
 }
@@ -130,7 +135,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const off = town.off, group = new THREE.Group(), world = new THREE.Group(); world.position.set(-off, 0, -off); group.add(world);
   // the engine's ground, roads, walls, parks, market and river (buildings and objects are drawn below: each on its own)
   const bare = { ...town.spec, objects: undefined, lots: town.spec.lots.map((l) => (l.use === 'building' ? { ...l, use: 'yard' } : l)) };
-  const ground = buildTown(bare, groundMaterials(C), C.seed, { device: 'phone' });
+  const ground = buildTown(bare, groundMaterials(C, opts.surfaces), C.seed, { device: 'phone', uvMetres: opts.surfaces ? groundUvMetres() : undefined });
   world.add(ground.group);
   const info = { roles: {}, doors: [], balcony: { ...C.balcony }, buildings: [], wall: { ...town.perimeter }, retaining: town.retaining, stashes: [], vehicles: [], signs: [] };
   for (const p of town.data.places) (info.roles[p.role ?? 'shell'] ??= []).push(p.key);
@@ -138,7 +143,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const roleOf = new Map(town.data.places.map((p) => [p.key, p.role ?? 'shell']));
   for (const pl of town.plan.places) {
     const lot = town.plan.lots.find((l) => l.id === pl.lot), bl = lot?.building; if (!bl) continue;
-    const built = buildBuilding(bl.spec, buildingMaterials(C), TOWN3D.seed + info.buildings.length, { device: 'phone' });
+    const built = buildBuilding(bl.spec, buildingMaterials(C, opts.surfaces), TOWN3D.seed + info.buildings.length, { device: 'phone' });
     const g = new THREE.Group(); g.add(built.group); g.position.set(bl.x, bl.y, bl.z); g.rotation.y = bl.heading;
     const a = built.signAnchor;
     if (a?.shown && typeof document !== 'undefined') { // the engine says where the lettering goes; the game draws it
