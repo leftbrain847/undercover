@@ -109,9 +109,12 @@ test('the player\'s timed actions play the engine takedowns, drag and short clip
 test('the actions a walking or standing person asks for exist in the engine locomotion set, and the hero\'s gait picks the pace', async () => {
   const { motionFor } = await import('../src/render/uniform_map.js');
   const { locomotionActions, LOCOMOTION } = await import('../vendor/3d_engine/locomotion.js');
-  const actions = locomotionActions();
-  for (const anim of ['idle', 'walk', 'march', 'run', 'jog', 'sprint', 'drag']) assert.ok(actions[motionFor({ alive: true, conscious: true, anim }).action], `${anim} has an engine action`);
+  const { moveActions } = await import('../vendor/3d_engine/moves.js');
+  const actions = { ...locomotionActions(), ...moveActions() };
+  for (const anim of ['idle', 'walk', 'march', 'run', 'jog', 'sprint', 'drag', 'crouch']) assert.ok(actions[motionFor({ alive: true, conscious: true, anim }).action], `${anim} has an engine action`);
   const speeds = ['walk', 'jog', 'sprint'].map((anim) => motionFor({ alive: true, conscious: true, anim }).params.speed);
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'crouch' }).action, 'crouch_walk');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'crouch' }).params.speed, 0.7);
   assert.ok(speeds[0] < speeds[1] && speeds[1] < speeds[2], 'walk < jog < sprint');
   assert.ok(Math.abs(speeds[2] - LOCOMOTION.speeds.sprint) < 1e-9 && speeds[0] === 1.4, 'the sim\'s speeds match the engine\'s named paces');
 });

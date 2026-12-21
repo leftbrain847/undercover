@@ -7,10 +7,11 @@ export const SIM = {
   // the player's gait by how far the stick is pushed (0 to 1): below deadzone you stand still, then the first tier whose
   // upTo covers the push. Carrying a body caps you at speed.playerCarrying.
   stick: { deadzone: 0.15 },
-  gaits: [{ name: 'walk', upTo: 0.45, speed: 1.4 }, { name: 'jog', upTo: 0.8, speed: 3.2 }, { name: 'sprint', upTo: Infinity, speed: 5.5 }], // m/s
+  gaits: [{ name: 'crouch', upTo: 0.25, speed: 0.7 }, { name: 'walk', upTo: 0.45, speed: 1.4 }, { name: 'jog', upTo: 0.8, speed: 3.2 }, { name: 'sprint', upTo: Infinity, speed: 5.5 }], // m/s
   arriveAt: 0.35, // m: close enough to a route point
   followSlack: 0.6, // m: a follower stops when this close to its slot
 
+  crouch: { noticeMult: 0.6 }, // crouch-walking (a light stick push, half the walking speed): watchers see you from 0.6x as far
   vision: { range: 18, fovDeg: 120, losStep: 0.5 }, // m, degrees, m between line-of-sight samples
   suspicion: {
     // per second while the problem is in view; scaled up the closer the player is (see closeBoost)
