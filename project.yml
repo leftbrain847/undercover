@@ -1,8 +1,8 @@
 # Read nightly by leftbrain847/index. /new-project fills this in; edit any time.
-theme: ""             # one of the index's config.themes
-tags: []              # from the index's config.tags; new tags lowercase_with_underscores
-what: ""              # one line on what this is
-next: ""              # the next step
-active: false         # true pulls this repo's tasks into J's queue
-public: false         # informational; each sprint day's snapshot decides publishing
+theme: "games"             # one of the index's config.themes
+tags: [3d, mobile]              # from the index's config.tags; new tags lowercase_with_underscores
+what: "Phone-first 3D stealth game: one scripted 20-minute level in a walled 1920s town run by a pompous general"              # one line on what this is
+next: "GitHub Pages living copy, then playtest the 20-minute run on a phone"              # the next step
+active: true         # true pulls this repo's tasks into J's queue
+public: true         # informational; each sprint day's snapshot decides publishing
 settings_done: false  # J sets the repo settings listed in CLAUDE.md, then this flips to true
