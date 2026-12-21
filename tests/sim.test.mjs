@@ -41,7 +41,7 @@ test('the player starts unseen and has a moment to move', () => {
 });
 
 test('standing in your own clothes in the plaza gets you spotted, and a rifleman starts a firefight', () => {
-  const s = runTo(createSim({ town }), 3, 1);
+  const s = runTo(createSim({ town, config: { combat: { accuracy: 0 } } }), 7, 1); // riflemen miss, so you outlive the longer evacuation (#4); the evacuation takes ~90 s of boarding plus the walk (#4), so the truck leaves a few minutes in
   assert.ok(s.stats.alarms >= 1);
   assert.ok(s.over, 'the leadership ran for the truck and left');
   assert.equal(s.over.reason, 'truck_departed');

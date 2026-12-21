@@ -30,6 +30,8 @@ Debug and tests: `sim.teleport(locationKey | {x, z, room})`, `sim.debug({ outfit
 
 Challenge beat: when a watcher's `suspicion` reaches 1 he stops, faces you and says "You there, who are you?". `people[].challenge` is then `{ progress 0..1, seconds }` (else null). If he still sees the problem after `SIM.challenge.seconds` the alarm goes up; if you get out of his sight first the challenge is dropped and his suspicion falls to `SIM.challenge.fallback`. Visible takedowns still alarm at once. Suspicion builds `SIM.suspicion.roomMult` times as fast when you or the watcher are in a room.
 
+`evac`: null until combat starts, then `{ boarded, leavesIn }`. The leadership runs to the truck; once all of them are aboard the truck waits `SIM.evac.boardSeconds` (90 s) and then leaves (`over.reason` `truck_departed`). `leavesIn` is seconds left, null while they are still running. Anyone still in the open is shot at meanwhile.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.
