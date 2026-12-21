@@ -44,3 +44,8 @@ Not done tonight, with the measurements. The engine's `boomtown.json` is 26 x 20
 - **Vault (#78):** only the 1.5 m terrace wall is a vault/climb point, 2.2 s, not illegal. Sandbags (0.9 m) can't be vaulted: the engine's wallMove has no move for walls from 0.6 to 1.4 m. **Ask for the engine:** a low-wall vault (or sandbags at 0.6 m or less).
 - **Engine gaps found in U3:** vehicle meshes only in the unvendored 16 MB street kit (jeep and truck stay local); spec objects can't set y (wall-top wire is drawn by the game); `buildTown` shares building materials (per-building fade needs `buildBuilding`); tribunal clerk and bailiff stations are 0.25 m apart so two people overlap; park fences can't be turned off per lot; no terrain or river beyond a water lot.
 - **Build change (#77):** `scripts/build.mjs` defines `import.meta.url` for the engine's 1924 kit index (the page died with "Invalid URL" without it). Page is now 5,023 KB (5.0 MB), under the 6 MB flag.
+
+## From lane U, E3 adoption
+- Auto-camera feel can't be judged headless: please try it on the phone (streets, crossroads snap, pull-back with speed).
+- Flicks must now start on the pad (about 58 px radius); before, they could start anywhere off the stick.
+- Small gaps left: the HUD log and the pause-sheet preview still use the default stick side when the stick is on the left; the engine pad's double-down hide has no engine API to wire here; the engine `drawPad` has no `warm` option, so the flow warmth is a recoloured config.
