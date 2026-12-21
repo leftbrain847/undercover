@@ -25,7 +25,7 @@ import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup, buildFx } from './props.js';
 import { updateFlames } from '../../vendor/3d_engine/flame.js';
 import { updateMotes } from '../../vendor/3d_engine/motes.js';
-import { buildChimneys, jailDust, TOWN_FX } from './town_fx.js';
+import { buildChimneys, buildLanterns, jailDust, TOWN_FX } from './town_fx.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -46,6 +46,7 @@ scene.add(town3d.group);
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
+town3d.group.add(buildLanterns(town3d.info.doors).group); // wall lanterns by the street doors
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 

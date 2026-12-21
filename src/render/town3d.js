@@ -132,7 +132,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const bare = { ...town.spec, objects: undefined, lots: town.spec.lots.map((l) => (l.use === 'building' ? { ...l, use: 'yard' } : l)) };
   const ground = buildTown(bare, groundMaterials(C), C.seed, { device: 'phone' });
   world.add(ground.group);
-  const info = { roles: {}, balcony: { ...C.balcony }, buildings: [], wall: { ...town.perimeter }, retaining: town.retaining, stashes: [], vehicles: [], signs: [] };
+  const info = { roles: {}, doors: [], balcony: { ...C.balcony }, buildings: [], wall: { ...town.perimeter }, retaining: town.retaining, stashes: [], vehicles: [], signs: [] };
   for (const p of town.data.places) (info.roles[p.role ?? 'shell'] ??= []).push(p.key);
   // each building on its own materials
   const roleOf = new Map(town.data.places.map((p) => [p.key, p.role ?? 'shell']));
@@ -146,6 +146,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
       s.position.set(a.x, a.y, a.z); s.rotation.y = a.heading ?? 0; g.add(s);
     }
     const key = pl.id, role = roleOf.get(key) ?? 'shell';
+    { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading }); } // the street door, game metres, heading = outward
     if (role === 'residence') {
       g.add(balcony(built, C));
       const d = built.door, nx = Math.sin(d.heading), nz = Math.cos(d.heading), wx = bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading), wz = bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading);

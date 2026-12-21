@@ -31,3 +31,23 @@ test('the jail has a dust emitter, and the jail is a room the game draws', () =>
   const d = jailDust(); assert.ok(d instanceof THREE.Points);
   assert.ok(d.position.y >= 0);
 });
+
+import { lanternSpots, buildLanterns } from '../src/render/town_fx.js';
+
+test('every lantern hangs on the wall beside a street door of a building the town has, out of the walk grid\'s way', () => {
+  assert.equal(info.doors.length, info.buildings.length, 'every building reports its door');
+  const spots = lanternSpots(info.doors);
+  assert.equal(spots.length, TOWN_FX.lanterns.list.length);
+  for (const s of spots) {
+    const d = info.doors.find((q) => q.key === s.building);
+    assert.ok(Math.hypot(s.wallX - d.x, s.wallZ - d.z) <= TOWN_FX.lanterns.side + 0.01, `${s.building}: beside its door`);
+    assert.equal(s.y, TOWN_FX.lanterns.height, 'above head height: nobody walks into it');
+  }
+});
+
+test('lanterns burn when lit and go out when the config says so; no point lights', () => {
+  const L = buildLanterns(info.doors);
+  assert.equal(L.flames.length, TOWN_FX.lanterns.list.length);
+  assert.ok(L.flames.every((f) => f.userData.flame.on === 1 && !f.userData.flame.light));
+  L.setLit(false); assert.ok(L.flames.every((f) => f.userData.flame.on === 0));
+});
