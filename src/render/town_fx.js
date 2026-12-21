@@ -3,6 +3,7 @@
 // it is scenery, and everything tunable is in TOWN_FX. Positions are in the game's metres (the town group's frame).
 import * as THREE from 'three';
 import { motesEmitter } from '../../vendor/3d_engine/motes.js';
+import { flame, setFlameState } from '../../vendor/3d_engine/flame.js';
 import { createBuilder } from './geo.js';
 
 export const TOWN_FX = {
@@ -16,6 +17,14 @@ export const TOWN_FX = {
       { building: 'hill', at: [0.2, 0.7] },
       { building: 'board1', at: [0.75, 0.3] },
       { building: 'clarion', at: [0.5, 0.65] },
+    ],
+  },
+  lanterns: { // wall lanterns beside street doors (flame.js 'lantern', in a small iron housing); no PointLights (a phone pays for each)
+    lit: true, // the game is set at dusk, so they burn the whole run; false puts them all out
+    side: 1.25, height: 2.4, out: 0.28, // m: along the wall from the door, up from the street, out from the wall
+    housing: { w: 0.18, h: 0.3, color: '#2b2b2b', cap: '#3a3a3a', arm: { w: 0.05, len: 0.28, color: '#2b2b2b' } },
+    list: [ // [building, side: -1 left of the door, +1 right]
+      ['precinct', 1], ['cityhall', -1], ['bank', 1], ['clarion', -1], ['diner', 1], ['jazz', -1], ['church', 1], ['tena', 1], ['tenb', -1], ['hill', -1],
     ],
   },
   jailDust: { room: 'jail', volume: { w: 6, h: 2.6, d: 5 }, y: 0.3, seed: 31 }, // the cell block's air in the lamp light
@@ -47,4 +56,31 @@ export function buildChimneys(buildings, C = TOWN_FX.chimneys) {
 export function jailDust(C = TOWN_FX.jailDust) {
   const d = motesEmitter('dust', { seed: C.seed, volume: C.volume }); d.position.set(0, C.y, 0); d.name = 'jail_dust';
   return d;
+}
+
+/** Where each lantern hangs: [{ building, x, y, z, heading }] from the doors (info.doors); heading faces out from the wall. Pure. */
+export function lanternSpots(doors, C = TOWN_FX.lanterns) {
+  const out = [];
+  for (const [key, side] of C.list) {
+    const d = doors.find((q) => q.key === key); if (!d) continue;
+    const ox = Math.sin(d.heading), oz = Math.cos(d.heading), lx = Math.cos(d.heading) * side * C.side, lz = -Math.sin(d.heading) * side * C.side;
+    out.push({ building: key, x: d.x + lx + ox * C.out, y: C.height, z: d.z + lz + oz * C.out, heading: d.heading, wallX: d.x + lx, wallZ: d.z + lz });
+  }
+  return out;
+}
+
+/** Wall lanterns: an arm and an iron housing (one merged mesh) and a small flame in each. { group, flames, setLit(on) } */
+export function buildLanterns(doors, C = TOWN_FX.lanterns) {
+  const group = new THREE.Group(); group.name = 'lanterns'; const B = createBuilder(), flames = [], H = C.housing;
+  lanternSpots(doors, C).forEach((s, i) => {
+    const ox = Math.sin(s.heading), oz = Math.cos(s.heading);
+    B.block(s.wallX + ox * H.arm.len / 2, s.y + H.h * 0.6, s.wallZ + oz * H.arm.len / 2, H.arm.w, H.arm.w, H.arm.len, H.arm.color, s.heading);
+    B.block(s.x, s.y, s.z, H.w, H.h, H.w, H.color, s.heading);
+    B.block(s.x, s.y + H.h, s.z, H.w + 0.06, 0.05, H.w + 0.06, H.cap, s.heading);
+    const f = flame('lantern', { seed: 40 + i, light: false }); f.position.set(s.x, s.y + H.h * 0.2, s.z); group.add(f); flames.push(f);
+  });
+  group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
+  const setLit = (on) => { for (const f of flames) setFlameState(f, { on: on ? 1 : 0 }, { snap: true }); group.userData.lit = !!on; };
+  setLit(C.lit);
+  return { group, flames, setLit };
 }
