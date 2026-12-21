@@ -17,17 +17,15 @@ import morphs from '../../vendor/3d_engine/kits/football/assets/players/body.mor
 import morphsBin from '../../vendor/3d_engine/kits/football/assets/players/body.morphs.bin?bytes';
 import motions from '../../vendor/3d_engine/kits/football/assets/players/motions.gltf?bytes';
 import motionsBin from '../../vendor/3d_engine/kits/football/assets/players/motions.bin?bytes';
-import light from '../../vendor/3d_engine/kits/football/assets/players/skin_light.webp?bytes';
 import medium from '../../vendor/3d_engine/kits/football/assets/players/skin_medium.webp?bytes';
-import dark from '../../vendor/3d_engine/kits/football/assets/players/skin_dark.webp?bytes';
 import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_normal.webp?bytes';
-import { engineOutfitOf, motionFor, scriptedActions } from './uniform_map.js';
+import { engineOutfitOf, motionFor, scriptedActions, skinFor } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../vendor/3d_engine/crowd.js';
+import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
 import { withMoves } from '../../vendor/3d_engine/moves.js';
 
 export const FIG3D = {
   underwearKey: 'underwear', // the sim's outfit key for a stripped body (drawn in the engine's underwear)
-  tones: ['light', 'medium', 'dark'],
   device: 'phone',
   // 3D_engine's crowd knobs with Undercover's detail thresholds (share of the screen's height): headless profile, kitchen,
   // 3 bodies: level 1 27 fps, level 2 40 fps, and level 2 reads fine under about a third of the screen
@@ -49,7 +47,7 @@ async function read(path) {
 
 /** Decode the bodies and motions (a second or two on a phone): call behind the loading screen. */
 export async function loadFigures() {
-  const assets = await readFigureAssets({ body: 'players/body.gltf', read, skins: { light, medium, dark }, normal });
+  const assets = await readFigureAssets({ body: 'players/body.gltf', read, skins: { [CROWD_SKIN.base]: medium }, normal });
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
   const lib = withMoves(await readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read }), assets.skeleton); // adds the locomotion and takedown sets too
   return { assets, lib, outfits: new Map(), teams: new Map() };
@@ -77,10 +75,11 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   const stats = { real: 0, built: 0, waiting: 0 };
   const now = () => performance.now();
   function drop(id) { const r = live.get(id); if (!r) return; scene.remove(r.holder); r.motion.dispose?.(); r.fig.dispose?.(); live.delete(id); }
+  // everyone draws a shade from the engine's one shared tan range (crowd_skin.js), varied by his id and nothing else: no tone belongs to a side, rank or role
   function make(p, seed, level) {
     const outfit = outfitFor(kit, p.outfit); if (!outfit) return null;
     const holder = new THREE.Group();
-    const fig = makeFigure(kit.assets, { spec: { kind: 'character', values: {} }, skin: C.tones[seed % C.tones.length], outfit, team: kit.teams.get(p.outfit), device: C.device,
+    const fig = makeFigure(kit.assets, { spec: { kind: 'character', values: {} }, ...skinFor(p.id), outfit, team: kit.teams.get(p.outfit), device: C.device,
       lazyLevels: true, level, onGround: (g) => { fig.root.position.y = g; } });
     fig.root.position.y = fig.ground;
     holder.add(fig.root); holder.visible = false; scene.add(holder);
