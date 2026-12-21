@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { fireWord, classifyFlick, armTargets, inFront, controlSpots, padLitAt, PAD, PAD_ARMS } from '../src/render/flick_pad.js';
+import { armWords, fireWord, classifyFlick, armTargets, inFront, controlSpots, padLitAt, PAD, PAD_ARMS } from '../src/render/flick_pad.js';
 
 const path = (dx, dy, ms) => [{ x: 0, y: 0, at: 0 }, { x: dx / 2, y: dy / 2, at: ms / 2 }, { x: dx, y: dy, at: ms }];
 
@@ -35,7 +35,7 @@ test('down engages: picks up an item or drags a body; down again releases (hide 
   assert.equal(armTargets([{ type: 'pick_up', itemId: 'bottle' }], me, []).down.itemId, 'bottle');
   assert.equal(armTargets([{ type: 'drag', targetId: 'a' }], me, [{ id: 'a', x: 0, z: 1 }]).down.type, 'drag');
   const carrying = armTargets([{ type: 'drop' }], me, []).down;
-  assert.equal(carrying.type, 'drop'); assert.equal(fireWord(carrying, 'down'), 'Release');
+  assert.equal(carrying.type, 'drop'); assert.equal(fireWord(carrying, 'down'), 'Drop');
 });
 
 test('stick bottom right, pad bottom left in both orientations; a fired arm stays lit briefly', () => {
@@ -78,4 +78,11 @@ test('while carrying a body, ◀ takes the outfit of another body nearby first',
   const nb = [{ type: 'take_outfit', targetId: 'a' }, { type: 'take_outfit', targetId: 'b' }];
   assert.equal(armTargets(nb, me, people).left.targetId, 'b');
   assert.equal(armTargets([nb[0]], me, people).left.targetId, 'a', 'the carried body when it is the only one');
+});
+
+test('each arm with an action shows the word for the entry it picked; arms with none show nothing', () => {
+  const w = armWords({ up: { type: 'knockout', targetId: 'a' }, down: { type: 'hide_body', stashId: 's' }, left: { type: 'take_outfit', targetId: 'a' }, right: null });
+  assert.deepEqual(w, { up: 'Tackle', down: 'Hide', left: 'Take outfit' });
+  assert.deepEqual(armWords({ down: { type: 'drop' }, right: { type: 'enter' } }), { down: 'Drop', right: 'Go in' });
+  assert.deepEqual(armWords({}), {});
 });

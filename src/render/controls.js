@@ -2,7 +2,7 @@
 // off it read by the flick pad bottom left (flick_pad.js, drawn by pad_draw.js), a slow drag turns the camera, a small
 // Cam icon and the pause button. The pure parts (stick shaping, camera-relative direction, camera placement) are
 // exported for tests; the DOM part is bindControls().
-import { PAD, PAD_ARMS, STICK, controlSpots, classifyFlick, armTargets, padLitAt, fireWord } from './flick_pad.js';
+import { PAD, PAD_ARMS, STICK, controlSpots, classifyFlick, armTargets, padLitAt, fireWord, armWords } from './flick_pad.js';
 import { drawPad, drawStick } from './pad_draw.js';
 
 export const CONTROLS = {
@@ -166,7 +166,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
       if (!show) return;
       const ready = Object.fromEntries(PAD_ARMS.map((a) => [a.arm, !!S.targets[a.arm]]));
       const word = S.word && now - S.word.at < PAD.wordMs ? S.word.text : null;
-      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word });
+      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word, words: armWords(S.targets) });
       drawStick(x, S.spots.stick, S.knob);
     },
   };

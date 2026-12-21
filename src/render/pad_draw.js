@@ -41,9 +41,9 @@ function crossPath(x, L, B, r) {
 
 /**
  * The pad at centre. ready: { up, down, left, right } truthy where the arm can act (others dim). lit: { arm, t } the arm
- * just fired; word: its word to show over the pad (or null). labels: draw every arm's word beside it (the pause card).
+ * just fired; word: its word to show over the pad (or null). words: { arm: word } drawn small inside those arms. labels: draw every arm's word beside it (the pause card).
  */
-export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels = false, alpha = 1 } = {}, c = PAD) {
+export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels = false, words = null, alpha = 1 } = {}, c = PAD) {
   const C = c.colors, L = c.outerR + 4, B = c.barHalfW, any = PAD_ARMS.some((a) => ready[a.arm]);
   x.save(); x.translate(centre.x, centre.y);
   x.globalAlpha = alpha * (any || lit ? 1 : c.dimAlpha);
@@ -66,6 +66,12 @@ export function drawPad(x, centre, { ready = {}, lit = null, word = null, labels
     const ang = Math.atan2(a.to[1] - a.from[1], a.to[0] - a.from[0]);
     chevron(a.to[0], a.to[1], ang, c.chevronPx * (on ? c.litScale : 1));
     x.restore();
+    if (words?.[a.arm]) { // small, inside the arm past its chevron; a two-word label stacks
+      x.save(); x.fillStyle = C.text; x.font = c.armFont; x.shadowColor = C.shadow; x.shadowBlur = 2; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const ux = Math.cos(ang), uy = Math.sin(ang), lines = words[a.arm].split(' '), h = c.armLinePx;
+      lines.forEach((t, i) => x.fillText(t, ux * c.armWordAt, uy * c.armWordAt + (i - (lines.length - 1) / 2) * h));
+      x.restore();
+    }
     if (labels) {
       x.save(); x.fillStyle = C.text; x.font = c.font; x.shadowColor = C.shadow; x.shadowBlur = 3; x.textBaseline = 'middle';
       const ux = Math.cos(ang), uy = Math.sin(ang), d = L + 10;

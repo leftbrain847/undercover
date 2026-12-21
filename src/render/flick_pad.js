@@ -7,6 +7,7 @@
 export const PAD = {
   innerR: 32, outerR: 54, barHalfW: 17, cornerPx: 9, chevronPx: 6, litScale: 1.7, litGlowPx: 18, litMs: 450, wordMs: 900,
   streakPx: 22, streakWidthPx: 7, dimAlpha: 0.35, grainAlpha: 0.06, font: '600 12px -apple-system, system-ui, sans-serif',
+  armFont: '700 9px -apple-system, system-ui, sans-serif', armWordAt: 42, armLinePx: 10, // the word inside each arm, past its chevron
   colors: {
     glassTop: 'rgba(255,255,255,0.2)', glassBottom: 'rgba(255,255,255,0.05)', rim: 'rgba(255,255,255,0.55)', edgeShade: 'rgba(0,0,0,0.12)',
     glare: 'rgba(255,255,255,0.38)', short: 'rgba(255,255,255,0.9)', lit: '#ffffff', glow: 'rgba(245,198,68,0.9)', streak: '#f5c644',
@@ -40,7 +41,9 @@ export const PAD_ARMS = [
 ];
 
 /** The word that flashes over the pad when an entry fires (the arm's own word if none). */
-export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Release', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out' };
+export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out' };
+/** Each arm's word for the entry armTargets picked ({ up: 'Tackle', ... }); arms with nothing to do are left out. */
+export function armWords(targets) { return Object.fromEntries(PAD_ARMS.filter((a) => targets?.[a.arm]).map((a) => [a.arm, fireWord(targets[a.arm], a.arm)])); }
 export function fireWord(entry, arm) { return FIRE_WORDS[entry?.type] ?? PAD_ARMS.find((a) => a.arm === arm)?.label ?? ''; }
 
 /** Stick bottom right, pad bottom left, either way up. */
