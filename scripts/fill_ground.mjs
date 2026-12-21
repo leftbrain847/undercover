@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fill every empty ground cell inside the town wall with an open 'yard' lot, so nothing the player sees as ground is an
+// Fill every empty ground cell inside the town wall with an open ground lot, so nothing the player sees as ground is an
 // invisible wall. The engine's walk grid blocks any cell that no road, sidewalk or open lot owns, but the renderer draws
 // those cells as plain ground. Repeatable: it removes the lots it made earlier (ids `fill_N`) and plans again.
 //   node scripts/fill_ground.mjs          rewrites data/town_spec.json
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { ensureEngine } from '../src/town/engine.js';
 import { planTown } from '../vendor/3d_engine/town_plan.js';
 
-export const FILL = { idPrefix: 'fill_', use: 'yard', file: new URL('../data/town_spec.json', import.meta.url) };
+export const FILL = { idPrefix: 'fill_', use: 'open', file: new URL('../data/town_spec.json', import.meta.url) };
 
 /** Empty cells strictly inside the perimeter wall's box: [[x, z]]. Pure given a plan. */
 export function emptyCells(plan, spec) {
@@ -46,5 +46,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--check')) {
     const left = emptyCells(planTown(spec), spec).length; console.log(`${left} empty ground cells inside the wall`); process.exit(left ? 1 : 0);
   }
-  writeFileSync(FILL.file, JSON.stringify(out, null, 1) + '\n'); console.log(`fill_ground: ${added} yard lots cover the empty ground`);
+  writeFileSync(FILL.file, JSON.stringify(out, null, 1) + '\n'); console.log(`fill_ground: ${added} open lots cover the empty ground`);
 }
