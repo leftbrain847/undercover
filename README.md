@@ -1,15 +1,17 @@
-# PROJECT_NAME
+# Undercover
 
-One line: what this does and who it's for.
+A phone-first 3D stealth game: one scripted 20-minute level in a walled 1920s town run by a pompous military regime.
 
 ## Run
 ```
-# exact commands from a clean clone
+npm install
+npm run build        # dist/undercover.html: one self-contained page (three.js inline)
 ```
+Open `dist/undercover.html` in a browser.
 
 ## Test
 ```
-# exact test command (CI runs the same thing)
+npm test
 ```
 
 ## Deployed
