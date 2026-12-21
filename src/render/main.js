@@ -9,7 +9,7 @@ import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
-import { introAt, introHeading, introCamYaw, INTRO } from './intro.js';
+import { introAt, introHeading, introCamYaw, introFade, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildRooms } from './rooms.js';
 import { createHud } from './hud.js';
@@ -157,7 +157,8 @@ function seeThrough(key, wantEye, head, dt, pullIn) {
   for (const [id, v] of Object.entries(r.values)) { const o = S.obj.get(id); if (o) setOpacity(o, v); }
   return r.pos;
 }
-const introWall = town3d.info.breach ?? town3d.info.retaining; // the low stretch at the entry; the retaining wall only if the entry has none
+const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
+const fadeIn = Object.assign(document.createElement('div'), { id: 'fade-in' }); fadeIn.style.cssText = 'position:fixed;inset:0;background:#2a1d14;pointer-events:none;z-index:9;opacity:' + (view || at ? 0 : 1); document.body.appendChild(fadeIn);
 let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town's streets, once
 const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };
 
@@ -191,6 +192,7 @@ renderer.setAnimationLoop((now) => {
   if (moving) intro.moved = true;
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : intro.heading, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
+  if (fadeIn) { if (intro.t >= INTRO.seconds) { fadeIn.style.opacity = 0; } else if (ready) fadeIn.style.opacity = introFade(intro.t); }
   // the auto camera (3D_engine v2), in the engine town's frame: the hero's velocity from his sim spot, focus from state.focus
   const off = town.off, hv = prevHero && dt > 0 ? { vx: (s.player.x - prevHero.x) / dt, vz: (s.player.z - prevHero.z) / dt } : { vx: 0, vz: 0 }; prevHero = { x: s.player.x, z: s.player.z };
   if (!started) camV = null; // paused keeps the last view

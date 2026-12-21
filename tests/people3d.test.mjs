@@ -135,13 +135,11 @@ test('everyone draws a tan shade from one shared range, by id alone: nothing tie
   for (const l of roles) assert.ok(Math.abs(mean(l) - mean(people)) < 0.3, `${l[0].role}s sit around the crowd's mean (not a shade of their own)`);
 });
 
-test('the opening wall climb plays the engine climb clip for the retaining wall', async () => {
+test('a wall climb (gameplay, not the opening) plays the engine climb clip for the retaining wall', async () => {
   const { motionFor } = await import('../src/render/uniform_map.js');
-  const { moveActions } = await import('../vendor/3d_engine/moves.js');
+  const { moveActions, wallClimb } = await import('../vendor/3d_engine/moves.js');
   const { TOWN3D } = await import('../src/render/town3d.js');
-  const Q = TOWN3D.retaining, R = { a: { x: 20, z: 30 }, b: { x: 34, z: 30 }, height: Q.height, top: Q.height + Q.capHeight, thick: Q.thick }; // as buildTown3D reports it
-  const { introAt, INTRO } = await import('../src/render/intro.js');
-  const at = introAt(INTRO.walkSeconds + 0.5, R, { x: R.a.x + 5, z: R.a.z + 2 });
-  const m = motionFor({ alive: true, conscious: true, ...at });
+  const Q = TOWN3D.retaining, c = wallClimb(Q.height + Q.capHeight);
+  const m = motionFor({ alive: true, conscious: true, anim: 'climb', action: c.action, x: 0, z: 0, y: 0, heading: 0 });
   assert.ok(/^climb_\d+$/.test(m.action) && moveActions()[m.action], `${m.action} is an engine climb action`);
 });

@@ -6,3 +6,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [camera.md](camera.md): free camera, buildings and room walls fade when in the way (wall_cam fade), pull-in only at fixed walls; auto camera behind the hero, on by default
 - [touch_routing.md](touch_routing.md): a touch is routed once, where it starts, to the control under it (engine controlAt + PLACES) or the camera; never two owners
 - [overnight/](../overnight/queue.md): the 0.0.06 overnight queue, rules, questions and log.
+- [opening_no_climb.md](opening_no_climb.md): the opening has no climb: the hero starts standing inside the wall at the entry, short fade-in (J's UAT 2026-12-21)

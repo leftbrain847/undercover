@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { nextCam, shapeStick, stickToWorld, cameraFor, labelOf, actionOf, CONTROLS } from '../src/render/controls.js';
-import { introAt, INTRO } from '../src/render/intro.js';
+import { introAt, introFade, INTRO } from '../src/render/intro.js';
 import { wallClimb, MOVES } from '../vendor/3d_engine/moves.js';
 import { SIM } from '../src/sim/config.js';
 import { createSim } from '../src/sim/index.js';
@@ -40,23 +40,21 @@ test('context button labels come from nearby() entries', () => {
   assert.equal(labelOf({ type: 'take_outfit', label: 'Take uniform' }), 'Take uniform');
 });
 
-test('intro walks to the wall, plays the engine wall climb, comes down the far side and ends where the sim\'s player stands', () => {
+test('the opening has no climb: the hero stands at the sim\'s start, on the ground, facing into town, from the first frame', () => {
   const wall = { a: { x: 34, z: 74 }, b: { x: 48, z: 74 }, height: 1.9, top: 2.08, thick: 0.7 }, start = { x: 41, z: 76 };
-  const c = wallClimb(wall.top), K = MOVES.climb;
-  assert.ok(c, 'the engine has a climb for the retaining wall');
-  assert.equal(INTRO.seconds, INTRO.walkSeconds + K.duration + INTRO.crossSeconds + INTRO.dropSeconds + INTRO.settleSeconds);
-  assert.ok(introAt(0, wall, start).z < wall.a.z, 'starts on the far side');
-  assert.equal(introAt(0.1, wall, start).anim, 'walk');
-  const mid = introAt(INTRO.walkSeconds + K.duration / 2, wall, start);
-  assert.equal(mid.anim, 'climb'); assert.equal(mid.action, c.action, 'the engine\'s climb clip');
-  assert.equal(mid.y, 0, 'the clip carries the body; the root stays at the wall\'s foot');
-  assert.ok(Math.abs(mid.z - (wall.a.z - wall.thick / 2 - K.face)) < 1e-9, 'at the foot, the face K.face ahead');
-  const top = introAt(INTRO.walkSeconds + K.duration + 0.01, wall, start);
-  assert.equal(top.anim, 'walk'); assert.ok(Math.abs(top.y - c.up) < 0.05, 'moved up onto the wall after the clip');
-  assert.ok(top.z > wall.a.z - wall.thick / 2, 'over the face');
-  const end = introAt(INTRO.seconds + 1, wall, start); assert.deepEqual([end.x, end.z, end.y], [41, 76, 0]);
-  assert.equal(introAt(INTRO.seconds - 0.01, wall, start).y, 0, 'on the ground before control');
-  const south = introAt(INTRO.walkSeconds + 0.5, wall, { x: 41, z: 72 }); assert.equal(south.heading, Math.PI, 'mirrored when the start is on the other side');
+  for (const t of [0, 0.3, INTRO.seconds, INTRO.seconds + 5]) {
+    const p = introAt(t, wall, start);
+    assert.deepEqual([p.x, p.z, p.y, p.anim], [41, 76, 0, 'idle'], `t=${t}: standing at the start, no climb clip`);
+    assert.equal(p.action, undefined);
+  }
+  assert.equal(introAt(0, wall, start).heading, 0, 'faces away from the wall, into town (wall at z 74, start at z 76: +z)');
+  assert.equal(introAt(0, wall, { x: 41, z: 72 }).heading, Math.PI, 'mirrored when the start is on the other side');
+});
+
+test('the fade-in goes from black to clear over INTRO.seconds, smoothly', () => {
+  assert.equal(introFade(0), 1); assert.equal(introFade(INTRO.seconds), 0); assert.equal(introFade(INTRO.seconds + 3), 0);
+  let prev = 1; for (let t = 0; t <= INTRO.seconds; t += 0.01) { const f = introFade(t); assert.ok(f <= prev + 1e-12); prev = f; }
+  assert.ok(INTRO.seconds <= 1, 'a short fade');
 });
 
 test('a nearby() entry becomes the act() call with only its own target fields', () => {
@@ -121,33 +119,14 @@ function openingAtEntry() {
   return { entry, start: sim.state.player, wall: t3.info.breach, t3 };
 }
 
-test('the opening climbs the perimeter wall at state.entry and ends there', () => {
-  const { entry, start, wall } = openingAtEntry();
-  assert.ok(wall, 'the wall has a climb spot at the entry');
-  assert.ok(wallClimb(wall.top), `the engine has a climb for the ${wall.top} m climb spot`);
-  assert.ok(near(wall.thick, TOWN3D.perimeter.thick));
-  const mid = { x: (wall.a.x + wall.b.x) / 2, z: (wall.a.z + wall.b.z) / 2 };
-  assert.ok(Math.hypot(mid.x - entry.x, mid.z - entry.z) < TOWN3D.perimeter.breach.width, 'the climb spot is at the entry');
-  const first = introAt(0, wall, start), end = introAt(INTRO.seconds + 1, wall, start);
-  assert.deepEqual([end.x, end.z, end.y], [start.x, start.z, 0]);
+test('the opening starts where the sim puts the hero: on state.entry, inside the wall, on walkable ground', () => {
+  const { entry, start, wall } = openingAtEntry(), town = makeTown();
   assert.ok(near(start.x, entry.x) && near(start.z, entry.z), 'the player stands on state.entry');
-  const side = (p) => (p.x - wall.a.x) * (wall.b.z - wall.a.z) - (p.z - wall.a.z) * (wall.b.x - wall.a.x);
-  assert.ok(side(first) * side(start) < 0, 'he starts outside the wall, on the other side from the entry');
+  assert.ok(town.walkable(start.x, start.z), 'walkable ground');
+  const first = introAt(0, wall, start), end = introAt(INTRO.seconds + 1, wall, start);
+  assert.deepEqual([first.x, first.z, first.y], [start.x, start.z, 0]); assert.deepEqual([end.x, end.z, end.y], [start.x, start.z, 0]);
   assert.ok(near(introHeading(wall, start), end.heading) && near(introYaw(wall, start), end.heading + Math.PI));
-});
-
-test('the drawn hero never moves faster than a sprint during the opening', () => {
-  const { start, wall } = openingAtEntry(), c = wallClimb(wall.top), dt = 1 / 60;
-  let prev = introAt(0, wall, start), worst = 0, jumps = 0;
-  for (let t = dt; t <= INTRO.seconds + 0.5; t += dt) {
-    const p = introAt(t, wall, start), d = Math.hypot(p.x - prev.x, p.z - prev.z, p.y - prev.y);
-    if (prev.anim === 'climb' && p.anim === 'walk') { // the engine's clip carries the body up and over; the root then moves by the climb's own { forward, up }
-      jumps++; assert.ok(near(Math.hypot(p.x - prev.x, p.z - prev.z), c.forward, 0.05) && near(p.y - prev.y, c.up, 0.05), 'the root moves exactly by the clip\'s own displacement');
-    } else worst = Math.max(worst, d / dt);
-    prev = p;
-  }
-  assert.equal(jumps, 1);
-  assert.ok(worst <= sprint, `fastest drawn move ${worst.toFixed(2)} m/s, sprint is ${sprint}`);
+  const P = town.perimeter; assert.ok(start.x > P.x0 && start.x < P.x1 && start.z > P.z0 && start.z < P.z1, 'inside the wall');
 });
 
 test('the climb spot is a low stretch of the wall, with no barbed wire over it', () => {
@@ -164,13 +143,9 @@ test('the pad, stick and camera button show from load, even during the opening, 
   assert.equal(padVisible(false, false), false, 'behind the loading screen');
 });
 
-test('the opening camera starts behind him for the climb and eases to the normal start view with no snap', () => {
-  const { start, wall } = openingAtEntry(), turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  assert.ok(near(introCamYaw(0, wall, start), introYaw(wall, start)), 'behind him as he walks to the wall');
-  assert.ok(near(introCamYaw(INTRO.seconds, wall, start), INTRO.yaw) && near(introCamYaw(INTRO.seconds + 5, wall, start), INTRO.yaw), 'ends on the start view');
-  let prev = introCamYaw(0, wall, start), worst = 0;
-  for (let t = 1 / 60; t <= INTRO.seconds; t += 1 / 60) { const y = introCamYaw(t, wall, start); worst = Math.max(worst, turn(y, prev) * 60); prev = y; }
-  assert.ok(worst < 2, `the camera never turns faster than 2 rad/s (was ${worst.toFixed(2)})`);
+test('the opening camera is the normal start view from the first frame: no turn, no snap', () => {
+  const { start, wall } = openingAtEntry();
+  for (const t of [0, 0.4, INTRO.seconds, INTRO.seconds + 5]) assert.ok(near(introCamYaw(t, wall, start), INTRO.yaw), `t=${t}`);
 });
 
 // E3: the engine's auto camera v2, fed by the game (hero velocity, the town's streets, state.focus)
