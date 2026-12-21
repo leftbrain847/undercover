@@ -15,7 +15,8 @@ import { buildInteriors, roomWalls } from './interiors.js';
 import { createHud } from './hud.js';
 import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
-import { cameraViewsConfig, viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
+import { undercoverCams } from './cams.js';
+import { viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
 import { flowCount, flowWarmth, createFlowSound } from './flow.js';
 import { createGovernor } from './perf.js';
@@ -93,7 +94,7 @@ const minimap = createMinimap(hud, town.plan);
 const flowSound = createFlowSound();
 let paused = false, speed = 1; // speed: the pause sheet's 1x / 2x / 4x, applied to the time fed to the sim
 // Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
-const CAMS = cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel });
+const CAMS = undercoverCams();
 const store = (() => { try { return localStorage; } catch { return null; } })();
 let views = loadCustomViews(store, CAMS), liveAdjust = null;
 const keepViews = () => saveCustomViews(store, views, CAMS);
