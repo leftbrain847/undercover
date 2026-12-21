@@ -48,10 +48,10 @@ export function createSim(opts = {}) {
   const poisonable = (day.poisonable ?? []).map((d) => ({ ...d, poisoned: false }));
   const start = place(day.player.start);
   const player = { x: start.x, z: start.z, room: start.room, heading: Math.PI, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
-    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false };
+    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null };
 
   const down = (p) => !p.alive || !p.conscious;
-  const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped;
+  const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.seized; // seized: mid-takedown
   const heldItem = () => (player.held ? itemById[player.held] ?? null : null);
   const holdingGun = () => heldItem()?.kind === 'gun';
 
@@ -267,7 +267,7 @@ export function createSim(opts = {}) {
   // ---------------------------------------------------------------- the player
   function movePlayer(dt) {
     const { dx, dz } = player.input, m = Math.hypot(dx, dz);
-    if (m < 0.15 || player.dead) return;
+    if (m < 0.15 || player.dead || player.busy) return;
     if (player.room) player.room = null;
     const sp = (player.carrying ? C.speed.playerCarrying : C.speed.player) * Math.min(1, m) * dt;
     const nx = player.x + (dx / m) * sp, nz = player.z + (dz / m) * sp;
@@ -281,14 +281,30 @@ export function createSim(opts = {}) {
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
 
+  /** Lock the player into a timed action; done() applies its effect when it finishes. */
+  function startBusy(type, targetId, illegal, done, why) {
+    const secs = C.actionSeconds[type] ?? 0;
+    player.input = { dx: 0, dz: 0 };
+    if (secs <= 0) { done(); return; }
+    player.busy = { type, targetId: targetId ?? null, left: secs, total: secs, illegal, done, why };
+  }
+  function stepBusy(dt) {
+    const b = player.busy; if (!b) return;
+    if (b.illegal) for (const o of witnesses([b.targetId])) alarm(o, b.why ?? 'What are you doing?');
+    b.left -= dt;
+    if (b.left <= 0) { player.busy = null; b.done(); }
+  }
+
   function attack(p, kill) {
     const melee = heldItem()?.kind === 'melee';
-    const others = witnesses([p.id]);
     if (!(behind(p) || p.suspicion < 0.5 || melee)) { alarm(p, 'Get off me! Guards!'); return false; }
-    if (kill) { p.alive = false; p.killedBy = 'player'; } else p.conscious = false;
-    p.task = null; p.moving = null;
-    say(kill ? `You take out ${p.name}.` : `You knock out ${p.name}.`);
-    for (const o of others) alarm(o, kill ? 'Murder!' : 'He attacked him!');
+    p.seized = true; p.task = null; p.moving = null; p.anim = 'seized';
+    player.heading = headingTo(player, p);
+    startBusy(kill ? 'eliminate' : 'knockout', p.id, true, () => {
+      p.seized = false;
+      if (kill) { p.alive = false; p.killedBy = 'player'; } else p.conscious = false;
+      say(kill ? `You take out ${p.name}.` : `You knock out ${p.name}.`);
+    }, kill ? 'Murder!' : 'He attacked him!');
     return true;
   }
 
@@ -297,7 +313,7 @@ export function createSim(opts = {}) {
 
   /** What the context button can do right now: [{ type, targetId?, itemId?, stashId?, room?, label }]. */
   function nearby() {
-    if (S.over || player.dead) return [];
+    if (S.over || player.dead || player.busy) return [];
     const out = [];
     for (const p of people) {
       if (p.boarded || p.escaped || p.hidden || !reachable(p)) continue;
@@ -342,6 +358,7 @@ export function createSim(opts = {}) {
   /** The player does something. Returns true if it happened. */
   function act(a) {
     if (S.over || player.dead || !a) return false;
+    if (player.busy) return false; // locked into an action
     const p = a.targetId ? byId[a.targetId] : null;
     const ok = nearby().find((n) => n.type === a.type && (n.targetId ?? null) === (a.targetId ?? null) && (n.itemId ?? null) === (a.itemId ?? null) && (n.stashId ?? null) === (a.stashId ?? null) && (n.room ?? null) === (a.room ?? null) && !n.disabled);
     switch (a.type) {
@@ -353,10 +370,11 @@ export function createSim(opts = {}) {
       case 'knockout': return attack(p, false);
       case 'eliminate': return attack(p, true);
       case 'take_outfit': {
-        player.outfit = p.outfit; p.outfit = 'underwear';
-        for (const id of p.carries.splice(0)) { player.items.push(id); itemById[id].holder = 'player'; }
-        say(`You're now dressed as a ${outfits[player.outfit]?.label.toLowerCase() ?? player.outfit}.`);
-        for (const o of witnesses([p.id])) alarm(o, 'Why is he undressing that man?');
+        startBusy('take_outfit', p.id, true, () => {
+          player.outfit = p.outfit; p.outfit = 'underwear';
+          for (const id of p.carries.splice(0)) { player.items.push(id); itemById[id].holder = 'player'; }
+          say(`You're now dressed as a ${outfits[player.outfit]?.label.toLowerCase() ?? player.outfit}.`);
+        }, 'Why is he undressing that man?');
         return true;
       }
       case 'take_gun': {
@@ -367,17 +385,23 @@ export function createSim(opts = {}) {
       case 'drag': player.carrying = p.id; p.room = null; return true;
       case 'drop': player.carrying = null; return true;
       case 'hide_body': {
-        const b = byId[player.carrying]; b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; player.carrying = null;
-        say(`${b.name} is out of sight.`); return true;
+        const b = byId[player.carrying];
+        startBusy('hide_body', b.id, false, () => { // still carrying while it plays, so anyone who sees it reacts to that
+          b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; player.carrying = null;
+          say(`${b.name} is out of sight.`);
+        });
+        return true;
       }
       case 'pick_up': { const i = itemById[a.itemId]; i.holder = 'player'; player.items.push(i.id); player.held = i.id; say(`Picked up: ${i.label}.`); return true; }
       case 'use_item': {
         const i = itemById[a.itemId];
         if (i.kind === 'poison') {
-          const pz = poisonable.find((x) => x.id === a.targetId); pz.poisoned = true; i.used = true;
-          player.items = player.items.filter((x) => x !== i.id); player.held = null;
-          say(`You tip the poison into the ${pz.label.toLowerCase()}.`);
-          for (const o of witnesses()) alarm(o, 'What did you put in there?');
+          const pz = poisonable.find((x) => x.id === a.targetId);
+          startBusy('poison', pz.id, true, () => {
+            pz.poisoned = true; i.used = true;
+            player.items = player.items.filter((x) => x !== i.id); player.held = null;
+            say(`You tip the poison into the ${pz.label.toLowerCase()}.`);
+          }, 'What did you put in there?');
           return true;
         }
         if (i.kind === 'distraction') {
@@ -404,11 +428,13 @@ export function createSim(opts = {}) {
         return true;
       }
       case 'free': {
-        p.freed = true; p.room = null; p.override = 'freed';
-        for (const o of witnesses([p.id])) alarm(o, 'The prisoner is escaping!');
-        routeTo(p, C.freedPrisoner.exitTo, 'walk', 'idle', (q) => { q.escaped = true; say('Your comrade slips over the wall. One less thing to worry about.'); });
-        say('You get your comrade free. He limps off toward the wall.');
-        if (S.t / 60 >= (day.events.find((e) => e.id === 'verdict')?.at ?? Infinity)) noticeMissing();
+        p.task = null; p.moving = null; p.override = 'freeing'; // he waits while you work the lock or the ropes
+        startBusy('free', p.id, true, () => {
+          p.freed = true; p.room = null; p.override = 'freed';
+          routeTo(p, C.freedPrisoner.exitTo, 'walk', 'idle', (q) => { q.escaped = true; say('Your comrade slips over the wall. One less thing to worry about.'); });
+          say('You get your comrade free. He limps off toward the wall.');
+          if (S.t / 60 >= (day.events.find((e) => e.id === 'verdict')?.at ?? Infinity)) noticeMissing();
+        }, 'The prisoner is escaping!');
         return true;
       }
       case 'enter': { player.room = a.room; const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
@@ -452,7 +478,7 @@ export function createSim(opts = {}) {
   // ---------------------------------------------------------------- the loop
   function step(dt) {
     S.t += dt;
-    movePlayer(dt);
+    movePlayer(dt); stepBusy(dt);
     for (const p of people) stepPerson(p, dt);
     perceive(dt); combat(dt);
     if (S.searchLeft > 0) S.searchLeft -= dt;
@@ -466,9 +492,10 @@ export function createSim(opts = {}) {
     return {
       clockMin: +(S.t / 60).toFixed(3), alert: S.alert, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
-        anim: down(p) ? 'down' : p.moving ?? p.anim, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
+        anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
         suspicion: +p.suspicion.toFixed(3), weapon: p.weapon })),
-      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead },
+      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead,
+        busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       items: items.filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       objectives: objectives(), stats: { ...S.stats },
     };

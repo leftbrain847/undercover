@@ -24,6 +24,9 @@ export const SIM = {
   },
   alert: { searchSeconds: 45 },
   interact: { reach: 1.6, stashReach: 2.2, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
+  // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
+  // illegal one while it plays raises the alarm
+  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5 },
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   freedPrisoner: { exitTo: 'player_start' },

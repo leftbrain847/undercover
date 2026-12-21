@@ -14,9 +14,11 @@ sim.act({ type: 'equip', itemId });   // pick which held item is in hand
 
 State: `clockMin` (0 to 20), `alert` (`calm` / `suspicious` / `search` / `combat`), `warned`, `log[]` ({min, text}), `objectives[]` ({id, label, primary, status: open/done/failed}), `stats`, `over` (null, or {reason: truck_departed / exfil / player_killed, minute, objectives, score: {total, parts, rating, clean}}).
 
-- `people[]`: id, name, role (target, bodyguard, prisoner, escort, executioner, jailer, clerk, staff, guard), rank, outfit, x, z (metres, town_plan frame), heading (radians, 0 = +z), room (null outdoors), anim (idle, walk, march, run, sit, smoke, work, serve, aim, down), alive, conscious, hidden, boarded, escaped, suspicion (0 to 1), weapon.
-- `player`: x, z, heading, room, outfit, hp, item (held), items, carrying, dead.
+- `people[]`: id, name, role (target, bodyguard, prisoner, escort, executioner, jailer, clerk, staff, guard), rank, outfit, x, z (metres, town_plan frame), heading (radians, 0 = +z), room (null outdoors), anim (idle, walk, march, run, sit, smoke, work, serve, aim, seized, down), seized, alive, conscious, hidden, boarded, escaped, suspicion (0 to 1), weapon.
+- `player`: x, z, heading, room, outfit, hp, item (held), items, carrying, dead, busy.
 - `items[]`: loose items: id, kind (poison, melee, distraction, key, gun), label, x, z, room.
+
+Timed actions: knockout, eliminate, take_outfit, hide_body, poison (use_item) and free lock the player for `SIM.actionSeconds[type]` (about 1 to 1.5 s). While one plays, `player.busy` is `{ type, targetId, progress 0..1, seconds }`, the stick and `nearby()` do nothing, and the victim of a knockout or eliminate has `seized: true` and `anim: 'seized'` (standing, held) until it finishes and drops to `down`. Play the animation over `seconds`, aligned on `targetId`. Anyone who sees an illegal one while it plays raises the alarm, so a slow takedown in a busy room is a real risk.
 
 Rooms are zones, not geometry yet: someone in a room stands at the building's door (x, z) with `room` set. Draw them in that building's interior. Everyone in one room sees everyone else in it.
 

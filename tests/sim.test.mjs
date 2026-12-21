@@ -9,6 +9,7 @@ const ghost = () => createSim({ town, config: { debug: { invisiblePlayer: true }
 const runTo = (sim, min, step = 2) => { let s = sim.state; while (s.clockMin < min && !s.over) s = sim.tick(step); return s; };
 const who = (s, id) => s.people.find((p) => p.id === id);
 const obj = (s, id) => s.objectives.find((o) => o.id === id).status;
+const finish = (sim) => sim.tick(sim.config.actionSeconds.free + 0.2); // let a timed action play out
 
 test('with nobody interfering, the day runs on schedule and the general leaves at minute 20', () => {
   const sim = ghost(), seen = [];
@@ -51,10 +52,11 @@ test('knock out both escorts on the march and free your comrade: he escapes, and
   for (const id of ['escort_1', 'escort_2']) {
     s = sim.teleport(who(s, id));
     assert.ok(sim.act({ type: 'knockout', targetId: id }), `knockout ${id}`);
-    s = sim.state;
+    s = finish(sim);
   }
   s = sim.teleport(who(s, 'prisoner'));
   assert.ok(sim.act({ type: 'free', targetId: 'prisoner' }));
+  finish(sim);
   s = runTo(sim, 10, 1);
   assert.equal(who(s, 'prisoner').escaped, true);
   assert.equal(obj(s, 'free_prisoner'), 'done');
@@ -75,6 +77,7 @@ test('poisoning the soup pot kills the major as an accident when he tastes it', 
   assert.ok(sim.act({ type: 'pick_up', itemId: 'poison_vial' }));
   sim.teleport('kitchen');
   assert.ok(sim.act({ type: 'use_item', itemId: 'poison_vial', targetId: 'soup_pot' }));
+  finish(sim);
   const s = runTo(sim, 11.2, 1);
   const major = who(s, 'major');
   assert.equal(major.alive, false);
@@ -88,7 +91,7 @@ test('poisoning the pot in plain view of the cooks raises the alarm', () => {
   sim.teleport('kitchen');
   sim.tick(0.2);
   sim.act({ type: 'use_item', itemId: 'poison_vial', targetId: 'soup_pot' });
-  assert.ok(sim.tick(0.2).stats.alarms >= 1);
+  assert.ok(finish(sim).stats.alarms >= 1);
 });
 
 test('dressed as a waiter, you can catch the general alone on the balcony: Silent Assassin', () => {
@@ -97,7 +100,7 @@ test('dressed as a waiter, you can catch the general alone on the balcony: Silen
   sim.debug({ outfit: 'waiter', invisible: false });
   sim.teleport('balcony');
   assert.ok(sim.act({ type: 'eliminate', targetId: 'general' }));
-  let s = sim.tick(0.5);
+  let s = finish(sim);
   assert.equal(who(s, 'general').alive, false);
   sim.act({ type: 'exit' });
   sim.teleport('player_start'); sim.debug({ invisible: true });
@@ -126,6 +129,7 @@ test('a shot fired starts combat and the leadership flees early', () => {
   let s = runTo(sim, 4, 1);
   sim.teleport(who(s, 'patrol_1').room ?? who(s, 'patrol_1'));
   assert.ok(sim.act({ type: 'knockout', targetId: 'patrol_1' }));
+  finish(sim);
   assert.ok(sim.act({ type: 'take_gun', targetId: 'patrol_1' }));
   sim.teleport('convoy_stop'); sim.debug({ invisible: false });
   assert.ok(sim.act({ type: 'shoot', targetId: 'gate_guard_1' }));
@@ -135,4 +139,34 @@ test('a shot fired starts combat and the leadership flees early', () => {
   s = runTo(sim, 20, 1);
   assert.ok(s.over.reason === 'player_killed' || s.over.minute < 20, `ended ${s.over.reason} at ${s.over.minute}`);
   assert.equal(obj(s, 'kill_general'), 'failed');
+});
+
+test('a takedown takes time: the player is locked in, the victim is seized, then drops', () => {
+  const sim = ghost();
+  sim.teleport('kitchen');
+  assert.ok(sim.act({ type: 'knockout', targetId: 'cook_1' }));
+  let s = sim.tick(0.3);
+  assert.equal(s.player.busy.type, 'knockout');
+  assert.ok(s.player.busy.progress > 0 && s.player.busy.progress < 1);
+  assert.equal(who(s, 'cook_1').anim, 'seized');
+  assert.equal(who(s, 'cook_1').conscious, true);
+  assert.deepEqual(sim.nearby(), [], 'no other actions mid-takedown');
+  assert.equal(sim.act({ type: 'exit' }), false);
+  const before = { x: s.player.x, z: s.player.z };
+  sim.act({ type: 'move', dx: 1, dz: 0 }); s = sim.tick(0.3);
+  assert.deepEqual({ x: s.player.x, z: s.player.z }, before, 'the stick does nothing mid-takedown');
+  s = finish(sim);
+  assert.equal(s.player.busy, null);
+  assert.equal(who(s, 'cook_1').conscious, false);
+  assert.equal(who(s, 'cook_1').anim, 'down');
+});
+
+test('anyone who sees a takedown while it plays raises the alarm', () => {
+  const sim = ghost();
+  sim.teleport('kitchen');
+  sim.act({ type: 'knockout', targetId: 'cook_1' });
+  sim.tick(0.3);
+  sim.debug({ invisible: false }); // cook_2, the major and the waiter are standing right there
+  const s = finish(sim);
+  assert.ok(s.stats.alarms >= 1);
 });
