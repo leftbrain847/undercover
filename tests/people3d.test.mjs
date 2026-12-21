@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import * as THREE from 'three';
+import { makePerson, pose, createCrowd, OUTFITS, PEOPLE } from '../src/render/people3d.js';
+
+const CAST = ['general', 'officer', 'bodyguard', 'private', 'prisoner', 'executioner', 'cook', 'waiter', 'suit'];
+
+test('every role in the cast has an outfit and builds a person about 1.6-2.6 m tall (hats included)', () => {
+  for (const k of CAST) {
+    assert.ok(OUTFITS[k], k);
+    const p = makePerson(k, 1); p.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(p);
+    assert.ok(bb.min.y > -0.1 && bb.max.y > 1.6 && bb.max.y < 2.6, `${k} height (hat included; the shako plume is tallest) ${bb.max.y.toFixed(2)}`);
+  }
+});
+
+test('every sim anim poses without error and changes the pose', () => {
+  const p = makePerson('private', 2);
+  const legAt = () => p.userData.j.LL.hp.rotation.x;
+  pose(p, 'walk', 0.13); const w = legAt();
+  pose(p, 'idle', 0.13); assert.notEqual(w, legAt());
+  for (const a of ['idle', 'walk', 'march', 'sit', 'smoke', 'aim', 'down']) pose(p, a, 1);
+  pose(p, 'down', 0); assert.ok(Math.abs(p.userData.j.body.rotation.x) > 1);
+});
+
+test('crowd: makes and frees figures by id; distant people skip animation and far ones are hidden', () => {
+  const scene = new THREE.Scene(), crowd = createCrowd(scene);
+  const mk = (id, x) => ({ id, outfit: 'private', x, z: 0, heading: 0, anim: 'walk', alive: true, conscious: true, hidden: false });
+  const people = [mk('near', 5), mk('mid', PEOPLE.animNear + 10), mk('far', PEOPLE.animFar + 20), mk('gone', PEOPLE.hideBeyond + 50)];
+  crowd.sync(people, { x: 0, z: 0 }, 1, 0);
+  let animatedNear = 0, animatedFar = 0;
+  for (let i = 0; i < 12; i++) {
+    const before = { near: crowd.figs.get('near').root.userData.j.LL.hp.rotation.x, far: crowd.figs.get('far').root.userData.j.LL.hp.rotation.x };
+    crowd.sync(people, { x: 0, z: 0 }, 1 / 30, 0.1 + i / 30);
+    if (crowd.figs.get('near').root.userData.j.LL.hp.rotation.x !== before.near) animatedNear++;
+    if (crowd.figs.get('far').root.userData.j.LL.hp.rotation.x !== before.far) animatedFar++;
+  }
+  assert.ok(animatedNear >= 10); assert.equal(animatedFar, 0);
+  assert.equal(crowd.figs.get('gone').root.visible, false);
+  crowd.sync(people.slice(0, 1), { x: 0, z: 0 }, 1 / 30, 1);
+  assert.equal(crowd.figs.size, 1);
+  assert.equal(scene.children.length, 1);
+});
