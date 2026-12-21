@@ -11,7 +11,7 @@ import { bindControls, cameraFor, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
 import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
-import { buildInteriors, roomWalls } from './interiors.js';
+import { buildRooms } from './rooms.js';
 import { createHud } from './hud.js';
 import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
@@ -72,7 +72,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   })
   .catch((e) => { console.warn('real bodies failed, keeping stand-ins', e); finishLoading(); }), 30);
 
-const interiors = buildInteriors();
+const interiors = buildRooms();
 for (const g of Object.values(interiors.groups)) scene.add(g);
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
@@ -131,7 +131,7 @@ const camWalls = [{ a: R.a, b: R.b, height: R.height },
 // retaining walls can't fade, so they pull the camera in
 const see = {
   town: { fade: buildingWalls(town3d.info.buildings), fixed: fixedWalls(camWalls), obj: new Map(town3d.info.buildings.map((b) => [b.key, b.group])) },
-  rooms: new Map(Object.keys(interiors.groups).map((k) => [k, { fade: roomWalls(k), fixed: [], obj: new Map(Object.entries(interiors.groups[k].userData.walls)) }])),
+  rooms: new Map(Object.keys(interiors.groups).map((k) => [k, { fade: interiors.walls(k), fixed: [], obj: new Map(Object.entries(interiors.groups[k].userData.walls)) }])),
   st: null, at: null,
 };
 function setOpacity(obj, v) {
@@ -177,7 +177,7 @@ renderer.setAnimationLoop((now) => {
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   if (playing) controls.follow(dt, me.heading, moving); // the auto camera (the hero's heading before a room or balcony moves him)
-  const sc = sceneOf(s, town3d.info.balconySpot);
+  const sc = sceneOf(s, town3d.info.balconySpot, interiors);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
   town3d.group.visible = !sc.interior; interiors.show(sc.interior);
@@ -204,8 +204,10 @@ renderer.setAnimationLoop((now) => {
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
   else {
     const where0 = sc.interior ?? 'town'; if (where0 !== see.at) first = true; // a new place: no glide across the map
+    const fit = sc.interior ? interiors.camera(sc.interior, camera.aspect) : null; // a room: the engine's phone framing, the whole room on screen
+    if (fit && started) controls.setYaw(fit.yaw);
     const yaw = started ? controls.yaw : INTRO.yaw;
-    const view0 = cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
+    const view0 = fit ? { eye: fit.eye, look: fit.look } : cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);

@@ -165,6 +165,8 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     get mode() { return S.mode; },
     get targets() { return S.targets; },
     get autoCam() { return S.auto; },
+    /** a room's fixed camera sets the yaw so the stick stays screen-relative */
+    setYaw(y) { S.yaw = y; },
     /** the pause sheet's Auto camera switch, saved on this device */
     setAutoCam(on) { S.auto = !!on; try { store?.setItem(CONTROLS.auto.storageKey, on ? '1' : '0'); } catch { /* private mode: this session only */ } },
     /** per frame, after the hero is placed: the auto camera eases round behind his facing while he moves */
