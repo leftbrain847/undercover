@@ -3,3 +3,4 @@
 One file per topic. Read the file for the area you're changing before you change it. Record a new decision in its topic file (or a new file) and add one line here. Never put decisions in CLAUDE.md.
 - [sim_interface.md](sim_interface.md): who owns the rules (chat: src/town, src/sim, data) and the API the renderer calls.
 - [engine_vendor.md](engine_vendor.md): 3D_engine vendored copy, which kits, how bodies and motions are used
+- [camera.md](camera.md): free camera, buildings and room walls fade when in the way (wall_cam fade), pull-in only at the perimeter and retaining walls

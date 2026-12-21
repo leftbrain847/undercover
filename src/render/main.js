@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
-import { cameraClamp } from '../town/town_plan.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
-import { bindControls, cameraFor, clampToWalls, CONTROLS } from './controls.js';
+import { bindControls, cameraFor, CONTROLS } from './controls.js';
+import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
 import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
-import { buildInteriors } from './interiors.js';
+import { buildInteriors, roomWalls } from './interiors.js';
 import { createHud } from './hud.js';
 import { createPause } from './pause.js';
 import { createMinimap } from './minimap.js';
@@ -121,6 +121,26 @@ const W = town3d.info.wall, R = town3d.info.retaining, PH = TOWN3D.perimeter.hei
 const camWalls = [{ a: R.a, b: R.b, height: R.height },
   { a: { x: W.x0, z: W.z0 }, b: { x: W.x1, z: W.z0 }, height: PH }, { a: { x: W.x1, z: W.z0 }, b: { x: W.x1, z: W.z1 }, height: PH },
   { a: { x: W.x1, z: W.z1 }, b: { x: W.x0, z: W.z1 }, height: PH }, { a: { x: W.x0, z: W.z1 }, b: { x: W.x0, z: W.z0 }, height: PH }];
+// the free camera: buildings and room walls in the way fade (see_through.js, 3D_engine wall_cam); the perimeter and
+// retaining walls can't fade, so they pull the camera in
+const see = {
+  town: { fade: buildingWalls(town3d.info.buildings), fixed: fixedWalls(camWalls), obj: new Map(town3d.info.buildings.map((b) => [b.key, b.group])) },
+  rooms: new Map(Object.keys(interiors.groups).map((k) => [k, { fade: roomWalls(k), fixed: [], obj: new Map(Object.entries(interiors.groups[k].userData.walls)) }])),
+  st: null, at: null,
+};
+function setOpacity(obj, v) {
+  obj.traverse((o) => {
+    const m = o.material; if (!m || m.opacity === v) return;
+    const t = v < 0.999; m.opacity = v; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
+  });
+}
+function seeThrough(key, wantEye, head, dt, pullIn) {
+  const S = key === 'town' ? see.town : see.rooms.get(key);
+  if (see.at !== key) { const old = see.at === 'town' ? see.town : see.rooms.get(see.at); if (old) for (const o of old.obj.values()) setOpacity(o, 1); see.st = null; see.at = key; }
+  const r = seeThroughStep(see.st, S.fade, pullIn ? S.fixed : [], wantEye, head, dt); see.st = r.st;
+  for (const [id, v] of Object.entries(r.values)) { const o = S.obj.get(id); if (o) setOpacity(o, v); }
+  return r.pos;
+}
 const intro = { t: view || at ? INTRO.seconds : 0, wall: town3d.info.retaining };
 
 // Fill the screen either way up: size from what the canvas actually covers (CSS: the whole dynamic viewport), and
@@ -173,17 +193,17 @@ renderer.setAnimationLoop((now) => {
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
-  else if (sc.interior) { camera.updateProjectionMatrix(); const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
   else {
+    const where0 = sc.interior ?? 'town'; if (where0 !== see.at) first = true; // a new place: no glide across the map
     const yaw = started ? controls.yaw : INTRO.yaw;
     const view0 = cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
-    const from = { x: me.x, y: (me.y ?? 0) + 1.6, z: me.z };
-    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), started ? camWalls : []);
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
-    eye.lerp(new THREE.Vector3(safe.x, safe.y, safe.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
-    camera.position.copy(eye); camera.lookAt(look); first = false;
+    eye.lerp(new THREE.Vector3(want.eye.x, want.eye.y, want.eye.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
+    const head = { x: me.x, y: (me.y ?? 0) + SEE_THROUGH.headY, z: me.z };
+    const pos = seeThrough(where0, { x: eye.x, y: eye.y, z: eye.z }, head, dt, started && !me.y && !sc.interior); // first: settle at once
+    camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false;
   }
   const T4 = performance.now();
   renderer.render(scene, camera);

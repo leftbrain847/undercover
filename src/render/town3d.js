@@ -244,10 +244,14 @@ export function buildTown3D(town, C = TOWN3D) {
       : B.flat(cw[0] + 0.3, cw[1] + i * 0.9 + 0.1, cw[2] - 0.3, cw[1] + i * 0.9 + 0.55, 0.02, C.zebra);
   }
   const info = { roles: {}, balcony: { width: 5, depth: 1.8, floorY: 4.4 } };
+  const own = []; // buildings with a footprint: each its own mesh, so the camera can see through one (see_through.js)
+  const town0 = B;
   for (const pl of plan.places) {
     const role = town.data.places.find((p) => p.key === pl.key)?.role ?? 'shell';
     (info.roles[role] ??= []).push(pl.key);
-    if (pl.apron) B.flat(pl.apron[0], pl.apron[1], pl.apron[2], pl.apron[3], 0.012, C.sidewalk);
+    if (pl.apron) town0.flat(pl.apron[0], pl.apron[1], pl.apron[2], pl.apron[3], 0.012, C.sidewalk);
+    const signs0 = signs.length, PB = pl.footprint ? createBuilder() : town0;
+    { const B = PB; // this place's builder
     if (role === 'residence') residence(B, pl, C, info);
     else if (role === 'tribunal') { tribunal(B, pl, C); const s = makeSign('PALACIO DE JUSTICIA', 9, 1.0); onFacade(s, pl, 0, 8.6, 0.12); signs.push(s); }
     else if (role === 'jail') { shopBuilding(B, pl, r, C, { tone: '#c7b08a', bars: true }); const s = makeSign('CÁRCEL MUNICIPAL', 7, 0.9, '#3b2f28'); onFacade(s, pl, 0, 3.4, 0.12); signs.push(s); }
@@ -260,6 +264,8 @@ export function buildTown3D(town, C = TOWN3D) {
     else if (pl.kind === 'houses') houses(B, pl, r, C);
     else shopBuilding(B, pl, r, C);
     if (pl.look.sign && role === 'shell' && pl.facade) { const s = makeSign(pl.name.toUpperCase(), Math.min(8, pl.facade.w - 2), 0.8, pl.look.sign[0], pl.look.sign[1]); onFacade(s, pl, 0, 3.2, 0.12); signs.push(s); }
+    }
+    if (PB !== town0 && PB.count) own.push({ key: pl.key, rect: pl.footprint.rect, builder: PB, signs: signs.splice(signs0) });
   }
   // street trees on the sidewalks, every so often, away from crossings
   for (const s of plan.sidewalks) {
@@ -284,6 +290,12 @@ export function buildTown3D(town, C = TOWN3D) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   group.add(B.mesh(mat));
   for (const s of signs) group.add(s);
+  // each building: its own mesh and material (faded on its own), its signs with it; h: its top, for the camera's test
+  info.buildings = own.map((b) => {
+    const g = new THREE.Group(), mesh = b.builder.mesh(mat.clone()); g.add(mesh, ...b.signs); group.add(g);
+    mesh.geometry.computeBoundingBox();
+    return { key: b.key, rect: b.rect, h: mesh.geometry.boundingBox.max.y, group: g };
+  });
   group.userData.info = info;
   return { group, info, parts: B.count };
 }
