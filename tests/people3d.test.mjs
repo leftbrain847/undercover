@@ -118,3 +118,19 @@ test('the actions a walking or standing person asks for exist in the engine loco
   assert.ok(speeds[0] < speeds[1] && speeds[1] < speeds[2], 'walk < jog < sprint');
   assert.ok(Math.abs(speeds[2] - LOCOMOTION.speeds.sprint) < 1e-9 && speeds[0] === 1.4, 'the sim\'s speeds match the engine\'s named paces');
 });
+
+test('everyone draws a tan shade from one shared range, by id alone: nothing ties tone to side, rank or role', async () => {
+  const { skinFor } = await import('../src/render/uniform_map.js');
+  const { crowdShade } = await import('../vendor/3d_engine/crowd_skin.js');
+  const { createSim } = await import('../src/sim/index.js'), people = createSim({ seed: 1 }).state.people;
+  assert.ok(people.length > 10);
+  const ts = people.map((p) => skinFor(p.id).t);
+  assert.ok(new Set(people.map((p) => skinFor(p.id).skinTint)).size > people.length / 2, 'varied person to person');
+  assert.ok(Math.max(...ts) - Math.min(...ts) > 0.5, 'a wide spread inside the range');
+  assert.ok(people.every((p) => skinFor(p.id).skin === 'medium' && /^#[0-9a-f]{6}$/.test(skinFor(p.id).skinTint)), 'one base texture, a tint each');
+  assert.deepEqual(skinFor('guard_1'), skinFor('guard_1'), 'the same person always gets the same shade');
+  assert.notEqual(crowdShade(0), crowdShade(1));
+  const mean = (list) => list.reduce((a, p) => a + skinFor(p.id).t, 0) / list.length;
+  const roles = [...new Set(people.map((p) => p.role))].map((r) => people.filter((p) => p.role === r)).filter((l) => l.length >= 4);
+  for (const l of roles) assert.ok(Math.abs(mean(l) - mean(people)) < 0.3, `${l[0].role}s sit around the crowd's mean (not a shade of their own)`);
+});

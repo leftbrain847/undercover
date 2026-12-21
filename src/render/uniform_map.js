@@ -1,3 +1,4 @@
+import { crowdSkin } from '../../vendor/3d_engine/crowd_skin.js';
 import { SIM } from '../sim/config.js';
 import { takedown } from '../../vendor/3d_engine/takedowns.js';
 
@@ -66,3 +67,6 @@ export const MOTION_MAP = {
   speed: { walk: SIM.speed.walk, march: SIM.speed.march, run: SIM.speed.run, drag: SIM.speed.playerCarrying,
     ...Object.fromEntries(SIM.gaits.map((g) => [g.name, g.speed])) }, // crouch, walk, jog, sprint
 };
+
+/** A person's skin: { skin, skinTint } for makeFigure, from the engine's one shared tan range (crowd_skin.js). The id is the only input: no tone belongs to a side, rank or role (J, #13). */
+export function skinFor(id, C = crowdSkin) { const k = C(id); return { skin: k.skin, skinTint: k.tint, t: k.t }; }
