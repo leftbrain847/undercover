@@ -9,7 +9,9 @@ import { buildTown3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS } from './people3d.js';
 import { bindControls, cameraFor, CONTROLS } from './controls.js';
 import { introAt, INTRO } from './intro.js';
-import { visiblePeople } from './view_state.js';
+import { sceneOf } from './view_state.js';
+import { buildInteriors } from './interiors.js';
+import { itemPickup, animatePickup } from './props3d.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -29,12 +31,30 @@ scene.add(town3d.group);
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
 const sim = createSim({ seed: RENDER.seed, town });
+// debug: start in a room or spot (#at=kitchen), skipping the intro
+const at = new URLSearchParams(location.hash.slice(1)).get('at');
+if (at) sim.teleport(at);
 const crowd = createCrowd(scene);
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
+const interiors = buildInteriors();
+for (const g of Object.values(interiors.groups)) scene.add(g);
+const pickups = new Map(); // item id -> group, for items lying in the open town
+function syncItems(s, t) {
+  const seen = new Set();
+  for (const it of s.items ?? []) {
+    if (it.room) continue;
+    seen.add(it.id);
+    if (!pickups.has(it.id)) { const g = itemPickup(it.kind); g.position.set(it.x, 0, it.z); scene.add(g); pickups.set(it.id, g); }
+    animatePickup(pickups.get(it.id), t);
+  }
+  for (const [id, g] of pickups) if (!seen.has(id)) { scene.remove(g); pickups.delete(id); }
+  const pan = interiors.groups.kitchen.userData.pan; if (pan) pan.visible = (s.items ?? []).some((i) => i.id === pan.userData.itemId);
+}
+
 const hud = document.getElementById('hud');
 const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw });
-const intro = { t: view ? INTRO.seconds : 0, wall: town3d.info.retaining };
+const intro = { t: view || at ? INTRO.seconds : 0, wall: town3d.info.retaining };
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -54,16 +74,24 @@ renderer.setAnimationLoop((now) => {
   // the player: climbs over the retaining wall at the start, then follows the sim
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: s.player.heading, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
   if (!playing) { intro.t += dt; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
-  crowd.sync([...visiblePeople(s), me], camera.position, dt, now / 1000);
+  const sc = sceneOf(s, town3d.info.balconySpot);
+  if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
+  else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
+  town3d.group.visible = !sc.interior; interiors.show(sc.interior);
+  scene.background.set(sc.interior ? RENDER.interiorBg : RENDER.sky); scene.fog.color.set(sc.interior ? RENDER.interiorBg : RENDER.fog.color);
+  for (const g of pickups.values()) g.visible = !sc.interior;
+  syncItems(s, now / 1000);
+  crowd.sync([...sc.people, me], camera.position, dt, now / 1000);
   controls.update(s.player, playing ? sim.nearby() : []);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
+  else if (sc.interior) { const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
   else {
     const yaw = playing ? controls.yaw : INTRO.yaw;
     const want = cameraFor(me, yaw, playing ? controls.mode : 'raised');
-    const safe = cameraClamp(town.plan, { x: me.x, y: (me.y ?? 0) + 1.6, z: me.z }, want.eye);
+    const safe = me.y ? want.eye : cameraClamp(town.plan, { x: me.x, y: 1.6, z: me.z }, want.eye);
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
     eye.lerp(new THREE.Vector3(safe.x, safe.y, safe.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
     camera.position.copy(eye); camera.lookAt(look); first = false;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { floorsHeight } from '../town/town_plan.js';
 import { createBuilder, rng } from './geo.js';
+import { stashModel } from './props3d.js';
 
 export const TOWN3D = {
   seed: 1920,
@@ -109,7 +110,7 @@ function residence(B, pl, C, extras) {
   flag(B, fr[0] + 1, h + 0.7, (fr[1] + fr[3]) / 2, C, 5);
   // garden hedges along the street side
   for (const s of [-1, 1]) { const p = f.toWorld(s * (f.w / 2 - 2.5), 1.3); B.block(p.x, 0, p.z, 4, 1.1, 0.9, '#4f7a36', pl.rot); }
-  extras.balconySpot = { ...f.toWorld(pl.door.along, BAL.depth / 2), y: BAL.floorY };
+  extras.balconySpot = { ...f.toWorld(pl.door.along, BAL.depth / 2), y: BAL.floorY, heading: pl.rot };
 }
 
 /** The tribunal (City Hall): stone, columned portico, steps, a dome and the flag. */
@@ -268,6 +269,12 @@ export function buildTown3D(town, C = TOWN3D) {
   }
   info.wall = perimeter(B, town, C, signs);
   info.retaining = retaining(B, town, C);
+  // body stashes in the open town: crates, bushes, closets
+  info.stashes = [];
+  for (const [id, st] of Object.entries(town.data.stashes ?? {})) {
+    if (id.startsWith('$')) continue;
+    const x = st.at[0] * town.U, z = st.at[1] * town.U; stashModel(B, st.kind, x, z); info.stashes.push({ id, kind: st.kind, x, z });
+  }
   const truck = town.where('truck'), stop = town.where('convoy_stop');
   vehicle(B, 'truck', truck.x + 3.2, truck.z + 2, 0);
   vehicle(B, 'jeep', stop.x - 3.4, stop.z + 1.5, 0.15);
