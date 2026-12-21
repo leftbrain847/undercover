@@ -15,7 +15,7 @@ test('flicks: four ways, too short, too slow and diagonal are not flicks', () =>
 });
 
 test('the pad has the four arms J asked for', () => {
-  assert.deepEqual(Object.fromEntries(PAD_ARMS.map((a) => [a.arm, a.types[0]])), { up: 'knockout', down: 'hide_body', left: 'take_outfit', right: 'free' }); assert.deepEqual(PAD_ARMS.find((a) => a.arm === 'down').types, ['hide_body', 'drop', 'use_item', 'pick_up', 'drag']);
+  assert.deepEqual(Object.fromEntries(PAD_ARMS.map((a) => [a.arm, a.types[0]])), { up: 'knockout', down: 'hide_body', left: 'dress_comrade', right: 'free' }); assert.deepEqual(PAD_ARMS.find((a) => a.arm === 'left').types, ['dress_comrade', 'take_outfit']); assert.deepEqual(PAD_ARMS.find((a) => a.arm === 'down').types, ['hide_body', 'drop', 'use_item', 'pick_up', 'drag']);
 });
 
 test('target: the nearest valid person in front of the hero; nobody in front dims the arm', () => {

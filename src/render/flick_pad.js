@@ -36,12 +36,12 @@ export const PAD_ARMS = [
   { arm: 'up', label: 'Tackle', types: ['knockout', 'eliminate'], from: [0, -12], to: [0, -24] },
   // J (2026-12-20): down engages: an item (pick up a bottle, pour) or a body (drag); down again releases what you drag
   { arm: 'down', label: 'Engage', types: ['hide_body', 'drop', 'use_item', 'pick_up', 'drag'], from: [0, 12], to: [0, 24] },
-  { arm: 'left', label: 'Take outfit', types: ['take_outfit'], from: [-12, 0], to: [-24, 0] },
+  { arm: 'left', label: 'Take outfit', types: ['dress_comrade', 'take_outfit'], from: [-12, 0], to: [-24, 0] },
   { arm: 'right', label: 'Use', types: ['free', 'exfil', 'enter', 'exit'], from: [12, 0], to: [24, 0] },
 ];
 
 /** The word that flashes over the pad when an entry fires (the arm's own word if none). */
-export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out' };
+export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', dress_comrade: 'Dress comrade', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out' };
 /** Each arm's word for the entry armTargets picked ({ up: 'Tackle', ... }); arms with nothing to do are left out. */
 export function armWords(targets) { return Object.fromEntries(PAD_ARMS.filter((a) => targets?.[a.arm]).map((a) => [a.arm, fireWord(targets[a.arm], a.arm)])); }
 export function fireWord(entry, arm) { return FIRE_WORDS[entry?.type] ?? PAD_ARMS.find((a) => a.arm === arm)?.label ?? ''; }

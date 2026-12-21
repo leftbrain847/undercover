@@ -15,6 +15,7 @@ import { buildInteriors, roomWalls } from './interiors.js';
 import { createHud } from './hud.js';
 import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
+import { createExitMarker } from './exit_marker.js';
 import { undercoverCams } from './cams.js';
 import { viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
@@ -37,6 +38,7 @@ scene.add(sun, new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RE
 const town = makeTown();
 const town3d = buildTown3D(town);
 scene.add(town3d.group);
+const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
@@ -192,6 +194,7 @@ renderer.setAnimationLoop((now) => {
   const T3 = performance.now();
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
+  exitMarker.update(s.entry, now / 1000, !sc.interior, camera.position);
   const flow = flowCount(s); if (playing) flowSound.onFlow(flow);
   controls.draw(now, playing, flowWarmth(flow));
   hudView.update(s, now); minimap.update(s, started ? controls.yaw : INTRO.yaw);
