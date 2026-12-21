@@ -6,6 +6,7 @@ import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
 import { walkable, findPath } from '../town/town_plan.js';
 import { SIM, mergeConfig } from './config.js';
+import { perimeterExit } from './perimeter.js';
 
 const DEG = Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -30,7 +31,10 @@ export function createSim(opts = {}) {
   const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
 
   // ---------------------------------------------------------------- people, items, player
-  const place = (loc) => (isRoom(loc) ? { ...T.room(loc).door, room: loc } : { ...T.where(loc), room: null });
+  // 'entry' is the perimeter spot (where you start and slip away); everything else is a key from data/town.json
+  const entry = perimeterExit(T, C.perimeter, T.room(C.perimeter.fromJail).door, T.where(C.perimeter.fromTruck));
+  const W = (loc) => (loc === 'entry' ? { x: entry.x, z: entry.z } : T.where(loc));
+  const place = (loc) => (isRoom(loc) ? { ...T.room(loc).door, room: loc } : { ...W(loc), room: null });
   const people = day.people.map((d) => {
     const at = place(d.start);
     return {
@@ -61,7 +65,7 @@ export function createSim(opts = {}) {
     if (isRoom(loc) && p.room && rooms[p.room].place === rooms[loc].place) { // next room in the same building: no walk outside
       p.room = loc; p.task = null; p.moving = null; p.anim = anim ?? 'idle'; onArrive?.(p); return;
     }
-    const target = isRoom(loc) ? T.room(loc).door : T.where(loc);
+    const target = isRoom(loc) ? T.room(loc).door : W(loc);
     if (p.room) p.room = null;
     const pts = findPath(T.plan, { x: p.x, z: p.z }, target);
     p.task = { kind: 'route', pts, i: 1, speed, anim, loc, onArrive };
@@ -112,7 +116,7 @@ export function createSim(opts = {}) {
   // ---------------------------------------------------------------- the schedule
   function startBeat(p, b) {
     if (b.go) {
-      const here = isRoom(b.go) ? p.room === b.go : dist(p, T.where(b.go)) < 1;
+      const here = isRoom(b.go) ? p.room === b.go : dist(p, W(b.go)) < 1;
       if (here) { p.task = null; p.anim = b.anim ?? 'idle'; return; }
       routeTo(p, b.go, b.speed ?? 'walk', b.anim);
     } else if (b.follow) p.task = { kind: 'follow', who: b.follow, offset: b.offset, waitOutside: b.waitOutside };
@@ -131,6 +135,7 @@ export function createSim(opts = {}) {
   }
   function stepPerson(p, dt) {
     if (down(p) || p.boarded || p.escaped) { p.moving = null; return; }
+    if (p.hold) { p.moving = null; return; } // being dressed
     if (p.challenge) { p.moving = null; p.heading = headingTo(p, player); return; } // he stops you and waits for an answer
     runSchedule(p);
     const k = p.task;
@@ -175,30 +180,41 @@ export function createSim(opts = {}) {
     for (const p of people) if (p.vip && active(p)) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
   }
 
+  /** How much does observer o dislike what he sees of this subject (the player, or the freed comrade)? */
+  function problem(o, sub, sus) {
+    const d = C.debug.invisiblePlayer ? Infinity : sees(o, sub.at);
+    let rate = 0, top = 0, reason = 'other';
+    const add = (r, why) => { rate += r; if (r > top) { top = r; reason = why; } };
+    if (d < Infinity) {
+      const fit = outfits[sub.outfit] ?? outfits.hero, mine = outfits[o.outfit] ?? {}, sameChain = !!fit.chain && mine.chain === fit.chain;
+      if (fit.suspicious && d <= sus.noticeAt) add(sus.civilian, sub.comrade ? 'comrade' : 'civilian');
+      if (sameChain && fit.knownBy != null && mine.rank >= fit.knownBy && d <= fit.recognizeAt) add(sus.seenThrough, 'seen_through');
+      if (sub.at.room && !rooms[sub.at.room].allowed.includes(sub.outfit)) add(sus.trespass, 'trespass');
+      if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) add(sus.questioned, 'questioned'); // a higher rank stops you
+      if (sub.carrying) add(sus.carrying, 'carrying');
+      if (sub.gun && !S.combat) add(sus.holdingGun, 'gun');
+    }
+    return { rate, reason, d };
+  }
+  // the freed comrade is a subject too until he is over the wall: seen in rags he is a problem, in a disguise the rank rules apply
+  const comradeAbout = () => { const c = byId.prisoner; return c && c.freed && c.alive && c.conscious && !c.escaped && !c.boarded ? c : null; };
+
   function perceive(dt) {
-    const fit = outfits[player.outfit] ?? outfits.hero, sus = C.suspicion;
+    const sus = C.suspicion;
     const mult = (S.warned ? sus.warnedMult : 1) * (1 + sus.alertnessStep * S.alertness);
+    const comrade = comradeAbout();
     for (const o of people) {
       if (!active(o) || o.role === 'prisoner' || player.dead) continue;
-      const d = C.debug.invisiblePlayer ? Infinity : sees(o, player);
-      let rate = 0, top = 0, reason = 'other';
-      const add = (r, why) => { rate += r; if (r > top) { top = r; reason = why; } };
-      if (d < Infinity) {
-        if (fit.suspicious && d <= sus.noticeAt) add(sus.civilian, 'civilian');
-        const mine = outfits[o.outfit] ?? {}, sameChain = !!fit.chain && mine.chain === fit.chain;
-        if (sameChain && fit.knownBy != null && mine.rank >= fit.knownBy && d <= fit.recognizeAt) add(sus.seenThrough, 'seen_through');
-        if (player.room && !rooms[player.room].allowed.includes(player.outfit)) add(sus.trespass, 'trespass');
-        if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) add(sus.questioned, 'questioned'); // a higher rank stops you
-        if (player.carrying) add(sus.carrying, 'carrying');
-        if (holdingGun() && !S.combat) add(sus.holdingGun, 'gun');
-      }
+      let best = problem(o, { at: player, outfit: player.outfit, carrying: !!player.carrying, gun: holdingGun() }, sus);
+      if (comrade) { const c = problem(o, { at: comrade, outfit: comrade.outfit, comrade: true }, sus); if (c.rate > best.rate) best = c; }
+      const { rate, reason, d } = best;
       if (rate > 0) {
         const boost = 1 + (sus.closeBoost - 1) * Math.max(0, 1 - d / C.vision.range);
         const room = o.room || player.room ? sus.roomMult : 1;
         o.suspicion = Math.min(1, o.suspicion + rate * boost * mult * room * dt);
         if (o.suspicion >= 1 && !o.alarmed) {
           if (!o.challenge) { o.challenge = { left: C.challenge.seconds, reason }; say(`${o.name}: You there, who are you?`); }
-          else if ((o.challenge.left -= dt) <= 0) alarm(o, player.carrying ? 'A body! Stop right there!' : 'Intruder! Guards!', reason);
+          else if ((o.challenge.left -= dt) <= 0) alarm(o, reason === 'carrying' ? 'A body! Stop right there!' : reason === 'comrade' ? 'The prisoner! He is escaping!' : 'Intruder! Guards!', reason);
         }
       } else if (!o.alarmed) {
         if (o.challenge) { o.challenge = null; o.suspicion = Math.min(o.suspicion, C.challenge.fallback); say(`${o.name} lets you go. For now.`); }
@@ -356,6 +372,11 @@ export function createSim(opts = {}) {
         if (!player.carrying) out.push({ type: 'drag', targetId: p.id, label: `Drag ${p.name}` });
       }
     }
+    // ◀ dresses your freed comrade from a downed body, when both are in reach (first in the list so the pad offers it before taking the outfit yourself)
+    const mate = comradeAbout();
+    if (mate && !mate.hold && reachable(mate)) {
+      for (const b of people) if (b !== mate && down(b) && !b.hidden && !b.boarded && b.outfit !== 'underwear' && b.outfit !== mate.outfit && reachable(b)) out.unshift({ type: 'dress_comrade', targetId: b.id, label: `Dress your comrade as a ${outfits[b.outfit]?.label.toLowerCase() ?? b.outfit}` });
+    }
     if (player.carrying) {
       for (const [id, s] of Object.entries(stashes)) { // hiding comes before dropping, so the pad's ▼ hides when it can
         if (id.startsWith('$')) continue;
@@ -375,7 +396,7 @@ export function createSim(opts = {}) {
     if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
     if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
     if (player.room) out.push({ type: 'exit', label: 'Step outside' });
-    if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(T.where(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
+    if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(W(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
     return out.filter((n) => C.actions.includes(n.type));
   }
 
@@ -398,6 +419,14 @@ export function createSim(opts = {}) {
           player.outfit = p.outfit; p.outfit = 'underwear';
           for (const id of p.carries.splice(0)) { player.items.push(id); itemById[id].holder = 'player'; }
           say(`You're now dressed as a ${outfits[player.outfit]?.label.toLowerCase() ?? player.outfit}.`);
+        }, 'Why is he undressing that man?');
+        return true;
+      }
+      case 'dress_comrade': {
+        const mate = comradeAbout(); mate.hold = true; mate.moving = null; // he stands still while you change his clothes
+        startBusy('dress_comrade', p.id, true, () => {
+          mate.hold = false; mate.outfit = p.outfit; p.outfit = 'underwear';
+          say(`Your comrade is now dressed as a ${outfits[mate.outfit]?.label.toLowerCase() ?? mate.outfit}.`);
         }, 'Why is he undressing that man?');
         return true;
       }
@@ -535,7 +564,7 @@ export function createSim(opts = {}) {
     return {
       clockMin: +(S.t / 60).toFixed(3), alert: S.alert, alertness: S.alertness, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
-        anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
+        anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
         suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
       player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
@@ -543,7 +572,7 @@ export function createSim(opts = {}) {
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
-      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(),
+      objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), entry: { x: entry.x, z: entry.z },
       // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };

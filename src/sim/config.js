@@ -37,7 +37,7 @@ export const SIM = {
       civilian: 'your clothes did not fit in', seen_through: 'he saw through your disguise', trespass: 'you were somewhere your outfit does not belong',
       questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', gun: 'you had a gun drawn',
       knockout: 'you were seen tackling someone', eliminate: 'you were seen killing someone', take_outfit: 'you were seen undressing someone',
-      poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', hide_body: 'you were seen hiding a body',
+      poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', dress_comrade: 'you were seen undressing someone', comrade: 'your comrade was seen in prisoner rags', hide_body: 'you were seen hiding a body',
       attacked: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',
     },
     spotted: '{who} spotted you: {why}.', alarm: 'The alarm went up.', combat: 'Shooting started and the leadership ran for the truck.',
@@ -48,15 +48,18 @@ export const SIM = {
   // what the player can do (tonight's MVP: tackle, change clothes, move and hide bodies, free the prisoner, doors).
   // Items, poison, distractions and guns already work in the sim: add their action types here as their art lands
   // (pick_up, equip, use_item, take_gun, shoot, eliminate).
-  actions: ['knockout', 'take_outfit', 'drag', 'drop', 'hide_body', 'free', 'enter', 'exit', 'exfil'],
+  actions: ['knockout', 'take_outfit', 'drag', 'drop', 'hide_body', 'free', 'dress_comrade', 'enter', 'exit', 'exfil'],
   // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
   // illegal one while it plays raises the alarm
-  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5 },
+  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5 },
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next
   evac: { boardSeconds: 90 }, // s the truck waits once the leadership is aboard (after they have run to it)
-  freedPrisoner: { exitTo: 'player_start' },
+  // where you enter and leave (and where the freed comrade walks to): a spot inside the perimeter wall about equidistant by
+  // walking route from the jail and the truck stop (src/sim/perimeter.js)
+  perimeter: { inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (inside the wall, between candidates, "equal" within, kept clear of the gate)
+  freedPrisoner: { exitTo: 'entry' },
   score: {
     take_general: 5000, free_prisoner: 3000, take_pompa: 1500, take_ruffo: 1500,
     nonTargetKilled: -1000, nonTargetKnockedOut: -250, alarm: -200, bodyFound: -500, shotFired: -150, accident: 500,

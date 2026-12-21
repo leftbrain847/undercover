@@ -34,6 +34,10 @@ Challenge beat: when a watcher's `suspicion` reaches 1 he stops, faces you and s
 
 `over.result`: `complete` once the general is down (however the run ends), `killed` if you died, else `truck_left`. `state.prompt`: a string telling you what to do next (`SIM.prompts.slipAway` once the general is down and the run isn't over), else null.
 
+Entry and exit: `state.entry` is `{ x, z }`, a spot just inside the perimeter wall chosen from the walk grid so it is about equidistant by walking route from the jail and the truck stop (`src/sim/perimeter.js`, `SIM.perimeter`). You start there, the freed comrade walks there on his own and leaves, and `exfil` is offered within `SIM.interact.doorReach` of it. Location key `'entry'` works in `teleport()` and in `data/day.json` (`player.start`, `player.exfil`). (The old spot `player_start` is still the plaza spot in `data/town.json`.)
+
+Dress comrade: `{ type: 'dress_comrade', targetId: bodyId }` appears first in `nearby()` (so ◀ offers it before `take_outfit`) when your freed comrade (`people[].freed`, not yet escaped) and a downed body in a non-underwear outfit different from his are both in reach. A timed action (`SIM.actionSeconds.dress_comrade`, illegal if seen): he stands still, takes the body's outfit, the body is left in `underwear`. The freed comrade is watched like the player: in prisoner rags anyone who sees him within `suspicion.noticeAt` builds suspicion (alarm reason `comrade`); in a disguise the usual rank and chain rules apply.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.

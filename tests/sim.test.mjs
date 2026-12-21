@@ -11,6 +11,8 @@ const ghostAll = () => ghost({ actions: ALL }); // items, poison and guns are bu
 const runTo = (sim, min, step = 2) => { let s = sim.state; while (s.clockMin < min && !s.over) s = sim.tick(step); return s; };
 const who = (s, id) => s.people.find((p) => p.id === id);
 const obj = (s, id) => s.objectives.find((o) => o.id === id).status;
+// you start at the perimeter entry now (#14); these tests are about standing out in the plaza, so they start there
+const plaza = (config) => { const sim = createSim({ town, config }); sim.teleport('player_start'); return sim; };
 const finish = (sim) => sim.tick(sim.config.actionSeconds.free + 0.2); // let a timed action play out
 
 test('with nobody interfering, the day runs on schedule and the general leaves at minute 20', () => {
@@ -41,7 +43,7 @@ test('the player starts unseen and has a moment to move', () => {
 });
 
 test('standing in your own clothes in the plaza gets you spotted, and a rifleman starts a firefight', () => {
-  const s = runTo(createSim({ town, config: { combat: { accuracy: 0 } } }), 7, 1); // riflemen miss, so you outlive the longer evacuation (#4); the evacuation takes ~90 s of boarding plus the walk (#4), so the truck leaves a few minutes in
+  const s = runTo(plaza({ combat: { accuracy: 0 } }), 7, 1); // riflemen miss, so you outlive the longer evacuation (#4); the evacuation takes ~90 s of boarding plus the walk (#4), so the truck leaves a few minutes in
   assert.ok(s.stats.alarms >= 1);
   assert.ok(s.over, 'the leadership ran for the truck and left');
   assert.equal(s.over.reason, 'truck_departed');
@@ -105,7 +107,7 @@ test('dressed as a server, you can catch the general alone on the balcony and ta
   let s = finish(sim);
   assert.equal(who(s, 'general').conscious, false);
   sim.act({ type: 'exit' });
-  sim.teleport('player_start'); sim.debug({ invisible: true });
+  sim.teleport('entry'); sim.debug({ invisible: true });
   assert.ok(sim.act({ type: 'exfil' }));
   s = sim.state;
   assert.equal(s.over.reason, 'exfil');

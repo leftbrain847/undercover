@@ -7,7 +7,7 @@ import { makeTown } from '../src/town/world.js';
 const town = makeTown();
 
 test('a run lost in the plaza recaps who spotted you and why, then the alarm, the shooting and the truck', () => {
-  const sim = createSim({ town, config: { combat: { accuracy: 0 } } });
+  const sim = createSim({ town, config: { combat: { accuracy: 0 } } }); sim.teleport('player_start');
   let s = sim.state; while (s.clockMin < 7 && !s.over) s = sim.tick(1);
   assert.ok(s.over, 'the run ended');
   const r = s.over.recap;
