@@ -23,6 +23,12 @@ export const SIM = {
     warnedMult: 1.5, // everyone's quicker once the prisoner is missing
     alertnessStep: 0.3, // each body found makes everyone this much quicker for the rest of the run (x1.3, x1.6, ...)
     alertnessMax: 3, // bodies found beyond this add nothing more
+    roomMult: 0.5, // suspicion builds this much more slowly when you or the watcher are in a room
+  },
+  // the beat between suspicion and the alarm: a watcher at full suspicion stops you with "who are you?"
+  challenge: {
+    seconds: 4, // how long you have to get out of his sight (or off his mind) before the alarm
+    fallback: 0.7, // his suspicion when you get away during the challenge
   },
   alert: { searchSeconds: 45 },
   // the end-of-run recap (over.recap): the cause chain in plain words

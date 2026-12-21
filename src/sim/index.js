@@ -36,7 +36,7 @@ export function createSim(opts = {}) {
     return {
       ...d, x: at.x, z: at.z, room: at.room, heading: 0, anim: 'idle', moving: null,
       alive: true, conscious: true, hidden: false, found: false, accident: false, boarded: false, freed: false, escaped: false,
-      suspicion: 0, alarmed: false, fireIn: 0, carries: [...(d.carries ?? [])], weapon: d.armed ?? null,
+      suspicion: 0, alarmed: false, challenge: null, fireIn: 0, carries: [...(d.carries ?? [])], weapon: d.armed ?? null,
       beat: -1, task: null, override: null, killedBy: null,
     };
   });
@@ -131,6 +131,7 @@ export function createSim(opts = {}) {
   }
   function stepPerson(p, dt) {
     if (down(p) || p.boarded || p.escaped) { p.moving = null; return; }
+    if (p.challenge) { p.moving = null; p.heading = headingTo(p, player); return; } // he stops you and waits for an answer
     runSchedule(p);
     const k = p.task;
     if (!k) { p.moving = null; return; }
@@ -158,7 +159,7 @@ export function createSim(opts = {}) {
   const cause = (kind, text) => S.causes.push({ min: +(S.t / 60).toFixed(2), kind, text });
   const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
   function alarm(o, why, reason = 'other') {
-    o.suspicion = 1;
+    o.suspicion = 1; o.challenge = null;
     if (o.alarmed) return;
     o.alarmed = true; S.stats.alarms++;
     say(`${o.name}: ${why}`);
@@ -193,9 +194,16 @@ export function createSim(opts = {}) {
       }
       if (rate > 0) {
         const boost = 1 + (sus.closeBoost - 1) * Math.max(0, 1 - d / C.vision.range);
-        o.suspicion = Math.min(1, o.suspicion + rate * boost * mult * dt);
-        if (o.suspicion >= 1) alarm(o, player.carrying ? 'A body! Stop right there!' : 'You there, who are you? Intruder!', reason);
-      } else if (!o.alarmed) o.suspicion = Math.max(0, o.suspicion - sus.decay * dt);
+        const room = o.room || player.room ? sus.roomMult : 1;
+        o.suspicion = Math.min(1, o.suspicion + rate * boost * mult * room * dt);
+        if (o.suspicion >= 1 && !o.alarmed) {
+          if (!o.challenge) { o.challenge = { left: C.challenge.seconds, reason }; say(`${o.name}: You there, who are you?`); }
+          else if ((o.challenge.left -= dt) <= 0) alarm(o, player.carrying ? 'A body! Stop right there!' : 'Intruder! Guards!', reason);
+        }
+      } else if (!o.alarmed) {
+        if (o.challenge) { o.challenge = null; o.suspicion = Math.min(o.suspicion, C.challenge.fallback); say(`${o.name} lets you go. For now.`); }
+        o.suspicion = Math.max(0, o.suspicion - sus.decay * dt);
+      }
     }
     // bodies lying in the open
     for (const b of people) {
@@ -523,7 +531,7 @@ export function createSim(opts = {}) {
       clockMin: +(S.t / 60).toFixed(3), alert: S.alert, alertness: S.alertness, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
         anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
-        suspicion: +p.suspicion.toFixed(3), weapon: p.weapon })),
+        suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
       player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
