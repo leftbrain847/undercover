@@ -9,7 +9,7 @@ import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
-import { introAt, introHeading, introCamYaw, introFade, INTRO } from './intro.js';
+import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildRooms } from './rooms.js';
 import { createHud } from './hud.js';
@@ -57,7 +57,7 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view) globalThis.undercoverDebug = { sim, get real() { return realCrowd; }, get controls() { return controls; } }; // debug hooks for screenshots and checks only
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
 const crowd = createCrowd(scene);
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -124,7 +124,8 @@ const camView = {
   next() { const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
-const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) sim.act(a); }, yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
+const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
+const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) sim.act(a); }, yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
 const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
   rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
@@ -160,7 +161,6 @@ function seeThrough(key, wantEye, head, dt, pullIn) {
   for (const [id, v] of Object.entries(r.values)) { const o = S.obj.get(id); if (o) setOpacity(o, v); }
   return r.pos;
 }
-const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
 const fadeIn = Object.assign(document.createElement('div'), { id: 'fade-in' }); fadeIn.style.cssText = 'position:fixed;inset:0;background:#2a1d14;pointer-events:none;z-index:9;opacity:' + (view || at ? 0 : 1); document.body.appendChild(fadeIn);
 let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town's streets, once
 const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };

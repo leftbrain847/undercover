@@ -6,7 +6,6 @@
 
 export const INTRO = {
   seconds: 0.8, // the fade-in
-  yaw: Math.PI, // the camera's yaw from the start (the normal start view)
 };
 
 /** Unit normal of the wall a to b, pointing to the side the start is on. */
@@ -17,11 +16,11 @@ function normalToward(wall, start) {
 }
 
 /** The way the hero faces at the start: away from the wall, into town. */
-export function introHeading(wall, start) { const n = normalToward(wall, start); return Math.atan2(n.x, n.z); }
+export function introHeading(wall, start) { if (Number.isFinite(start.heading)) return start.heading; const n = normalToward(wall, start); return Math.atan2(n.x, n.z); } // the sim's start heading (into town); a start without one faces away from the wall
 /** The camera yaw that sits behind him at the start (heading + PI). */
 export function introYaw(wall, start) { return introHeading(wall, start) + Math.PI; }
-/** The camera yaw t seconds in: the normal start view from the first frame. */
-export function introCamYaw(t, wall, start, C = INTRO) { return C.yaw; }
+/** The camera yaw t seconds in: behind the hero, looking the way he faces, from the first frame. */
+export function introCamYaw(t, wall, start) { return introYaw(wall, start); }
 
 /** The hero's drawn pose: standing at the start spot, facing into town. */
 export function introAt(t, wall, start) { return { x: start.x, z: start.z, y: 0, heading: introHeading(wall, start), anim: 'idle' }; }

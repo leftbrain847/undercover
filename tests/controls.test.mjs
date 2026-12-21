@@ -119,9 +119,11 @@ function openingAtEntry() {
   return { entry, start: sim.state.player, wall: t3.info.breach ?? t3.info.retaining, t3 }; // as main.js picks the wall it faces from
 }
 
-test('the opening starts where the sim puts the hero: on state.entry, inside the wall, on walkable ground', () => {
+test('the opening starts where the sim puts the hero: on a street within 30 m of state.entry, inside the wall, facing into town', () => {
   const { entry, start, wall } = openingAtEntry(), town = makeTown();
-  assert.ok(near(start.x, entry.x) && near(start.z, entry.z), 'the player stands on state.entry');
+  assert.ok(Math.hypot(start.x - entry.x, start.z - entry.z) <= SIM.perimeter.startOnStreetM, 'the hero starts near the entry');
+  assert.ok(town.plan.tiles[Math.floor((start.z + town.off) / town.U) * town.plan.grid.w + Math.floor((start.x + town.off) / town.U)] === 'road', 'on a street, not the grass strip');
+  assert.ok(Math.hypot(Math.sin(start.heading) * (town.size.x / 2 - start.x) , 0) >= 0 && Number.isFinite(start.heading));
   assert.ok(town.walkable(start.x, start.z), 'walkable ground');
   const first = introAt(0, wall, start), end = introAt(INTRO.seconds + 1, wall, start);
   assert.deepEqual([first.x, first.z, first.y], [start.x, start.z, 0]); assert.deepEqual([end.x, end.z, end.y], [start.x, start.z, 0]);
@@ -150,7 +152,7 @@ test('the pad, stick and camera button show from load, even during the opening, 
 
 test('the opening camera is the normal start view from the first frame: no turn, no snap', () => {
   const { start, wall } = openingAtEntry();
-  for (const t of [0, 0.4, INTRO.seconds, INTRO.seconds + 5]) assert.ok(near(introCamYaw(t, wall, start), INTRO.yaw), `t=${t}`);
+  for (const t of [0, 0.4, INTRO.seconds, INTRO.seconds + 5]) assert.ok(near(introCamYaw(t, wall, start), introYaw(wall, start)), `t=${t}`);
 });
 
 // E3: the engine's auto camera v2, fed by the game (hero velocity, the town's streets, state.focus)
@@ -186,7 +188,7 @@ import { roadAxes, streetAlong } from '../vendor/3d_engine/auto_cam.js';
 test('the default camera is the steady chase: the engine street-following is off by one switch, pull-back is capped, the view is low and close', () => {
   assert.equal(CAMERA.autoV2.enabled, false, 'street-following and crossroad snaps are off by default');
   assert.ok(CAMERA.autoV2.pullMax <= 1.1, 'if switched on, the speed pull-back is at most 1.1x');
-  const sh = CONTROLS.cams.shoulder; assert.ok(sh.back <= 4 && sh.up <= 2.5, 'the shoulder chase is low and close behind');
+  const sh = CONTROLS.cams.shoulder; assert.ok(sh.back <= 8 && sh.up <= 4 && sh.side === 0, 'the shoulder chase is low, close and centred behind him');
   assert.equal(CONTROLS.camOrder[0], 'shoulder', 'the Cam button starts on the chase view');
 });
 

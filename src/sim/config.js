@@ -73,7 +73,7 @@ export const SIM = {
   evac: { boardSeconds: 90 }, // s the truck waits once the leadership is aboard (after they have run to it)
   // where you enter and leave (and where the freed comrade walks to): a spot inside the perimeter wall about equidistant by
   // walking route from the jail and the truck stop (src/sim/perimeter.js)
-  perimeter: { inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (inside the wall, between candidates, "equal" within, kept clear of the gate)
+  perimeter: { startOnStreetM: 30, inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (startOnStreetM: the hero starts on the nearest street cell within this of the entry; inside the wall, between candidates, "equal" within, kept clear of the gate)
   freedPrisoner: { exitTo: 'entry' },
   score: {
     take_general: 5000, free_prisoner: 3000, take_pompa: 1500, take_ruffo: 1500,

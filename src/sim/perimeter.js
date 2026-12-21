@@ -56,3 +56,24 @@ export function perimeterExit(T, P, jailAt, truckAt) {
   cache.get(T).set(key, out);
   return out;
 }
+
+/**
+ * Where the hero starts (J, 2026-12-21: he started in the narrow grass strip between the wall and a building): the nearest street
+ * cell to the entry within `maxM`, else the entry itself. Returns { x, z, heading } in metres, heading toward the town's centre
+ * (0 = +z) so the opening looks into town. The entry stays where you slip away. Pure: reads the plan's road tiles.
+ */
+export function startSpot(T, entry, maxM) {
+  const G = T.plan.grid, cell = G.cell, off = T.off, toward = (x, z) => Math.atan2(T.size.x / 2 - x, T.size.z / 2 - z);
+  let best = null;
+  if (maxM > 0) {
+    const ex = entry.x + off, ez = entry.z + off, R = Math.ceil(maxM / cell);
+    const ci = Math.floor(ex / cell), cj = Math.floor(ez / cell);
+    for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+      if (i < 0 || j < 0 || i >= G.w || j >= G.h || T.plan.tiles[j * G.w + i] !== 'road') continue;
+      const x = (i + 0.5) * cell - off, z = (j + 0.5) * cell - off, d = Math.hypot(x - entry.x, z - entry.z);
+      if (d <= maxM && T.walkable(x, z) && (!best || d < best.d)) best = { x, z, d };
+    }
+  }
+  const at = best ?? entry;
+  return { x: at.x, z: at.z, heading: toward(at.x, at.z) };
+}

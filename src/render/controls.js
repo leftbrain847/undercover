@@ -12,7 +12,7 @@ export const CONTROLS = {
   stick: { radius: 56, dead: 0.12, curve: 1.4 }, // px: the stick's shaping (keyboard and tests; the on-screen stick is flick_pad.js STICK)
   turn: { perPx: 0.008, keys: 2.2, scale: 1 }, // scale: the pause sheet's camera turn speed // camera yaw: radians per dragged px, radians/s from keys
   cams: {
-    shoulder: { back: 3.2, up: 1.9, side: 0.7, look: 1.55, lookAhead: 4 },
+    shoulder: { back: 6.4, up: 3.2, side: 0, look: 1.2, lookAhead: 3 }, // behind him, centred, the hero about a quarter of the screen's height (J, 2026-12-21)
     raised: { back: 9, up: 8.5, side: 0, look: 1.0, lookAhead: 1.5 },
     overhead: { back: 2, up: 22, side: 0, look: 0, lookAhead: 0.5 },
   },
@@ -173,6 +173,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     get targets() { return S.targets; },
     get autoCam() { return S.auto; },
     get side() { return S.side; },
+    get places() { return S.places; },
     get router() { return router; },
     /** the pad on the other side (the pause sheet's switch), saved on this device */
     setSide(side) { S.side = side; saveControlsSide(store, side, controlsSideKey(SIDE_GAME_ID)); S.w = 0; layout(); },
