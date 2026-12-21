@@ -29,12 +29,19 @@ export const HUD = {
   freedLabel: 'Freed your comrade', // free_prisoner's label is a plan ("before the execution"), so the score uses this
   // the end title: over.result first (the sim says "complete" once the general is down), else the reason the run ended
   resultTitles: { complete: 'Mission complete' },
+  recapTitle: 'How it went',
+  recapMax: 6, // lines shown on the end card
   endTitleFallback: 'Mission over',
   endTitles: { exfil: 'You slipped away', truck_departed: 'The truck has left', player_killed: 'Caught' },
 };
 
 /** The end screen's title: from over.result when the sim gives one, else from over.reason. Pure. */
 export function endTitle(over, C = HUD) { return C.resultTitles[over?.result] ?? C.endTitles[over?.reason] ?? C.endTitleFallback; }
+/** The recap lines for the end card (over.recap: [{ min, kind, text }]), oldest first; [] when the sim gives none. Pure. */
+export function recapLines(over, C = HUD) {
+  const r = Array.isArray(over?.recap) ? over.recap : [];
+  return r.map((e) => (typeof e === 'string' ? { text: e } : e)).filter((e) => e?.text).slice(0, C.recapMax).map((e) => ({ min: e.min, kind: e.kind ?? '', text: String(e.text) }));
+}
 /** The prompt line (state.prompt, for example "Slip away") as text, or '' when absent. It may be a string or { text }. Pure. */
 export function promptText(s) { const p = s?.prompt; return String(typeof p === 'string' ? p : p?.text ?? '').trim(); }
 
@@ -80,6 +87,7 @@ export function scoreLabel(key, objectives = [], C = HUD) {
 export function scoreLines(score, C = HUD, objectives = []) {
   return Object.entries(score?.parts ?? {}).filter(([, v]) => v).map(([k, v]) => [scoreLabel(k, objectives, C), v]);
 }
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const text = (l) => (typeof l === 'string' ? l : l?.text ?? '');
 
 // Nothing over the middle of the screen: clock, alert and goal top centre; hearts top right under the pause button;
@@ -102,6 +110,10 @@ const css = `
 #hud-end td{padding:3px 0}#hud-end td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #hud-end .total td{border-top:1px solid #c9a74a;padding-top:8px;font-weight:700;font-size:17px}
 #hud-end button{margin-top:16px;width:100%;padding:12px;border-radius:12px;border:0;background:#c9a74a;color:#2a1d14;font:700 16px -apple-system,sans-serif}
+#hud-end .card{max-height:92vh;overflow:auto;box-sizing:border-box}
+#hud-end .recap{margin:12px 0 4px;font-size:13px;line-height:1.4}
+#hud-end .recap h3{margin:0 0 4px;font:600 12px -apple-system,sans-serif;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+#hud-end .recap div{margin:2px 0;padding-left:10px;border-left:2px solid #c9a74a}
 #hud-end .objs{font-size:13px;margin-bottom:10px;line-height:1.5}
 `;
 
@@ -138,7 +150,9 @@ export function createHud(host, { onRestart } = {}, C = HUD) {
         ended = true;
         const sc = s.over.score ?? {}, rows = scoreLines(sc, C, s.over.objectives ?? s.objectives).map(([k, v]) => `<tr><td>${k}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('');
         const objs = orderObjectives(s.over.objectives ?? s.objectives ?? []).map((o) => `${C.status[o.status]} ${o.label}`).join('<br>');
-        end.innerHTML = `<div class="card"><h1>${endTitle(s.over, C)}</h1><h2>${sc.rating ?? ''} · minute ${Math.floor(s.over.minute ?? s.clockMin)}</h2><div class="objs">${objs}</div><table>${rows}<tr class="total"><td>Score</td><td>${sc.total ?? 0}</td></tr></table><button>Play again</button></div>`;
+        const rc = recapLines(s.over, C).map((e) => `<div>${esc(e.text)}</div>`).join('');
+        const recap = rc ? `<div class="recap"><h3>${C.recapTitle}</h3>${rc}</div>` : '';
+        end.innerHTML = `<div class="card"><h1>${endTitle(s.over, C)}</h1><h2>${sc.rating ?? ''} · minute ${Math.floor(s.over.minute ?? s.clockMin)}</h2><div class="objs">${objs}</div>${recap}<table>${rows}<tr class="total"><td>Score</td><td>${sc.total ?? 0}</td></tr></table><button>Play again</button></div>`;
         end.style.display = 'flex';
         end.querySelector('button').addEventListener('click', () => onRestart?.());
       }
