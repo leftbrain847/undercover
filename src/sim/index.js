@@ -15,8 +15,7 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z); // 0 =
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /** Build a run. opts: { seed, config (deep-merged into SIM), day, outfits, town }. */
-export function createSim(opts = {}) {
-  const C = mergeConfig(SIM, opts.config); C.debug = { ...C.debug }; // per-run copy: debug() may change it
+function buildSim(opts, C) {
   const day = opts.day ?? DAY, outfits = opts.outfits ?? OUTFITS, T = opts.town ?? makeTown();
   const rand = mulberry32(opts.seed ?? 1);
   const rooms = T.data.rooms, stashes = T.data.stashes ?? {};
@@ -611,9 +610,13 @@ export function createSim(opts = {}) {
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
     };
   }
-  function tick(dtSeconds) {
-    let left = Math.max(0, dtSeconds) * C.timeScale;
+  /** Advance by game seconds (no time scale), in steps no longer than SIM.step. */
+  function advance(gameSeconds) {
+    let left = Math.max(0, gameSeconds);
     while (left > 1e-9 && !S.over) { const dt = Math.min(C.step, left); step(dt); left -= dt; }
+  }
+  function tick(dtSeconds) {
+    advance(Math.max(0, dtSeconds) * C.timeScale);
     return snapshot();
   }
   /** Debug/test hook: put the player somewhere (a location key or {x, z}). */
@@ -629,5 +632,61 @@ export function createSim(opts = {}) {
     if (o.invisible != null) C.debug.invisiblePlayer = !!o.invisible;
     return snapshot(false);
   }
-  return { tick, act, nearby, teleport, debug, town: T, config: C, get state() { return snapshot(false); } };
+  return {
+    tick, advance, act, nearby, teleport, debug, town: T, config: C, get state() { return snapshot(false); },
+    get time() { return S.t; }, get over() { return !!S.over; }, forgetLog() { S.log = []; },
+  };
+}
+
+/**
+ * Build a run. opts: { seed, config (deep-merged into SIM), day, outfits, town }.
+ * Every act, teleport and debug call is logged with its sim time (`sim.inputs`), so `sim.rewind(t)` can rebuild the run
+ * from the seed and replay the log up to t. Speed is `sim.config.timeScale` (game seconds per real second); it is not
+ * part of the log, so rewinding keeps whatever speed is set.
+ */
+export function createSim(opts = {}) {
+  const C = mergeConfig(SIM, opts.config); C.debug = { ...C.debug }; // per-run copy: debug() may change it
+  const debug0 = { ...C.debug };
+  let core = buildSim(opts, C);
+  const run = { ...opts, town: core.town }; // rebuilding reuses the town (its walk grid is the slow part)
+  let inputs = []; // { t, kind: 'act' | 'teleport' | 'debug', arg } in sim seconds, in order
+  let lastMove = null;
+  const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+  const log = (kind, arg) => { if (!core.over) inputs.push({ t: core.time, kind, arg }); };
+
+  function act(a) {
+    // a held stick sends the same move every frame: log only changes
+    const mv = a?.type === 'move' ? `${+a.dx || 0},${+a.dz || 0}` : null;
+    if (mv == null || mv !== lastMove) log('act', clone(a));
+    if (a?.type === 'move') lastMove = mv; else if (a?.type) lastMove = null; // anything else may change what a move means (busy, doors)
+    return core.act(a);
+  }
+  const teleport = (to) => { log('teleport', typeof to === 'string' ? to : { x: to.x, z: to.z, room: to.room ?? null }); return core.teleport(to); };
+  const debug = (o = {}) => { log('debug', clone(o)); return core.debug(o); };
+
+  /** Go back to sim time t (seconds): rebuild from the seed and replay every logged input up to t. Returns the state. */
+  function rewind(t) {
+    const target = Math.min(Math.max(0, +t || 0), core.time);
+    const keep = inputs.filter((e) => e.t <= target + 1e-9);
+    C.debug = { ...debug0 };
+    core = buildSim(run, C);
+    for (const e of keep) {
+      core.advance(e.t - core.time);
+      if (e.kind === 'act') core.act(e.arg); else if (e.kind === 'teleport') core.teleport(e.arg); else core.debug(e.arg);
+    }
+    core.advance(target - core.time);
+    core.forgetLog();
+    inputs = keep; lastMove = null;
+    for (let i = keep.length - 1; i >= 0; i--) if (keep[i].kind === 'act' && keep[i].arg?.type === 'move') { lastMove = `${+keep[i].arg.dx || 0},${+keep[i].arg.dz || 0}`; break; }
+    return core.state;
+  }
+
+  return {
+    tick: (dt) => core.tick(dt), act, nearby: () => core.nearby(), teleport, debug, rewind,
+    town: core.town, config: C, get state() { return core.state; },
+    /** Sim seconds so far (rewind(t) goes to any t from 0 to here). */
+    get time() { return core.time; },
+    /** The input log: { t, kind, arg }, in order. Read-only. */
+    get inputs() { return inputs; },
+  };
 }
