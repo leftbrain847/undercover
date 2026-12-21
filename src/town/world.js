@@ -2,6 +2,13 @@
 // and answers "where is this named spot / room / place" in metres. Pure (no three.js, no DOM), so it runs in node.
 import TOWN_DATA from '../../data/town.json' with { type: 'json' };
 import { makePlan, placeOf, nearestWalkable, findPath, pathLength, blockRect } from './town_plan.js';
+import { townObjects, solidRect, OBJECTS } from './objects.js';
+
+/** Block sight (not just walking) across a rect, as blockRect does for walking. */
+function blockSight(plan, r) {
+  const G = plan.grid, m = plan.C.clearance + G.g / 2;
+  for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) { const x = G.x0 + (i + 0.5) * G.g, z = G.z0 + (j + 0.5) * G.g; if (x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m) plan.sight[j * G.nx + i] = 0; }
+}
 
 /** Land heights: water west of riverCols, rising east. Deterministic (Boomtown's shape without the dice). */
 function makeLand(L) {
@@ -23,12 +30,13 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
   const world = makeWorld(data);
   const plan = makePlan(world, { streetsX: data.streets.x, streetsY: data.streets.y, ...opts });
   const U = plan.U;
-  // solid stashes (crates, closets) block walking, so nobody walks through or stands on them; bushes stay walkable
-  for (const [k, st] of Object.entries(data.stashes ?? {})) {
-    if (k.startsWith('$') || st.kind === 'bushes' || !st.at) continue; // room stashes and bushes don't block
-    const h = (st.size ?? 1.2) / 2, x = st.at[0] * U, z = st.at[1] * U;
-    blockRect(plan, [x - h, z - h, x + h, z + h]);
-  }
+  // solid props (3D_engine's 1924 props: crates, closets, sentry boxes, sandbags, the checkpoint, the flagpole) block
+  // walking by their own footprints, so nobody walks through or stands on them; bushes and wire don't (engine PROP_SOLID)
+  const objects = townObjects(data, U);
+  plan.sight = Float32Array.from(plan.grid.cost); // what blocks sight: walls, water and props taller than an eye (below), not low props
+  for (const o of objects) if (o.solid) blockRect(plan, solidRect(o));
+  for (const o of objects) if (o.solid && o.h >= OBJECTS.sightH) blockSight(plan, solidRect(o));
+  plan.objects = objects;
   const town = { data, world, plan, U };
 
   /** A named spot in metres, nudged onto walkable ground. */

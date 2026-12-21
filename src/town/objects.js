@@ -1,0 +1,45 @@
+// The props in the town as data: the occupied-town pieces (data/town.json `objects`) and the body stashes in the open,
+// with the footprints and solidity of 3D_engine's 1924 props (kits/1924/props.js PROPS, PROP_SOLID). Pure: no three.js.
+// The walk grid blocks the solid ones by footprint; the renderer draws the same list, so what you walk round is what
+// you see. When the town moves onto the engine's planTown these go into the spec's `objects` unchanged.
+import { PROPS, PROP_SOLID } from '../../vendor/3d_engine/kits/1924/props.js';
+
+export const OBJECTS = {
+  stash: { crate: { kind: 'stash_crate', scale: 1.5 }, bushes: { kind: 'bushes', scale: 1 }, closet: { kind: 'closet', scale: 1 } }, // outdoor stash kinds -> engine prop
+  wire: { run: 2.0 }, // barbed_wire is a 2 m run
+  sightH: 1.4, // m: a solid prop this tall or taller blocks sight (a sentry box, a closet, a flagpole); sandbags, crates and the barrier arm don't
+};
+
+/** One placed prop: { id, kind, x, z, heading, scale, w, d, h, solid } (metres). */
+function placed(id, kind, x, z, heading = 0, scale = 1) {
+  const P = PROPS[kind]; if (!P?.size) throw new Error(`town object ${id}: unknown prop ${kind}`);
+  const [w, h, d] = P.size;
+  return { id, kind, x, z, heading, scale, w: w * scale, d: d * scale, h: h * scale, solid: PROP_SOLID[kind] ?? true };
+}
+
+/** Every prop in the open town: the occupied-town list, then the outdoor stashes (a stash's `at` is in map cells). */
+export function townObjects(data, U) {
+  const out = (data.objects?.list ?? []).map((o, i) => placed(o.id ?? `object_${i + 1}`, o.kind, o.at[0], o.at[1], o.heading ?? 0, o.scale ?? 1));
+  for (const [id, st] of Object.entries(data.stashes ?? {})) {
+    if (id.startsWith('$') || !st.at) continue; // room stashes are the rooms' wardrobes and cupboards
+    const m = OBJECTS.stash[st.kind]; if (!m) continue;
+    out.push(placed(id, m.kind, st.at[0] * U, st.at[1] * U, st.heading ?? 0, m.scale));
+  }
+  return out;
+}
+
+/** Barbed wire along the wall tops: [{ x, z, heading, y }] one per 2 m run (metres), the gate gap left out by the data. */
+export function wireRuns(data, C = OBJECTS.wire) {
+  const out = [], y = data.wallWire?.y ?? 4.9;
+  for (const r of data.wallWire?.runs ?? []) {
+    const dx = r.to[0] - r.from[0], dz = r.to[1] - r.from[1], len = Math.hypot(dx, dz), n = Math.max(1, Math.floor(len / C.run));
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; out.push({ x: r.from[0] + dx * t, z: r.from[1] + dz * t, heading: Math.atan2(dx, dz) + Math.PI / 2, y }); }
+  }
+  return out;
+}
+
+/** The axis-aligned rect [x0, z0, x1, z1] a solid prop covers, turned by its heading. */
+export function solidRect(o) {
+  const c = Math.abs(Math.cos(o.heading)), s = Math.abs(Math.sin(o.heading)), hx = (o.w * c + o.d * s) / 2, hz = (o.w * s + o.d * c) / 2;
+  return [o.x - hx, o.z - hz, o.x + hx, o.z + hz];
+}

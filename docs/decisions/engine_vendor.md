@@ -17,3 +17,12 @@ The tribunal, jail (warden's office and cell block in one room), kitchen and din
 sizes, palette, who stands at which engine spot, and the fit options for `roomCameraFit` (#153). The room camera is the
 engine's fit (whole room on screen, portrait or landscape) and sets the controls' yaw so the stick stays screen-relative.
 The balcony stays on the residence in the town.
+
+## Props are the engine's (2026-12-21)
+Items, the body stashes, the gate checkpoint, sentry boxes, sandbags, the flagpole and the barbed wire on the wall top are
+3D_engine's 1924 props (`kits/1924/props.js`), listed in `data/town.json` (`objects`, `wallWire`) and read by both the
+renderer (`src/render/props.js`, merged by material) and the walk grid (`src/town/objects.js`): solid kinds block walking by
+their own footprint (engine `PROP_SOLID`). Sight is separate from walking: only walls, water and props at least
+`OBJECTS.sightH` (1.4 m) tall stop a line of sight, so you see over sandbags and under the barrier arm
+(`plan.sight`, `seeThroughAt`). Gate torches and the general's cigar are `flame.js` / `motes.js`. The jeep and truck stay
+local: the engine's meshes are in the 16 MB street kit, not vendored.

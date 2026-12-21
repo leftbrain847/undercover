@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { floorsHeight } from '../town/town_plan.js';
 import { createBuilder, rng } from './geo.js';
-import { stashModel } from './props3d.js';
+import { mergedProps } from './props.js';
+import { townObjects, wireRuns } from '../town/objects.js';
 
 export const TOWN3D = {
   seed: 1920,
@@ -145,10 +146,9 @@ function park(B, pl, C, r, town) {
   B.flat((x0 + x1) / 2 - 1.2, z0, (x0 + x1) / 2 + 1.2, z1, 0.03, C.path);
   B.flat(x0, (z0 + z1) / 2 - 1.2, x1, (z0 + z1) / 2 + 1.2, 0.035, C.path);
   for (const [x, z] of [[x0 + 1.8, z0 + 1.8], [x1 - 1.8, z0 + 1.8], [x0 + 1.8, z1 - 1.8], [x1 - 1.8, z1 - 1.8]]) tree(B, x, z, 1, C);
-  // the execution yard: a post, a sandbag wall behind it, chalk marks on the firing line
+  // the execution yard: a post (the sandbag wall behind it is the engine's sandbag_wall, in data/town.json objects), chalk marks on the firing line
   const post = town.where('execution_post'), line = town.where('execution_firing_line');
   B.cyl(post.x, 0, post.z, 0.16, 0.14, 2.3, '#6b4a2e', 6);
-  for (let i = -4; i <= 4; i++) for (let k = 0; k < 3; k++) B.box(post.x + i * 0.75 + (k % 2) * 0.35, 0.25 + k * 0.45, post.z + 1.6, 0.7, 0.42, 0.55, k % 2 ? '#bfa77a' : '#b39b6e');
   B.flat(line.x - 3, line.z - 0.08, line.x + 3, line.z + 0.08, 0.05, '#f4f0e6');
 }
 
@@ -192,8 +192,6 @@ function perimeter(B, town, C, signs) {
   B.block(gx, P.height + 1.2, z0, gw + 0.4, 1.4, 1.6, P.cap);
   const sign = makeSign('¡VIVA EL GENERAL!', gw - 0.4, 1.0); sign.position.set(gx, P.height + 1.9, z0 + 0.82); signs.push(sign);
   const sb = sign.clone(); sb.position.z = z0 - 0.82; sb.rotation.y = Math.PI; signs.push(sb);
-  // barrier arm in the gate
-  B.box(gx, 1.1, z0 + 1.2, gw * 0.9, 0.12, 0.12, '#c9302c'); B.block(gx - gw / 2 + 0.2, 0, z0 + 1.2, 0.3, 1.2, 0.3, '#3a3a3a');
   return { x0, z0, x1, z1, gate: { x: gx, z: z0, width: gw } };
 }
 
@@ -275,12 +273,11 @@ export function buildTown3D(town, C = TOWN3D) {
   }
   info.wall = perimeter(B, town, C, signs);
   info.retaining = retaining(B, town, C);
-  // body stashes in the open town: crates, bushes, closets
+  // body stashes in the open town: crates, bushes, closets (drawn as engine props with the occupied-town pieces below)
   info.stashes = [];
   for (const [id, st] of Object.entries(town.data.stashes ?? {})) {
-    if (!st.at) continue; // room stashes (pantry, closets) are drawn by their interior
-    if (id.startsWith('$')) continue;
-    const x = st.at[0] * town.U, z = st.at[1] * town.U; stashModel(B, st.kind, x, z); info.stashes.push({ id, kind: st.kind, x, z });
+    if (!st.at || id.startsWith('$')) continue; // room stashes (pantry, closets) are drawn by their room
+    info.stashes.push({ id, kind: st.kind, x: st.at[0] * town.U, z: st.at[1] * town.U });
   }
   const truck = town.where('truck'), stop = town.where('convoy_stop');
   vehicle(B, 'truck', truck.x + 3.2, truck.z + 2, 0);
@@ -289,6 +286,8 @@ export function buildTown3D(town, C = TOWN3D) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   group.add(B.mesh(mat));
+  // 3D_engine's occupied-town props (checkpoint, sentry boxes, sandbags, flagpole), the stashes, and wire on the wall top
+  group.add(mergedProps([...townObjects(town.data, town.U), ...wireRuns(town.data).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   for (const s of signs) group.add(s);
   // each building: its own mesh and material (faded on its own), its signs with it; h: its top, for the camera's test
   info.buildings = own.map((b) => {
