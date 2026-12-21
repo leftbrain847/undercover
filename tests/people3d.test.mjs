@@ -82,9 +82,22 @@ test('every sim outfit key maps to an engine 1924 outfit or a stand-in', async (
   const { cutRank } = await import('../vendor/3d_engine/tailored.js');
   const g = engineOutfitOf('general', { uniforms, staff });
   assert.ok(cutRank(g.cut, g.rank).sash, 'the general is drawn with the sash');
+  assert.equal(g.colors.primary, '#ece6d6', 'the general is off-white, set through the engine colours option');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 0.9);
-  assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'fall_forward');
-  assert.equal(motionFor({ alive: true, conscious: true, anim: 'seized', seized: true }).action, 'fall_forward');
+  assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'td_fall_forward');
+  assert.equal(motionFor({ id: 'v', alive: false, conscious: false }, null, 'td_fall_back').action, 'td_fall_back', 'stays down the way he fell');
   assert.equal(motionFor({ alive: true, conscious: true, anim: 'walk' }).action, 'run');
-  assert.equal(motionFor({ alive: true, conscious: true, anim: 'idle', busy: { type: 'knockout' } }).action, 'tk_behind');
+});
+
+test('the player\'s timed actions play the engine takedowns, drag and short clips', async () => {
+  const { scriptedActions } = await import('../src/render/uniform_map.js');
+  const victim = { id: 'v', x: 0, z: 1, heading: 0 }; // facing away from the player at the origin
+  const me = { id: 'player', x: 0, z: 0, heading: 0, busy: { type: 'knockout', targetId: 'v' } };
+  const sc = scriptedActions(me, new Map([['v', victim], ['player', me]]));
+  assert.equal(sc.get('player').action, 'td_behind'); assert.equal(sc.get('v').action, 'td_fall_forward'); assert.ok(sc.get('player').place);
+  const front = scriptedActions({ ...me, z: 2, heading: Math.PI }, new Map([['v', victim]]));
+  assert.equal(front.get('v').action, 'td_fall_back');
+  assert.equal(scriptedActions({ id: 'player', busy: { type: 'take_outfit' } }, new Map()).get('player').action, 'change_outfit');
+  const drag = scriptedActions({ id: 'player', carrying: 'v' }, new Map([['v', victim]]));
+  assert.deepEqual([drag.get('player').action, drag.get('v').action], ['drag', 'dragged']);
 });

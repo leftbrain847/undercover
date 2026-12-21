@@ -7,12 +7,16 @@ import { makeTown } from '../town/world.js';
 import { cameraClamp } from '../town/town_plan.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
-import { loadFigures, createRealCrowd } from './figures3d.js';
+import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, clampToWalls, CONTROLS } from './controls.js';
 import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildInteriors } from './interiors.js';
 import { createHud } from './hud.js';
+import { createPause } from './pause.js';
+import { createMinimap } from './minimap.js';
+import { cameraViewsConfig, viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
+import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
 import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup } from './props3d.js';
 
@@ -38,7 +42,7 @@ const sim = createSim({ seed: RENDER.seed, town });
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view) globalThis.undercoverDebug = { sim, get real() { return realCrowd; } }; // debug hooks for screenshots and checks only
+if (at || view) globalThis.undercoverDebug = { sim, get real() { return realCrowd; }, get controls() { return controls; } }; // debug hooks for screenshots and checks only
 const crowd = createCrowd(scene);
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -47,9 +51,22 @@ const loading = Object.assign(document.createElement('div'), { id: 'loading', te
 loading.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#2a1d14;color:#f4ead2;font:600 18px system-ui,sans-serif;letter-spacing:.04em;z-index:10';
 document.body.appendChild(loading);
 let realCrowd = null, ready = false;
-setTimeout(() => loadFigures().then((kit) => { realCrowd = createRealCrowd(scene, kit); })
-  .catch((e) => console.warn('real bodies failed, keeping stand-ins', e))
-  .finally(() => { ready = true; loading.remove(); }), 30);
+const noReal = new URLSearchParams(location.hash.slice(1)).has('standins'); // debug: compare without the real bodies
+// then the cast is built under the same screen (3D_engine crowd preload, a slice a frame so the text can paint)
+const finishLoading = () => { ready = true; loading.remove(); };
+setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
+  .then((kit) => {
+    if (!kit) return finishLoading();
+    const lod = new URLSearchParams(location.hash.slice(1)).get('lod');
+    realCrowd = createRealCrowd(scene, kit, lod ? { ...FIG3D, forceLevel: Number(lod) } : FIG3D);
+    const pre = realCrowd.preload(sim.state.people, hashId);
+    const tick = () => {
+      try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 100)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(); }
+      if (pre.done) finishLoading(); else requestAnimationFrame(tick);
+    };
+    tick();
+  })
+  .catch((e) => { console.warn('real bodies failed, keeping stand-ins', e); finishLoading(); }), 30);
 
 const interiors = buildInteriors();
 for (const g of Object.values(interiors.groups)) scene.add(g);
@@ -71,33 +88,69 @@ const hud = document.getElementById('hud');
 const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: Object.assign(document.createElement('div'), { id: 'hud-stats', style: 'position:fixed;left:8px;bottom:8px;font:11px monospace;color:#fff;background:#0008;padding:3px 6px' }), n: 0, at: 0 } : null;
 if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
-const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw });
+const minimap = createMinimap(hud, town.plan);
+document.documentElement.style.setProperty('--map-h', `${minimap.height}px`);
+let paused = false;
+// Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
+const CAMS = cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel });
+const store = (() => { try { return localStorage; } catch { return null; } })();
+let views = loadCustomViews(store, CAMS), liveAdjust = null;
+const keepViews = () => saveCustomViews(store, views, CAMS);
+const camView = {
+  list: () => [...CONTROLS.camOrder.map((m) => ({ id: m, label: CONTROLS.camLabels[m], on: views.pick === null && controls.mode === m })),
+    ...views.slots.flatMap((v, i) => (v ? [{ id: `custom${i}`, label: CAMS.labels[i], on: views.pick === i }] : []))],
+  pick(id) {
+    const m = /^custom(\d)$/.exec(id);
+    if (m) { views = pickCustomView(views, +m[1]); controls.setMode(views.slots[+m[1]].preset, false); } else { views = pickStandardView(views); controls.setMode(id, false); }
+    keepViews();
+  },
+  next() { const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
+  adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
+};
+const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
+const pauseSheet = createPause(hud, { controls, cams: camView, onResume: () => { paused = false; } });
+injectCameraAdjustCss(document);
+const adjustUi = mountCameraAdjust(hud, {
+  views: () => views,
+  save: (i, a) => { views = saveCustomView(views, i, { preset: controls.mode, yawDeg: 0, ...a }, CAMS); views = pickCustomView(views, i); keepViews(); },
+  change: (a) => { liveAdjust = a; },
+  done: () => { adjustUi.close(); liveAdjust = null; pauseSheet.open(); },
+}, CAMS);
+const openPause = pauseSheet.open; pauseSheet.open = () => { paused = true; openPause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && ready) pauseSheet.open(); });
 const W = town3d.info.wall, R = town3d.info.retaining, PH = TOWN3D.perimeter.height;
 const camWalls = [{ a: R.a, b: R.b, height: R.height },
   { a: { x: W.x0, z: W.z0 }, b: { x: W.x1, z: W.z0 }, height: PH }, { a: { x: W.x1, z: W.z0 }, b: { x: W.x1, z: W.z1 }, height: PH },
   { a: { x: W.x1, z: W.z1 }, b: { x: W.x0, z: W.z1 }, height: PH }, { a: { x: W.x0, z: W.z1 }, b: { x: W.x0, z: W.z0 }, height: PH }];
 const intro = { t: view || at ? INTRO.seconds : 0, wall: town3d.info.retaining };
 
+// Fill the screen either way up: size from what the canvas actually covers (CSS: the whole dynamic viewport), and
+// look again on every resize, rotation and viewport change (iOS sends rotation before the new size settles).
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const r = canvas.getBoundingClientRect(), w = Math.round(r.width) || innerWidth, h = Math.round(r.height) || innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 250); });
+visualViewport?.addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+resize();
 
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
-  const playing = ready && intro.t >= INTRO.seconds;
+  const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
-  sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
-  const s = sim.tick(playing ? dt : 0);
+  if (!paused) sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
+  const T0 = performance.now();
+  const s = paused ? sim.state : sim.tick(playing ? dt : 0); // paused: the sim isn't ticked
+  const T1 = performance.now();
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
   if (moving) intro.moved = true;
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
-  if (!playing) { intro.t += ready ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
+  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
+  if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   const sc = sceneOf(s, town3d.info.balconySpot);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
@@ -107,26 +160,35 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   const everyone = [...sc.people, me];
   crowd.sync(everyone, camera.position, dt, now / 1000);
+  const T2 = performance.now();
   if (realCrowd) {
-    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId)) crowd.figs.get(id).root.visible = false; }
+    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId, camera.fov)) crowd.figs.get(id).root.visible = false; }
     catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
   }
-  controls.update(s.player, playing ? sim.nearby() : []);
-  hudView.update(s, now);
+  const T3 = performance.now();
+  const where = new Map(everyone.map((p) => [p.id, p]));
+  controls.update(s.player, playing ? sim.nearby() : [], everyone, where);
+  controls.draw(now, playing);
+  hudView.update(s, now); minimap.update(s);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
-  else if (sc.interior) { const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
+  else if (sc.interior) { camera.updateProjectionMatrix(); const c = interiors.camera(sc.interior, camera.aspect, camera.fov); camera.position.set(c.eye.x, c.eye.y, c.eye.z); camera.lookAt(c.look.x, c.look.y, c.look.z); first = true; }
   else {
-    const yaw = playing ? controls.yaw : INTRO.yaw;
-    const want = cameraFor(me, yaw, playing ? controls.mode : 'raised');
+    const yaw = started ? controls.yaw : INTRO.yaw;
+    const view0 = cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
+    const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
+    camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
     const from = { x: me.x, y: (me.y ?? 0) + 1.6, z: me.z };
-    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), playing ? camWalls : []);
+    const safe = me.y ? want.eye : clampToWalls(from, cameraClamp(town.plan, from, want.eye), started ? camWalls : []);
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
     eye.lerp(new THREE.Vector3(safe.x, safe.y, safe.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
     camera.position.copy(eye); camera.lookAt(look); first = false;
   }
+  const T4 = performance.now();
   renderer.render(scene, camera);
-  if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · ${realCrowd?.stats.real ?? 0} real · x${renderer.getPixelRatio()}`; stats.n = 0; stats.at = now; } }
+  const T5 = performance.now();
+  if (stats) { const P = stats.p ??= { sim: 0, crowd: 0, real: 0, rest: 0, draw: 0 }; P.sim += T1 - T0; P.crowd += T2 - T1; P.real += T3 - T2; P.rest += T4 - T3; P.draw += T5 - T4; }
+  if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · ${realCrowd?.stats.real ?? 0} real · x${renderer.getPixelRatio()} · ms/frame ${Object.entries(stats.p ?? {}).map(([k, v]) => `${k} ${(v / stats.n).toFixed(1)}`).join(' ')}`; stats.p = null; stats.n = 0; stats.at = now; } }
 });

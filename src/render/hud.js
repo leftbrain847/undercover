@@ -36,18 +36,19 @@ export function scoreLines(score, C = HUD) {
 const text = (l) => (typeof l === 'string' ? l : l?.text ?? '');
 
 const css = `
-#hud-top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#hud-top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 8px calc(112px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .hud-pill{background:rgba(42,29,20,.72);border-radius:12px;padding:6px 10px}
 #hud-clock{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 #hud-clock small{display:block;font-size:10px;font-weight:500;opacity:.8;letter-spacing:0}
 #hud-alert{font-size:14px;text-transform:uppercase;letter-spacing:1px;transition:background .3s}
 #hud-hp{font-size:14px;letter-spacing:2px;color:#e96a5a}
-#hud-obj{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));max-width:62vw;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f6ead0;pointer-events:auto}
+#hud-obj{position:fixed;left:12px;top:calc(var(--map-h, 0px) + 16px + env(safe-area-inset-top));max-width:62vw;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f6ead0;pointer-events:auto}
+@media (orientation:landscape){#hud-obj{left:calc(112px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));max-width:46vw}}
 #hud-obj div{background:rgba(42,29,20,.62);border-radius:8px;padding:3px 8px;margin-bottom:3px}
 #hud-obj .done{opacity:.6;text-decoration:line-through}
 #hud-obj .failed{opacity:.6;color:#e9a196}
 #hud-obj.min div:not(:first-child){display:none}
-#hud-log{position:fixed;left:12px;right:140px;bottom:calc(150px + env(safe-area-inset-bottom));font:500 13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+#hud-log{position:fixed;left:12px;right:140px;bottom:calc(196px + env(safe-area-inset-bottom));font:500 13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
 #hud-log div{transition:opacity .6s}
 #hud-end{position:fixed;inset:0;background:rgba(30,20,12,.88);display:none;align-items:center;justify-content:center;pointer-events:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0}
 #hud-end .card{width:min(88vw,380px);background:#3b2a1d;border:2px solid #c9a74a;border-radius:16px;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
