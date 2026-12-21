@@ -52,6 +52,7 @@ const C_BUSY = { take_outfit: 'change_outfit', hide_body: 'hide_body', free: 'un
 /** The engine motion action for a sim person: { action, params }. scripted: scriptedActions(); fell: the fall he played. */
 export function motionFor(p, scripted = null, fell = null, C = MOTION_MAP) {
   const sc = scripted?.get(p.id); if (sc) return { action: sc.action };
+  if (p.anim === 'climb' && p.action) return { action: p.action }; // the opening's wall climb (intro.js): an engine climb clip
   if (!p.alive || !p.conscious || p.anim === 'down') return { action: fell ?? C.down };
   if (p.seized || p.anim === 'seized') return { action: 'idle' }; // held: his takedown part comes from scriptedActions
   const speed = C.speed[p.anim];

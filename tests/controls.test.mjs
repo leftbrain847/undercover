@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { nextCam, shapeStick, stickToWorld, cameraFor, labelOf, actionOf, CONTROLS } from '../src/render/controls.js';
 import { introAt, INTRO } from '../src/render/intro.js';
+import { wallClimb, MOVES } from '../vendor/3d_engine/moves.js';
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 
@@ -30,12 +31,23 @@ test('context button labels come from nearby() entries', () => {
   assert.equal(labelOf({ type: 'take_outfit', label: 'Take uniform' }), 'Take uniform');
 });
 
-test('intro climbs over the retaining wall and ends where the sim\'s player stands', () => {
-  const wall = { a: { x: 34, z: 74 }, b: { x: 48, z: 74 }, height: 1.9, thick: 0.7 }, start = { x: 41, z: 76 };
-  const mid = introAt((INTRO.climbAt + INTRO.overAt) / 2, wall, start);
-  assert.equal(mid.anim, 'climb'); assert.ok(mid.y > wall.height * 0.9);
+test('intro walks to the wall, plays the engine wall climb, comes down the far side and ends where the sim\'s player stands', () => {
+  const wall = { a: { x: 34, z: 74 }, b: { x: 48, z: 74 }, height: 1.9, top: 2.08, thick: 0.7 }, start = { x: 41, z: 76 };
+  const c = wallClimb(wall.top), K = MOVES.climb;
+  assert.ok(c, 'the engine has a climb for the retaining wall');
+  assert.equal(INTRO.seconds, INTRO.walkSeconds + K.duration + INTRO.descendSeconds);
   assert.ok(introAt(0, wall, start).z < wall.a.z, 'starts on the far side');
+  assert.equal(introAt(0.1, wall, start).anim, 'walk');
+  const mid = introAt(INTRO.walkSeconds + K.duration / 2, wall, start);
+  assert.equal(mid.anim, 'climb'); assert.equal(mid.action, c.action, 'the engine\'s climb clip');
+  assert.equal(mid.y, 0, 'the clip carries the body; the root stays at the wall\'s foot');
+  assert.ok(Math.abs(mid.z - (wall.a.z - wall.thick / 2 - K.face)) < 1e-9, 'at the foot, the face K.face ahead');
+  const top = introAt(INTRO.walkSeconds + K.duration + 0.01, wall, start);
+  assert.equal(top.anim, 'walk'); assert.ok(Math.abs(top.y - c.up) < 0.05, 'moved up onto the wall after the clip');
+  assert.ok(top.z > wall.a.z - wall.thick / 2, 'over the face');
   const end = introAt(INTRO.seconds + 1, wall, start); assert.deepEqual([end.x, end.z, end.y], [41, 76, 0]);
+  assert.equal(introAt(INTRO.seconds - 0.01, wall, start).y, 0, 'on the ground before control');
+  const south = introAt(INTRO.walkSeconds + 0.5, wall, { x: 41, z: 72 }); assert.equal(south.heading, Math.PI, 'mirrored when the start is on the other side');
 });
 
 test('a nearby() entry becomes the act() call with only its own target fields', () => {

@@ -15,7 +15,7 @@ export const TOWN3D = {
   trim: '#f4ead8', roof: '#b4553a', parapet: '#e9dcc4', window: '#34404a', shutter: '#3f6e5a', door: '#4a2e1e',
   windowEvery: 3.2, windowW: 1.1, windowH: 1.5,
   perimeter: { color: '#d6b27a', cap: '#b99158', height: 4.2, thick: 0.9, merlonEvery: 2.4, towerColor: '#c9a56d' },
-  retaining: { color: '#a89a82', cap: '#c9bca3', height: 1.9, thick: 0.7 },
+  retaining: { color: '#a89a82', cap: '#c9bca3', height: 1.9, thick: 0.7, capHeight: 0.18 },
   regime: { flag: '#2f6b3a', flag2: '#f2d04a', flag3: '#b3302c' },
   tree: { trunk: '#6b4a2e', crown: '#5f8a3e' },
 };
@@ -202,10 +202,10 @@ function retaining(B, town, C) {
   const a = { x: R.from[0] * U, z: R.from[1] * U }, b = { x: R.to[0] * U, z: R.to[1] * U };
   const len = Math.hypot(b.x - a.x, b.z - a.z), ry = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2;
   B.block((a.x + b.x) / 2, 0, (a.z + b.z) / 2, len, Q.height, Q.thick, Q.color, ry);
-  B.block((a.x + b.x) / 2, Q.height, (a.z + b.z) / 2, len + 0.2, 0.18, Q.thick + 0.2, Q.cap, ry);
+  B.block((a.x + b.x) / 2, Q.height, (a.z + b.z) / 2, len + 0.2, Q.capHeight, Q.thick + 0.2, Q.cap, ry);
   // the upper terrace behind it: a raised lawn strip the wall holds back
   B.flat(Math.min(a.x, b.x), a.z - 3, Math.max(a.x, b.x), a.z - Q.thick / 2, 0.04, '#88a253');
-  return { a, b, height: Q.height, thick: Q.thick };
+  return { a, b, height: Q.height, top: Q.height + Q.capHeight, thick: Q.thick };
 }
 
 /** A jeep and an armoured truck, low-poly, facing +z (into town) by default. */
