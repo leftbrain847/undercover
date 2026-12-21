@@ -4,6 +4,7 @@
 // exported for tests; the DOM part is bindControls().
 import { PAD, PAD_ARMS, armTargets, padLitAt, fireWord, armWords, loadControlsSide, saveControlsSide, controlsSideKey, SIDE_GAME_ID } from './flick_pad.js';
 import { createTouchRouter, placesNow } from './touch_route.js';
+import { createAutoCam, streetAlong } from '../../vendor/3d_engine/auto_cam.js';
 import { drawPad, drawStick } from './pad_draw.js';
 
 export const CONTROLS = {
@@ -96,7 +97,7 @@ export function actionOf(n) {
  * ▼ engage an item or body / release, ◀ take outfit, ▶ use), a drag that starts off every control turns the camera, a small Cam icon and the pause button.
  * Returns { frame(dt), update(player, nearby, people, where), draw(now), yaw, mode, setMode, targets }.
  */
-export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTouch, onViewSwipe, yaw = 0 }) {
+export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const canvas = Object.assign(document.createElement('canvas'), { id: 'ctl-pad' });
   const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
@@ -105,6 +106,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTou
   const store = typeof localStorage !== 'undefined' ? localStorage : null;
   const saved = store?.getItem(CONTROLS.auto.storageKey);
   const S = { yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
+  S.cam = createAutoCam({ yaw }); // 3D_engine's auto camera v2: follows the street, pulls back with speed, snaps at crossroads, leans to the focus
   S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID));
   S.places = null;
   // every touch has one owner, decided where it starts (touch_route.js): the pad, the stick, the camera button, pause, or the camera view
@@ -115,9 +117,9 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTou
       flick: (arm) => fire(arm),
       camera: () => toggleCam(),
       pause: () => onPause?.(),
-      viewDown: () => { S.manualAt = performance.now(); onViewTouch?.(performance.now()); },
+      viewDown: () => { S.manualAt = performance.now(); S.cam.touch(S.manualAt); S.yawAtDown = S.yaw; },
       viewTurn: (dx) => { S.manualAt = performance.now(); S.yaw -= dx * CONTROLS.turn.perPx * CONTROLS.turn.scale; }, // a drag off every control turns the camera (and holds the auto camera off)
-      viewEnd: (dx, ms) => onViewSwipe?.(dx, ms, performance.now()),
+      viewEnd: (dx, ms) => { if (S.hero && S.axes) { S.cam.yaw = S.yaw; S.cam.swipe(dx, ms, S.hero, S.axes, performance.now(), S.yawAtDown ?? S.yaw); } }, // a quick swipe at a crossroads snaps to the side street (engine auto camera)
     },
   });
 
@@ -166,8 +168,21 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTou
     setYaw(y) { S.yaw = y; },
     /** the pause sheet's Auto camera switch, saved on this device */
     setAutoCam(on) { S.auto = !!on; try { store?.setItem(CONTROLS.auto.storageKey, on ? '1' : '0'); } catch { /* private mode: this session only */ } },
-    /** per frame, after the hero is placed: the auto camera eases round behind his facing while he moves */
-    follow(dt, heading, moving) { if (autoCamActive(S.auto, moving, performance.now(), S.manualAt)) S.yaw = autoYaw(S.yaw, heading, dt); },
+    /**
+     * Per frame, after the hero is placed (his x, z, velocity and heading, in the engine town's frame; axes: roadAxes(plan);
+     * focus: state.focus as { x, z } or null): 3D_engine's auto camera v2 turns the view along the street he walks, pulls
+     * back with his speed, snaps 90 degrees on a quick swipe at a crossroads and leans toward the focus. Off the streets
+     * (a square, a yard) it still eases behind his facing. Returns { distanceScale, look: { x, z } } or null when off.
+     */
+    follow(dt, now, hero, axes, focus = null) {
+      S.hero = hero; S.axes = axes;
+      if (!S.auto) return null;
+      S.cam.yaw = S.yaw;
+      const moving = Math.hypot(hero.vx ?? 0, hero.vz ?? 0) > 0.3, v = S.cam.step(dt, now, hero, axes, focus);
+      if (v.mode !== 'manual') S.yaw = v.yaw;
+      if (v.mode === 'auto' && !streetAlong(axes, hero) && autoCamActive(true, moving, now, S.manualAt)) S.yaw = autoYaw(S.yaw, hero.heading ?? 0, dt);
+      return { distanceScale: v.distanceScale, look: v.look };
+    },
     setMode(m, notify = true) { S.mode = m; if (notify) onCam?.(m); },
     fire,
     /** per frame: turn with keys, return the sim move */
@@ -179,7 +194,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, onViewTou
         const m = Math.hypot(x, y); v = m ? { x: x / m, y: y / m, m: 1 } : { x: 0, y: 0, m: 0 };
       }
       if (k.has('j')) S.yaw += CONTROLS.turn.keys * dt; if (k.has('l')) S.yaw -= CONTROLS.turn.keys * dt;
-      if (k.has('j') || k.has('l')) S.manualAt = performance.now();
+      if (k.has('j') || k.has('l')) { S.manualAt = performance.now(); S.cam.touch(S.manualAt); }
       return stickToWorld(v, S.yaw);
     },
     /** what each arm would do now, from the sim's nearby() (people: the drawn people; where: id -> drawn {x, z, heading}) */
