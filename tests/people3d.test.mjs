@@ -86,10 +86,11 @@ test('every sim outfit key maps to an engine 1924 outfit or a stand-in', async (
   const h = engineOutfitOf('hero', { uniforms, staff }), pr = engineOutfitOf('prisoner', { uniforms, staff });
   assert.equal(h.cut.tunic, 'tee'); assert.equal(h.cut.trousers, 'bloused'); assert.equal(h.colors.primary, uniforms.palettes.fatigues.primary, 'the hero wears the engine fatigues');
   assert.equal(pr.colors.primary, uniforms.palettes.prisoner.primary, 'the prisoner wears the faded fatigues');
-  assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 0.9);
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'drag' }).params.speed, 1.1, 'dragging: the sim\'s carry speed');
   assert.equal(motionFor({ alive: false, conscious: false, anim: 'idle' }).action, 'td_fall_forward');
   assert.equal(motionFor({ id: 'v', alive: false, conscious: false }, null, 'td_fall_back').action, 'td_fall_back', 'stays down the way he fell');
-  assert.equal(motionFor({ alive: true, conscious: true, anim: 'walk' }).action, 'run');
+  assert.equal(motionFor({ alive: true, conscious: true, anim: 'walk' }).action, 'move', 'the engine\'s locomotion blend');
+  for (const [anim, speed] of [['walk', 1.4], ['jog', 3.2], ['sprint', 5.5], ['march', 1.0], ['run', 3.2]]) assert.equal(motionFor({ alive: true, conscious: true, anim }).params.speed, speed, `${anim} feeds the sim's speed`);
 });
 
 test('the player\'s timed actions play the engine takedowns, drag and short clips', async () => {
@@ -103,4 +104,14 @@ test('the player\'s timed actions play the engine takedowns, drag and short clip
   assert.equal(scriptedActions({ id: 'player', busy: { type: 'take_outfit' } }, new Map()).get('player').action, 'change_outfit');
   const drag = scriptedActions({ id: 'player', carrying: 'v' }, new Map([['v', victim]]));
   assert.deepEqual([drag.get('player').action, drag.get('v').action], ['drag', 'dragged']);
+});
+
+test('the actions a walking or standing person asks for exist in the engine locomotion set, and the hero\'s gait picks the pace', async () => {
+  const { motionFor } = await import('../src/render/uniform_map.js');
+  const { locomotionActions, LOCOMOTION } = await import('../vendor/3d_engine/locomotion.js');
+  const actions = locomotionActions();
+  for (const anim of ['idle', 'walk', 'march', 'run', 'jog', 'sprint', 'drag']) assert.ok(actions[motionFor({ alive: true, conscious: true, anim }).action], `${anim} has an engine action`);
+  const speeds = ['walk', 'jog', 'sprint'].map((anim) => motionFor({ alive: true, conscious: true, anim }).params.speed);
+  assert.ok(speeds[0] < speeds[1] && speeds[1] < speeds[2], 'walk < jog < sprint');
+  assert.ok(Math.abs(speeds[2] - LOCOMOTION.speeds.sprint) < 1e-9 && speeds[0] === 1.4, 'the sim\'s speeds match the engine\'s named paces');
 });

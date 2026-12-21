@@ -9,6 +9,7 @@ export const PEOPLE = {
   animFar: 90, // m: beyond this people freeze (pose kept); between, they animate every `midEvery` frames
   midEvery: 3,
   hideBeyond: 220, // m: not drawn at all
+  gaitAs: { jog: 'run', sprint: 'run' }, // the far stand-in has one run cycle for the engine's faster gaits
   walkHz: 1.8, marchHz: 1.6, swing: 0.6, marchSwing: 0.95,
   ease: 12, // how fast drawn positions chase the sim's (1/s)
   scale: 1,
@@ -200,7 +201,7 @@ export function pose(root, anim, t, C = PEOPLE) {
     for (const l of [j.LL, j.RL]) { l.hp.rotation.set(0, 0, 0); l.kn.rotation.set(0, 0, 0); }
     if (j.rifle) { j.rifle.position.copy(j.rest.rifle.p); j.rifle.rotation.copy(j.rest.rifle.r); }
   };
-  reset();
+  reset(); anim = C.gaitAs[anim] ?? anim;
   if (anim === 'walk' || anim === 'march' || anim === 'run') {
     const march = anim === 'march', hz = anim === 'run' ? C.walkHz * 1.5 : march ? C.marchHz : C.walkHz;
     const ph = t * hz * Math.PI * 2, sw = (march ? C.marchSwing : C.swing) * (anim === 'run' ? 1.3 : 1);
