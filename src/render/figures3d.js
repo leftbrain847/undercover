@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { readFigureAssets, makeFigure, teamCache } from '../../vendor/3d_engine/figures.js';
 import { tailoredOutfit } from '../../vendor/3d_engine/tailored.js';
+import { underwearOutfit } from '../../vendor/3d_engine/underwear.js';
 import { createMotion, readMotionLibrary } from '../../vendor/3d_engine/motion.js';
 import { footballMotionTable } from '../../vendor/3d_engine/kits/football/motions.js';
 import { uniforms } from '../../vendor/3d_engine/kits/1924/uniforms.js';
@@ -25,6 +26,7 @@ import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../v
 import { withTakedowns } from '../../vendor/3d_engine/takedowns.js';
 
 export const FIG3D = {
+  underwearKey: 'underwear', // the sim's outfit key for a stripped body (drawn in the engine's underwear)
   tones: ['light', 'medium', 'dark'],
   device: 'phone',
   // 3D_engine's crowd knobs with Undercover's detail thresholds (share of the screen's height): headless profile, kitchen,
@@ -56,7 +58,7 @@ export async function loadFigures() {
 function outfitFor(kit, key) {
   if (!kit.outfits.has(key)) {
     const o = engineOutfitOf(key, { uniforms, staff });
-    kit.outfits.set(key, o ? tailoredOutfit(o.cut, { colors: o.colors, rank: o.rank }) : null);
+    kit.outfits.set(key, key === FIG3D.underwearKey ? underwearOutfit() : o ? tailoredOutfit(o.cut, { colors: o.colors, rank: o.rank }) : null); // stripped: the engine's underwear
     kit.teams.set(key, teamCache());
   }
   return kit.outfits.get(key);
@@ -85,7 +87,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     stats.built++;
     return { holder, fig, motion: createMotion(fig, kit.lib, { facing: false }), outfit: p.outfit, action: null, level };
   }
-  const wanted = (p) => !p.hidden && !!engineOutfitOf(p.outfit, { uniforms, staff });
+  const wanted = (p) => !p.hidden && !!outfitFor(kit, p.outfit);
   const asks = [], levels = [];
   return {
     stats, live,
@@ -97,7 +99,14 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     },
     clear() { for (const id of [...live.keys()]) drop(id); },
     sync(people, standIns, eye, dt, hash, fov = 55) {
-      for (const [id, r] of live) { const p = people.find((q) => q.id === id); if (p && p.outfit !== r.outfit) drop(id); r.holder.visible = false; }
+      for (const [id, r] of live) {
+        const p = people.find((q) => q.id === id);
+        if (p && p.outfit !== r.outfit) { // take_outfit: the same body changes clothes (3D_engine fig.setOutfit), else rebuilt
+          const next = outfitFor(kit, p.outfit);
+          if (next && r.fig.setOutfit) { r.fig.setOutfit(next, { team: kit.teams.get(p.outfit) }); r.outfit = p.outfit; r.level = r.fig.level ?? r.level; } else drop(id);
+        }
+        r.holder.visible = false;
+      }
       const cands = people.filter((p) => wanted(p) && standIns.get(p.id));
       asks.length = cands.length;
       cands.forEach((p, i) => { const f = standIns.get(p.id), r = live.get(p.id); asks[i] = { share: screenShare(cfg.heightM, Math.hypot(f.x - eye.x, f.z - eye.z, (eye.y ?? 0) - 1), fov), prev: r?.level ?? null, tris: null }; });
