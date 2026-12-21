@@ -71,3 +71,11 @@ test('after a tackle lands and busy ends, ◀ takes the outfit and ▼ drags the
   const t2 = armTargets(nb, s.player, s.people, where);
   assert.equal(t2.left?.targetId, g.id, 'the downed body is still offered'); assert.equal(t2.down?.targetId, g.id);
 });
+
+test('while carrying a body, ◀ takes the outfit of another body nearby first', () => {
+  const people = [{ id: 'a', x: 0, z: 0, conscious: false }, { id: 'b', x: 1.5, z: 0, conscious: false }];
+  const me = { x: 0, z: 0, heading: Math.PI, carrying: 'a' };
+  const nb = [{ type: 'take_outfit', targetId: 'a' }, { type: 'take_outfit', targetId: 'b' }];
+  assert.equal(armTargets(nb, me, people).left.targetId, 'b');
+  assert.equal(armTargets([nb[0]], me, people).left.targetId, 'a', 'the carried body when it is the only one');
+});

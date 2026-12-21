@@ -16,6 +16,7 @@ export const PAD = {
   gesture: { flickMinPx: 36, flickMaxMs: 320, axisRatio: 1.6 },
   // the target: the nearest valid person within frontDeg of where the hero faces
   frontDeg: 75,
+  carriedCost: 100, // m: the body you are carrying is offered only when no other body is near
 };
 
 export const STICK = {
@@ -90,7 +91,7 @@ export function armTargets(nearby, player, people, where = null, C = PAD) {
         const sp = byId.get(n.targetId), down = isDown(sp);
         return down ? { n, at: sp, from: player, down } : { n, at: where?.get?.(n.targetId) ?? sp, from: pl, down };
       }).filter((c) => c.at && (c.down || inFront(pl, c.at.x, c.at.z, C.frontDeg)))
-        .map((c) => ({ ...c, cost: c.down ? Math.hypot(c.at.x - c.from.x, c.at.z - c.from.z) : aimCost(pl, c.at) }))
+        .map((c) => ({ ...c, cost: (c.down ? Math.hypot(c.at.x - c.from.x, c.at.z - c.from.z) : aimCost(pl, c.at)) + (c.n.targetId === player.carrying ? C.carriedCost : 0) })) // the body you carry comes last
         .sort((u, v) => u.cost - v.cost);
       if (cands.length) { out[a.arm] = cands[0].n; break; }
     }
