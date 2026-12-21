@@ -78,29 +78,29 @@ J (01:50): new repos keep rebuilding what 3D_engine already has, because nothing
 
 ## Undercover lane U (one session, Opus coordinator, Sonnet subagents in worktrees)
 ### U1: sim (`src/sim`, `data`): no engine dependency, start at once
-- [ ] #2 End-of-run recap: `over.recap` lists the cause chain (who spotted you and why, then alarm, combat, the truck).
-- [ ] #3 Challenge beat: suspicion builds more slowly in rooms; a "You there, who are you?" stage of a few seconds sits between suspicion and the alarm.
-- [ ] #4 Evacuation takes time: boarding ~90 s plus the walk, and the truck leaves after that, not at once.
-- [ ] #8 `over.result` is "complete" when the general is down, and `state.prompt` asks you to slip away once he is.
-- [ ] #14 Dress comrade (◀ when a downed body and your freed comrade are both in reach). The freed prisoner can be seen: suspicious in rags, rank rules in a disguise. Move the entry/exit point to a perimeter wall edge about equidistant by walking route from the jail and the truck stop, computed from the walk grid. He leaves on his own; you exfil there.
-- [ ] #19 Sprint: walk 1.4, jog 3.2, sprint 5.5 m/s by stick push; sprinting in view adds a little suspicion.
-- [ ] #22 Flow: a count of consecutive clean actions within a few seconds, unseen; it resets when seen or idle. Exposed in state.
-- [ ] #10 `state.focus`, the look-at point from a fixed priority list:
+- [x] #2 End-of-run recap: `over.recap` lists the cause chain (who spotted you and why, then alarm, combat, the truck). (#31)
+- [x] #3 Challenge beat: suspicion builds more slowly in rooms; a "You there, who are you?" stage of a few seconds sits between suspicion and the alarm. (#33)
+- [x] #4 Evacuation takes time: boarding ~90 s plus the walk, and the truck leaves after that, not at once. (#35)
+- [x] #8 `over.result` is "complete" when the general is down, and `state.prompt` asks you to slip away once he is. (#37)
+- [x] #14 Dress comrade (◀ when a downed body and your freed comrade are both in reach). The freed prisoner can be seen: suspicious in rags, rank rules in a disguise. Move the entry/exit point to a perimeter wall edge about equidistant by walking route from the jail and the truck stop, computed from the walk grid. He leaves on his own; you exfil there. (#42)
+- [x] #19 Sprint: walk 1.4, jog 3.2, sprint 5.5 m/s by stick push; sprinting in view adds a little suspicion. (#45)
+- [x] #22 Flow: a count of consecutive clean actions within a few seconds, unseen; it resets when seen or idle. Exposed in state. (#46)
+- [x] #10 `state.focus`, the look-at point from a fixed priority list: (#47)
   1. the gun aimed at you in combat
   2. a suspicious watcher (0.5 or more)
   3. a target within ~20 m
   4. the nearest free stash while carrying
   5. otherwise null (follow the street)
-- [ ] #11 Input log and rewind: record every act with its sim time; `rewind(t)` rebuilds from the seed and replays. Speed is SIM.timeScale.
+- [x] #11 Input log and rewind: record every act with its sim time; `rewind(t)` rebuilds from the seed and replays. Speed is SIM.timeScale. (#50)
 ### U2: renderer quick wins, no engine dependency
-- [ ] #1 Log lines stay up ~4 s, wrap, and sit where they're seen (above the pad, not over the action).
-- [ ] #5 Score lines use objective labels ("Took down Colonel Ruffo").
-- [ ] #8 End title from `over.result` ("Mission complete" or "The truck has left"); show the slip-away prompt.
-- [ ] #2 Show the recap on the end screen.
-- [ ] #9 Minimap rotates so the camera's view is always up; the hero's arrow stays centred; a small N marker.
-- [ ] #11 1×, 2×, 4× speed in the pause sheet; rewind (back 10 s, back 1 min, scrubber) only with `?uat=1`.
-- [ ] #22 Subtle flow feedback: the lit arm a touch warmer and a soft sound rising with the flow count. No combo text, no multiplier.
-- [ ] #20 Undercover's camera ranges in config (the defaults above).
+- [x] #1 Log lines stay up ~4 s, wrap, and sit where they're seen (above the pad, not over the action). (#34)
+- [x] #5 Score lines use objective labels ("Took down Colonel Ruffo"). (#36)
+- [x] #8 End title from `over.result` ("Mission complete" or "The truck has left"); show the slip-away prompt. (#38)
+- [x] #2 Show the recap on the end screen. (#39)
+- [x] #9 Minimap rotates so the camera's view is always up; the hero's arrow stays centred; a small N marker. (#41)
+- [x] #11 1×, 2×, 4× speed in the pause sheet; rewind (back 10 s, back 1 min, scrubber) only with `?uat=1`. (#44)
+- [x] #22 Subtle flow feedback: the lit arm a touch warmer and a soft sound rising with the flow count. No combo text, no multiplier. (#48)
+- [x] #20 Undercover's camera ranges in config (the defaults above). (#51)
 ### U3: adopt the engine as E1, E2 and E3 merge (re-vendor each time)
 - [ ] E1: the walled Boomtown preset, the ported era assets and occupied-town props, solid objects, and portrait-framed interiors. Delete the local town3d, interiors and props3d.
 - [ ] #15 Move the sim onto the engine's planTown and walk grid. The scripted-day tests must still pass. Delete `src/town/town_plan.js`.
