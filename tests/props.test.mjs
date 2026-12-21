@@ -11,7 +11,7 @@ const town = makeTown(), objs = townObjects(town.data, town.U);
 test('the occupied town is made of the engine props: gate checkpoint, sentry boxes, sandbags, a flagpole', () => {
   const kinds = objs.map((o) => o.kind);
   for (const k of ['checkpoint_barrier', 'sentry_box', 'sandbag_wall', 'flagpole', 'stash_crate_big', 'closet', 'bushes']) assert.ok(kinds.includes(k), k);
-  for (const o of objs) assert.ok(ENGINE[o.prop], `${o.id} is drawn as an engine prop`);
+  for (const o of objs) assert.ok(o.own || ENGINE[o.prop], `${o.id} is drawn as an engine prop (or by its own module)`);
   assert.equal(objs.filter((o) => o.kind === 'sentry_box').length, 2, 'one box each side of the gate');
 });
 

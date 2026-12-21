@@ -51,3 +51,16 @@ test('lanterns burn when lit and go out when the config says so; no point lights
   assert.ok(L.flames.every((f) => f.userData.flame.on === 1 && !f.userData.flame.light));
   L.setLit(false); assert.ok(L.flames.every((f) => f.userData.flame.on === 0));
 });
+
+import { buildFountain } from '../src/render/town_fx.js';
+import { solidRect } from '../src/town/objects.js';
+
+test('the plaza fountain is a solid object in the town data: the walk grid goes round it, sight goes over it, the engine draws nothing for it', () => {
+  const o = town.objects.find((q) => q.id === TOWN_FX.fountain.id);
+  assert.ok(o && o.own && o.solid, 'in the town as a solid object of its own');
+  assert.ok(!town.walkable(o.x, o.z), 'the basin blocks the walk grid');
+  const r = solidRect(o); assert.ok(town.walkable(r[2] + 1.2, o.z) || town.walkable(r[0] - 1.2, o.z), 'the plaza round it is open');
+  assert.ok(town.seesThrough(o.x, o.z), 'low: you see over it');
+  const f = buildFountain(town.objects);
+  assert.ok(f.group.getObjectByName('liquid_water'), 'water from liquid.js');
+});

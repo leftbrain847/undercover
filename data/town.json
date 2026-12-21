@@ -287,7 +287,7 @@
   "$comment": "perimeter wall round the whole town, inset from the map's walkable margin; one gate",
   "inset": -1.2,
   "gate": {
-   "x": 12.0,
+   "x": 12,
    "y": -1.2,
    "width": 3.2
   }
@@ -306,11 +306,11 @@
  "spots": {
   "$comment": "named spots in map cells. Rooms inside buildings are in rooms; the sim stands people at a building's door when they enter it.",
   "gate": [
-   12.0,
-   -1.0
+   12,
+   -1
   ],
   "convoy_stop": [
-   12.0,
+   12,
    1.2
   ],
   "truck": [
@@ -323,14 +323,14 @@
   ],
   "execution_post": [
    16.5,
-   33.0
+   33
   ],
   "execution_firing_line": [
    16.5,
    31.2
   ],
   "execution_watch": [
-   18.0,
+   18,
    30.6
   ]
  },
@@ -416,7 +416,7 @@
   "crate_jail": {
    "at": [
     20.6,
-    16.0
+    16
    ],
    "kind": "crate",
    "capacity": 1
@@ -431,7 +431,7 @@
   },
   "crate_residence": {
    "at": [
-    26.0,
+    26,
     47.2
    ],
    "kind": "crate",
@@ -440,7 +440,7 @@
   "crates_market": {
    "at": [
     23.6,
-    33.0
+    33
    ],
    "kind": "crate",
    "capacity": 2
@@ -464,7 +464,7 @@
   "bushes_cityhall": {
    "at": [
     14.2,
-    11.0
+    11
    ],
    "kind": "bushes",
    "capacity": 2
@@ -497,14 +497,14 @@
     "kind": "checkpoint_barrier",
     "at": [
      30,
-     -1.0
+     -1
     ],
     "heading": 0
    },
    {
     "kind": "sentry_box",
     "at": [
-     22.0,
+     22,
      -0.9
     ],
     "heading": 0
@@ -512,7 +512,7 @@
    {
     "kind": "sentry_box",
     "at": [
-     38.0,
+     38,
      -0.9
     ],
     "heading": 0
@@ -562,6 +562,15 @@
     "at": [
      42.6,
      84.1
+    ],
+    "heading": 0
+   },
+   {
+    "id": "plaza_fountain",
+    "kind": "fountain",
+    "at": [
+     52.5,
+     82.5
     ],
     "heading": 0
    }

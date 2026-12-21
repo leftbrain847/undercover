@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { motesEmitter } from '../../vendor/3d_engine/motes.js';
 import { flame, setFlameState } from '../../vendor/3d_engine/flame.js';
+import { liquidSurface } from '../../vendor/3d_engine/liquid.js';
 import { createBuilder } from './geo.js';
 
 export const TOWN_FX = {
@@ -26,6 +27,12 @@ export const TOWN_FX = {
     list: [ // [building, side: -1 left of the door, +1 right]
       ['precinct', 1], ['cityhall', -1], ['bank', 1], ['clarion', -1], ['diner', 1], ['jazz', -1], ['church', 1], ['tena', 1], ['tenb', -1], ['hill', -1],
     ],
+  },
+  fountain: { // the plaza fountain at the market (the solid object in data/town.json; the footprint is in src/town/objects.js)
+    id: 'plaza_fountain',
+    wall: { thick: 0.35, height: 0.55, color: '#bfb49c', cap: '#d3c9b0', capH: 0.08 }, // the basin's stone rim, m
+    water: { inset: 0.35, y: 0.38, seed: 5 }, // the water sits inside the rim, at this height
+    pedestal: { r: 0.28, h: 1.0, bowlR: 0.7, bowlH: 0.18, color: '#cfc4aa', spoutR: 0.1, spoutH: 0.45 }, // the column and top bowl in the middle
   },
   jailDust: { room: 'jail', volume: { w: 6, h: 2.6, d: 5 }, y: 0.3, seed: 31 }, // the cell block's air in the lamp light
 };
@@ -83,4 +90,19 @@ export function buildLanterns(doors, C = TOWN_FX.lanterns) {
   const setLit = (on) => { for (const f of flames) setFlameState(f, { on: on ? 1 : 0 }, { snap: true }); group.userData.lit = !!on; };
   setLit(C.lit);
   return { group, flames, setLit };
+}
+
+/** The fountain: a stone basin (four rim walls, a pedestal and a bowl in one merged mesh) with the engine's water in it. */
+export function buildFountain(objects, renderer, C = TOWN_FX.fountain) {
+  const o = objects.find((q) => q.id === C.id); if (!o) return null;
+  const group = new THREE.Group(); group.name = 'fountain'; group.position.set(o.x, 0, o.z); group.rotation.y = o.heading;
+  const B = createBuilder(), W = C.wall, hw = o.w / 2, hd = o.d / 2, P = C.pedestal;
+  for (const sgn of [-1, 1]) {
+    B.block(0, 0, sgn * (hd - W.thick / 2), o.w, W.height, W.thick, W.color); B.block(0, W.height, sgn * (hd - W.thick / 2), o.w, W.capH, W.thick + 0.1, W.cap);
+    B.block(sgn * (hw - W.thick / 2), 0, 0, W.thick, W.height, o.d - 2 * W.thick, W.color); B.block(sgn * (hw - W.thick / 2), W.height, 0, W.thick + 0.1, W.capH, o.d - 2 * W.thick, W.cap);
+  }
+  B.cyl(0, 0, 0, P.r, P.r * 0.8, P.h, P.color, 10); B.cyl(0, P.h, 0, P.bowlR, P.r, P.bowlH, P.color, 12); B.cyl(0, P.h + P.bowlH, 0, P.spoutR, P.spoutR * 0.6, P.spoutH, P.color, 8);
+  group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+  const w = liquidSurface('water', { len: o.w - 2 * C.water.inset, wid: o.d - 2 * C.water.inset, seed: C.water.seed, renderer }); w.position.y = C.water.y; group.add(w);
+  return { group, object: o };
 }
