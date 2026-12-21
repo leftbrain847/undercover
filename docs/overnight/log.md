@@ -65,3 +65,11 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - **Not done in E1:** a seated-rider pose (the saddle has a seat anchor); lighting beyond the rooms' own fixtures (use the new lantern flames).
 - **Queue file:** I can't tick items in queue.md (this session may only PR log.md and questions_for_j.md); the PR numbers above are the ticks.
 - 03:33 3D_engine #150 (J's OK, review PASS WITH NITS): a failing no_alloc retained-heap check now names the heap space that grew (diagnosis only; retained reads ~5 KB higher, limit unchanged). Lane E3 watches CI for the next flake; #139, #143, #146, #148 wait.
+- 03:09 undercover #71 (U3): re-vendor 3D_engine 48363c6 (rooms, walkable interiors, solid objects, occupied-town props)
+- 03:13 undercover #72 (U3, E1 rooms): the engine's five finished rooms with phone framing replace the local interiors
+- 03:19 undercover #73 (U3, E1 #12/#15): engine 1924 props, occupied-town pieces that block the walk grid; local props3d deleted
+- 03:34 undercover #74 (J's UAT): the opening climbs the perimeter wall at state.entry (drawn hero never faster than 5.5 m/s, ends on the entry), pad/stick/camera button show from load; test tests/controls.test.mjs
+- 03:54 undercover #77 (U3, #15): Undercover's town is an engine town spec (data/town_spec.json); sim and renderer on planTown and the walk grid; town_plan.js deleted
+- 03:59 undercover #78 (U3): vault over the terrace wall (sim action, engine climb clip)
+- 04:08 undercover #79 (U3, #7): walkable rooms: your spot on the engine interior walk grid
+- 04:13 undercover #80 (U3): re-vendor 3D_engine c419507 (trees solid)

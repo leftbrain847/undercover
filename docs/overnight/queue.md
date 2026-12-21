@@ -102,8 +102,8 @@ J (01:50): new repos keep rebuilding what 3D_engine already has, because nothing
 - [x] #22 Subtle flow feedback: the lit arm a touch warmer and a soft sound rising with the flow count. No combo text, no multiplier. (#48)
 - [x] #20 Undercover's camera ranges in config (the defaults above). (#51)
 ### U3: adopt the engine as E1, E2 and E3 merge (re-vendor each time)
-- [ ] E1: the walled Boomtown preset, the ported era assets and occupied-town props, solid objects, and portrait-framed interiors. Delete the local town3d, interiors and props3d.
-- [ ] #15 Move the sim onto the engine's planTown and walk grid. The scripted-day tests must still pass. Delete `src/town/town_plan.js`.
-- [ ] #7 Walkable rooms: the sim tracks your position inside a room, walls stop you, and you exit through the door gap or ▶. People stand at their real spots.
+- [x] E1: the walled Boomtown preset, the ported era assets and occupied-town props, solid objects, and portrait-framed interiors. Delete the local town3d, interiors and props3d. (#71-#73, #77: rooms #72, props and solid objects #73, our own engine town spec #77; local interiors, props3d and town_plan.js deleted. Not used: street_1924 kit (16 MB), so the jeep and truck stay local.)
+- [x] #15 Move the sim onto the engine's planTown and walk grid. The scripted-day tests must still pass. Delete `src/town/town_plan.js`. (#77)
+- [x] #7 Walkable rooms: the sim tracks your position inside a room, walls stop you, and you exit through the door gap or ▶. People stand at their real spots. (#79)
 - [ ] E2: locomotion, the new moves (sim: crouch at half speed and 0.6× notice range, vault points on low walls, climb only at the entry point), skin range, the clothing fit. Done: locomotion (#56), crouch (#60), entry climb (#66), skin range (#65), clothing fit (#59). Waiting: vault points need E1 low walls / solid objects.
 - [ ] E3: the engine pad with words and the side swap; camera above the pad; camera ranges; auto camera v2 fed by `state.focus`. Done: camera ranges (#55); dress comrade on the local pad + exit marker (#58). Waiting: engine pad (E3 #18, 3D_engine #139 held on flaky CI) and auto camera v2 (E3 #10).
