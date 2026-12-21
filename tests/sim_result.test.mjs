@@ -23,7 +23,7 @@ test('no prompt while the general is up; once he is down the prompt asks you to 
 
 test('slipping away after the general is down ends the run as complete', () => {
   const sim = ghost(); takeGeneral(sim);
-  sim.act({ type: 'exit' }); sim.teleport('player_start');
+  sim.act({ type: 'exit' }); sim.teleport('entry');
   assert.ok(sim.act({ type: 'exfil' }));
   assert.equal(sim.state.over.result, 'complete');
   assert.equal(sim.state.prompt, null, 'no prompt once it is over');

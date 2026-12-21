@@ -7,7 +7,7 @@ import { makeTown } from '../src/town/world.js';
 const town = makeTown();
 
 test('after the shooting starts the truck waits for boarding before it leaves', () => {
-  const sim = createSim({ town, config: { combat: { accuracy: 0 } } }); // riflemen miss: this test is about the truck, not marksmanship
+  const sim = createSim({ town, config: { combat: { accuracy: 0 } } }); sim.teleport('player_start'); // riflemen miss: this test is about the truck, not marksmanship
   let s = sim.state, aboardAt = null, combatAt = null;
   while (!s.over && s.clockMin < 12) {
     s = sim.tick(1);
@@ -26,6 +26,6 @@ test('there is no evacuation info before the shooting starts', () => {
 });
 
 test('the boarding time is configurable', () => {
-  const run = (boardSeconds) => { const sim = createSim({ town, config: { evac: { boardSeconds }, combat: { accuracy: 0 } } }); let s = sim.state; while (!s.over && s.clockMin < 12) s = sim.tick(1); return s.over.minute; };
+  const run = (boardSeconds) => { const sim = createSim({ town, config: { evac: { boardSeconds }, combat: { accuracy: 0 } } }); sim.teleport('player_start'); let s = sim.state; while (!s.over && s.clockMin < 12) s = sim.tick(1); return s.over.minute; };
   assert.ok(run(10) < run(90));
 });

@@ -2,11 +2,11 @@
  "$comment": "The scripted day. Times are game minutes (0-20). Locations are keys from data/town.json (spots, rooms or places). A person runs the last beat whose `at` has passed: go (walk there, then hold `anim`), follow (keep an offset behind someone), patrol (loop through places), board (walk to the truck and get in). Events fire once at their minute; src/sim/day.js gives them their effect.",
  "lengthMin": 20,
  "player": {
-  "start": "player_start",
+  "start": "entry",
   "outfit": "hero",
   "hp": 4,
   "exfil": [
-   "player_start"
+   "entry"
   ]
  },
  "objectives": [
