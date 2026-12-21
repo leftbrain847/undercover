@@ -44,9 +44,10 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
     if (!r) throw new Error(`unknown room: ${key}`);
     return { key, ...r, door: town.placeSpot(r.place) };
   };
-  /** Any location key (spot, room or place) to metres. */
+  /** Any location key (spot, stash, room or place) to metres. */
   town.where = (key) => {
     if (data.spots[key]) return town.spot(key);
+    if (data.stashes?.[key]) { const c = data.stashes[key].at; return nearestWalkable(plan, c[0] * U, c[1] * U); }
     if (data.rooms[key]) return town.room(key).door;
     return town.placeSpot(key);
   };

@@ -1,0 +1,560 @@
+{
+ "$comment": "The scripted day. Times are game minutes (0-20). Locations are keys from data/town.json (spots, rooms or places). A person runs the last beat whose `at` has passed: go (walk there, then hold `anim`), follow (keep an offset behind someone), patrol (loop through places), board (walk to the truck and get in). Events fire once at their minute; src/sim/day.js gives them their effect.",
+ "lengthMin": 20,
+ "player": {
+  "start": "player_start",
+  "outfit": "civilian",
+  "hp": 4,
+  "exfil": [
+   "player_start"
+  ]
+ },
+ "objectives": [
+  {
+   "id": "kill_general",
+   "label": "Eliminate General Bombasto",
+   "target": "general",
+   "primary": true
+  },
+  {
+   "id": "free_prisoner",
+   "label": "Free your comrade before the execution"
+  },
+  {
+   "id": "kill_colonel",
+   "label": "Eliminate Colonel Pompa",
+   "target": "colonel"
+  },
+  {
+   "id": "kill_major",
+   "label": "Eliminate Major Ruffo",
+   "target": "major"
+  }
+ ],
+ "events": [
+  {
+   "at": 0.5,
+   "id": "convoy_arrives"
+  },
+  {
+   "at": 3.0,
+   "id": "tribunal_opens"
+  },
+  {
+   "at": 5.5,
+   "id": "verdict"
+  },
+  {
+   "at": 9.5,
+   "id": "execution"
+  },
+  {
+   "at": 11.0,
+   "id": "taste_soup"
+  },
+  {
+   "at": 13.0,
+   "id": "toast"
+  },
+  {
+   "at": 16.0,
+   "id": "cigar"
+  },
+  {
+   "at": 20.0,
+   "id": "truck_departs"
+  }
+ ],
+ "people": [
+  {
+   "id": "general",
+   "name": "General Bombasto",
+   "role": "target",
+   "outfit": "general",
+   "rank": 6,
+   "vip": true,
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0.5,
+     "go": "tribunal_room",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 6.0,
+     "go": "execution_watch",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 10.0,
+     "go": "dining_room",
+     "speed": "walk",
+     "anim": "sit"
+    },
+    {
+     "at": 16.0,
+     "go": "balcony",
+     "speed": "walk",
+     "anim": "smoke"
+    },
+    {
+     "at": 18.0,
+     "board": true,
+     "speed": "walk"
+    }
+   ]
+  },
+  {
+   "id": "colonel",
+   "name": "Colonel Pompa",
+   "role": "target",
+   "outfit": "officer",
+   "rank": 5,
+   "vip": true,
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0.6,
+     "go": "tribunal_room",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 6.1,
+     "go": "execution_watch",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 10.1,
+     "go": "dining_room",
+     "speed": "walk",
+     "anim": "sit"
+    },
+    {
+     "at": 18.0,
+     "board": true,
+     "speed": "walk"
+    }
+   ]
+  },
+  {
+   "id": "major",
+   "name": "Major Ruffo",
+   "role": "target",
+   "outfit": "officer",
+   "rank": 4,
+   "vip": true,
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0.7,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 12.0,
+     "go": "dining_room",
+     "speed": "walk",
+     "anim": "sit"
+    },
+    {
+     "at": 18.1,
+     "board": true,
+     "speed": "walk"
+    }
+   ]
+  },
+  {
+   "id": "bodyguard_1",
+   "name": "Bodyguard Ortiz",
+   "role": "bodyguard",
+   "outfit": "bodyguard",
+   "rank": 2,
+   "armed": "rifle",
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0,
+     "follow": "general",
+     "offset": [
+      -1.3,
+      -1.1
+     ],
+     "waitOutside": [
+      "balcony"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bodyguard_2",
+   "name": "Bodyguard Vega",
+   "role": "bodyguard",
+   "outfit": "bodyguard",
+   "rank": 2,
+   "armed": "rifle",
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0,
+     "follow": "general",
+     "offset": [
+      1.3,
+      -1.1
+     ],
+     "waitOutside": [
+      "balcony"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prisoner",
+   "name": "Your comrade, Tomás",
+   "role": "prisoner",
+   "outfit": "prisoner",
+   "rank": -1,
+   "injured": true,
+   "start": "holding_cell",
+   "schedule": [
+    {
+     "at": 1.5,
+     "go": "tribunal_room",
+     "speed": "march",
+     "anim": "idle"
+    },
+    {
+     "at": 6.0,
+     "go": "execution_post",
+     "speed": "march",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "escort_1",
+   "name": "Private Luna",
+   "role": "escort",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "jail_office",
+   "schedule": [
+    {
+     "at": 1.4,
+     "follow": "prisoner",
+     "offset": [
+      -0.9,
+      -0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "escort_2",
+   "name": "Private Cruz",
+   "role": "escort",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "jail_office",
+   "schedule": [
+    {
+     "at": 1.4,
+     "follow": "prisoner",
+     "offset": [
+      0.9,
+      -0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "executioner",
+   "name": "Sergeant Duro",
+   "role": "executioner",
+   "outfit": "sergeant",
+   "rank": 1,
+   "armed": "rifle",
+   "start": "jail_office",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "jail_office",
+     "speed": "walk",
+     "anim": "idle"
+    },
+    {
+     "at": 5.5,
+     "go": "execution_firing_line",
+     "speed": "march",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "jailer",
+   "name": "Jailer Pardo",
+   "role": "jailer",
+   "outfit": "jailer",
+   "rank": 1,
+   "carries": [
+    "cell_key"
+   ],
+   "start": "jail_office",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "jail_office",
+     "speed": "walk",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "clerk",
+   "name": "Clerk Mendez",
+   "role": "clerk",
+   "outfit": "clerk",
+   "rank": 1,
+   "start": "tribunal_room",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "tribunal_room",
+     "speed": "walk",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "cook_1",
+   "name": "Cook Rosa",
+   "role": "staff",
+   "outfit": "cook",
+   "rank": 0,
+   "start": "kitchen",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "work"
+    }
+   ]
+  },
+  {
+   "id": "cook_2",
+   "name": "Cook Beto",
+   "role": "staff",
+   "outfit": "cook",
+   "rank": 0,
+   "start": "kitchen",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "work"
+    }
+   ]
+  },
+  {
+   "id": "waiter_1",
+   "name": "Waiter Nico",
+   "role": "staff",
+   "outfit": "waiter",
+   "rank": 0,
+   "start": "kitchen",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "work"
+    },
+    {
+     "at": 11.5,
+     "go": "dining_room",
+     "speed": "walk",
+     "anim": "serve"
+    },
+    {
+     "at": 16.0,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "work"
+    }
+   ]
+  },
+  {
+   "id": "waiter_2",
+   "name": "Waiter Ines",
+   "role": "staff",
+   "outfit": "waiter",
+   "rank": 0,
+   "start": "dining_room",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "dining_room",
+     "speed": "walk",
+     "anim": "work"
+    },
+    {
+     "at": 16.2,
+     "go": "balcony",
+     "speed": "walk",
+     "anim": "serve"
+    },
+    {
+     "at": 17.0,
+     "go": "kitchen",
+     "speed": "walk",
+     "anim": "work"
+    }
+   ]
+  },
+  {
+   "id": "gate_guard_1",
+   "name": "Private Soto",
+   "role": "guard",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "gate",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "gate",
+     "speed": "walk",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "gate_guard_2",
+   "name": "Private Ramos",
+   "role": "guard",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "convoy_stop",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "truck",
+     "speed": "walk",
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "id": "patrol_1",
+   "name": "Private Gil",
+   "role": "guard",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "cityhall",
+   "schedule": [
+    {
+     "at": 0,
+     "patrol": [
+      "cityhall",
+      "precinct",
+      "execution_watch"
+     ],
+     "speed": "walk"
+    }
+   ]
+  },
+  {
+   "id": "patrol_2",
+   "name": "Private Leon",
+   "role": "guard",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "hill",
+   "schedule": [
+    {
+     "at": 0,
+     "patrol": [
+      "hill",
+      "market",
+      "elm2"
+     ],
+     "speed": "walk"
+    }
+   ]
+  },
+  {
+   "id": "door_guard",
+   "name": "Corporal Paz",
+   "role": "guard",
+   "outfit": "private",
+   "rank": 0,
+   "armed": "rifle",
+   "start": "hill",
+   "schedule": [
+    {
+     "at": 0,
+     "go": "hill",
+     "speed": "walk",
+     "anim": "idle"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "poison_vial",
+   "kind": "poison",
+   "at": "crates_market",
+   "label": "Rat poison"
+  },
+  {
+   "id": "frying_pan",
+   "kind": "melee",
+   "room": "kitchen",
+   "label": "Frying pan"
+  },
+  {
+   "id": "firecracker",
+   "kind": "distraction",
+   "at": "crate_plaza",
+   "label": "Firecracker"
+  },
+  {
+   "id": "cell_key",
+   "kind": "key",
+   "carriedBy": "jailer",
+   "label": "Cell key"
+  }
+ ],
+ "poisonable": [
+  {
+   "id": "soup_pot",
+   "room": "kitchen",
+   "label": "Soup pot",
+   "event": "taste_soup",
+   "victims": [
+    "major"
+   ]
+  },
+  {
+   "id": "general_glass",
+   "room": "dining_room",
+   "label": "The general's wine glass",
+   "event": "toast",
+   "victims": [
+    "general"
+   ]
+  }
+ ]
+}

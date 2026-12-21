@@ -394,5 +394,56 @@
     "waiter"
    ]
   }
+ },
+ "stashes": {
+  "$comment": "body hiding spots in map cells; capacity = bodies that fit",
+  "crate_plaza": {
+   "at": [
+    19.6,
+    30.4
+   ],
+   "kind": "crate",
+   "capacity": 2
+  },
+  "bushes_plaza": {
+   "at": [
+    13.8,
+    34.4
+   ],
+   "kind": "bushes",
+   "capacity": 2
+  },
+  "crate_jail": {
+   "at": [
+    20.6,
+    16.0
+   ],
+   "kind": "crate",
+   "capacity": 1
+  },
+  "closet_cityhall": {
+   "at": [
+    22.6,
+    8.6
+   ],
+   "kind": "closet",
+   "capacity": 1
+  },
+  "crate_residence": {
+   "at": [
+    26.0,
+    47.2
+   ],
+   "kind": "crate",
+   "capacity": 2
+  },
+  "crates_market": {
+   "at": [
+    23.6,
+    33.0
+   ],
+   "kind": "crate",
+   "capacity": 2
+  }
  }
 }

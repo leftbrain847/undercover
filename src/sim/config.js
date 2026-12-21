@@ -1,0 +1,48 @@
+// Every tunable number in the sim. Override any of them with createSim({ config: { ... } }) (deep-merged).
+export const SIM = {
+  timeScale: 1, // game seconds per real second (20-minute run at 1)
+  step: 0.2, // s: the sim advances in steps no longer than this
+
+  speed: { walk: 1.4, march: 1.0, run: 3.2, player: 2.4, playerCarrying: 1.1, injured: 0.8 }, // m/s
+  arriveAt: 0.35, // m: close enough to a route point
+  followSlack: 0.6, // m: a follower stops when this close to its slot
+
+  vision: { range: 18, fovDeg: 120, losStep: 0.5 }, // m, degrees, m between line-of-sight samples
+  suspicion: {
+    // per second while the problem is in view; scaled up the closer the player is (see closeBoost)
+    civilian: 0.4, // wearing your own clothes (or rags) near anyone
+    seenThrough: 0.9, // someone who knows the real wearers sees through your outfit
+    trespass: 0.5, // in a room your outfit doesn't belong in
+    questioned: 0.15, // a higher rank stops you up close
+    carrying: 1.5, // seen carrying a body
+    holdingGun: 0.6, // seen with a gun drawn while not in combat
+    closeBoost: 1.5, // multiplier at 0 m, falling to 1 at vision range
+    decay: 0.12, // per second when nothing's wrong
+    noticeAt: 12, // m: civilian clothes only register within this
+    questionAt: 4, // m: questioning range
+    warnedMult: 1.5, // everyone's quicker once the prisoner is missing
+  },
+  alert: { searchSeconds: 45 },
+  interact: { reach: 1.6, stashReach: 2.2, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
+  combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
+  distraction: { radius: 15, pulls: 2, seconds: 12 },
+  freedPrisoner: { exitTo: 'player_start' },
+  score: {
+    kill_general: 5000, free_prisoner: 3000, kill_colonel: 1500, kill_major: 1500,
+    nonTargetKilled: -1000, nonTargetKnockedOut: -250, alarm: -200, bodyFound: -500, shotFired: -150, accident: 500,
+  },
+  debug: { invisiblePlayer: false }, // tests and dev: nobody can see the player
+  ratings: [
+    { min: 9000, label: 'Phantom' }, { min: 6000, label: 'Professional' }, { min: 3000, label: 'Hired gun' },
+    { min: 0, label: 'Tourist' }, { min: -Infinity, label: 'Disaster' },
+  ],
+};
+
+export function mergeConfig(base, over) {
+  if (!over) return base;
+  const out = Array.isArray(base) ? [...base] : { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' ? mergeConfig(base[k], v) : v;
+  }
+  return out;
+}

@@ -1,0 +1,495 @@
+// The game's rules, headless: who walks where and when, who notices what, alerts, combat, objectives and score.
+// Pure (no three.js, no DOM). The renderer calls tick(dt) each frame, draws the state it returns, and sends the
+// player's input through act(). Everything tunable is in ./config.js or the data files.
+import DAY from '../../data/day.json' with { type: 'json' };
+import OUTFITS from '../../data/outfits.json' with { type: 'json' };
+import { makeTown } from '../town/world.js';
+import { walkable, findPath } from '../town/town_plan.js';
+import { SIM, mergeConfig } from './config.js';
+
+const DEG = Math.PI / 180;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const angleDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z); // 0 = +z
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Build a run. opts: { seed, config (deep-merged into SIM), day, outfits, town }. */
+export function createSim(opts = {}) {
+  const C = mergeConfig(SIM, opts.config); C.debug = { ...C.debug }; // per-run copy: debug() may change it
+  const day = opts.day ?? DAY, outfits = opts.outfits ?? OUTFITS, T = opts.town ?? makeTown();
+  const rand = mulberry32(opts.seed ?? 1);
+  const rooms = T.data.rooms, stashes = T.data.stashes ?? {};
+  const isRoom = (k) => !!rooms[k] && !k.startsWith('$');
+
+  const S = {
+    t: 0, alert: 'calm', searchLeft: 0, warned: false, combat: false, truckGone: false, over: null,
+    log: [], fired: new Set(),
+    stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
+  };
+  const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
+
+  // ---------------------------------------------------------------- people, items, player
+  const place = (loc) => (isRoom(loc) ? { ...T.room(loc).door, room: loc } : { ...T.where(loc), room: null });
+  const people = day.people.map((d) => {
+    const at = place(d.start);
+    return {
+      ...d, x: at.x, z: at.z, room: at.room, heading: 0, anim: 'idle', moving: null,
+      alive: true, conscious: true, hidden: false, found: false, accident: false, boarded: false, freed: false, escaped: false,
+      suspicion: 0, alarmed: false, fireIn: 0, carries: [...(d.carries ?? [])], weapon: d.armed ?? null,
+      beat: -1, task: null, override: null, killedBy: null,
+    };
+  });
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]));
+  const items = day.items.map((d) => {
+    const at = d.carriedBy ? null : d.room ? { ...T.room(d.room).door, room: d.room } : { ...T.where(d.at), room: null };
+    return { ...d, x: at?.x ?? 0, z: at?.z ?? 0, room: at?.room ?? null, holder: d.carriedBy ?? null };
+  });
+  const itemById = Object.fromEntries(items.map((i) => [i.id, i]));
+  const poisonable = (day.poisonable ?? []).map((d) => ({ ...d, poisoned: false }));
+  const start = place(day.player.start);
+  const player = { x: start.x, z: start.z, room: start.room, heading: Math.PI, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
+    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false };
+
+  const down = (p) => !p.alive || !p.conscious;
+  const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped;
+  const heldItem = () => (player.held ? itemById[player.held] ?? null : null);
+  const holdingGun = () => heldItem()?.kind === 'gun';
+
+  // ---------------------------------------------------------------- movement
+  function routeTo(p, loc, speed, anim, onArrive) {
+    if (isRoom(loc) && p.room && rooms[p.room].place === rooms[loc].place) { // next room in the same building: no walk outside
+      p.room = loc; p.task = null; p.moving = null; p.anim = anim ?? 'idle'; onArrive?.(p); return;
+    }
+    const target = isRoom(loc) ? T.room(loc).door : T.where(loc);
+    if (p.room) p.room = null;
+    const pts = findPath(T.plan, { x: p.x, z: p.z }, target);
+    p.task = { kind: 'route', pts, i: 1, speed, anim, loc, onArrive };
+  }
+  function stepAlong(p, dt) {
+    const k = p.task; let left = C.speed[k.speed] ?? C.speed.walk;
+    if (p.injured) left = Math.min(left, C.speed.injured);
+    const v = left; left *= dt;
+    while (left > 0 && k.i < k.pts.length) {
+      const q = k.pts[k.i], d = dist(p, q);
+      if (d <= Math.max(left, 1e-6)) { p.x = q.x; p.z = q.z; left -= d; k.i++; continue; }
+      p.heading = headingTo(p, q); p.x += ((q.x - p.x) / d) * left; p.z += ((q.z - p.z) / d) * left; left = 0;
+    }
+    p.moving = v > C.speed.walk ? 'run' : k.speed === 'march' ? 'march' : 'walk';
+    if (k.i >= k.pts.length) {
+      p.moving = null; p.task = null;
+      if (isRoom(k.loc)) p.room = k.loc;
+      p.anim = k.anim ?? 'idle';
+      k.onArrive?.(p);
+    }
+  }
+  function stepFollow(p, k, dt) {
+    const L = byId[k.who];
+    if (!L || down(L) || L.escaped) { p.moving = null; return; }
+    if (L.boarded) { if (dist(p, L) < 3) { p.boarded = true; p.room = null; } else { goStraight(p, L, C.speed.run, dt); } return; }
+    if (L.room && (k.waitOutside ?? []).includes(L.room)) { p.moving = null; return; } // hang back a few steps
+    if (L.room) {
+      if (p.room === L.room) { p.x = L.x; p.z = L.z; p.moving = null; return; }
+      if (dist(p, L) < 3) { p.room = L.room; p.x = L.x; p.z = L.z; p.moving = null; p.anim = 'idle'; return; }
+      goStraight(p, L, C.speed.run, dt); return;
+    }
+    if (p.room) p.room = null;
+    const c = Math.cos(L.heading), s = Math.sin(L.heading), [ox, oz] = k.offset ?? [0, -1];
+    const slot = { x: L.x + ox * c + oz * s, z: L.z - ox * s + oz * c };
+    const tgt = walkable(T.plan, slot.x, slot.z) ? slot : { x: L.x, z: L.z };
+    if (dist(p, tgt) <= C.followSlack) { p.moving = null; p.heading = L.heading; return; }
+    const lead = L.task?.speed === 'run' || S.combat ? C.speed.run : (C.speed[L.task?.speed] ?? C.speed.walk) * 1.25;
+    goStraight(p, tgt, lead, dt);
+  }
+  function goStraight(p, tgt, speed, dt) {
+    const d = dist(p, tgt); if (d < 1e-6) return;
+    const s = Math.min(d, speed * dt), nx = p.x + ((tgt.x - p.x) / d) * s, nz = p.z + ((tgt.z - p.z) / d) * s;
+    p.heading = headingTo(p, tgt);
+    if (walkable(T.plan, nx, nz)) { p.x = nx; p.z = nz; } else { p.x = tgt.x; p.z = tgt.z; } // followers never get stuck on a corner
+    p.moving = speed > C.speed.walk * 1.3 ? 'run' : 'walk';
+  }
+
+  // ---------------------------------------------------------------- the schedule
+  function startBeat(p, b) {
+    if (b.go) {
+      const here = isRoom(b.go) ? p.room === b.go : dist(p, T.where(b.go)) < 1;
+      if (here) { p.task = null; p.anim = b.anim ?? 'idle'; return; }
+      routeTo(p, b.go, b.speed ?? 'walk', b.anim);
+    } else if (b.follow) p.task = { kind: 'follow', who: b.follow, offset: b.offset, waitOutside: b.waitOutside };
+    else if (b.patrol) { p.task = null; p.patrol = { locs: b.patrol, k: 0, speed: b.speed ?? 'walk' }; nextPatrol(p); }
+    else if (b.board) routeTo(p, 'truck', b.speed ?? 'walk', 'idle', (q) => { q.boarded = true; say(`${q.name} climbs into the truck.`); });
+  }
+  function nextPatrol(p) {
+    const P = p.patrol, loc = P.locs[P.k % P.locs.length]; P.k++;
+    routeTo(p, loc, P.speed, 'idle', (q) => { q.task = { kind: 'wait', left: 6, then: () => nextPatrol(q) }; });
+  }
+  function runSchedule(p) {
+    if (p.override || p.freed) return;
+    const sch = p.schedule ?? [], min = S.t / 60;
+    let i = -1; for (let k = 0; k < sch.length; k++) if (sch[k].at <= min) i = k;
+    if (i !== p.beat) { p.beat = i; if (i >= 0) { p.patrol = null; startBeat(p, sch[i]); } }
+  }
+  function stepPerson(p, dt) {
+    if (down(p) || p.boarded || p.escaped) { p.moving = null; return; }
+    runSchedule(p);
+    const k = p.task;
+    if (!k) { p.moving = null; return; }
+    if (k.kind === 'route') stepAlong(p, dt);
+    else if (k.kind === 'follow') stepFollow(p, k, dt);
+    else if (k.kind === 'wait') { p.moving = null; k.left -= dt; if (k.left <= 0) { p.task = null; k.then?.(); } }
+  }
+
+  // ---------------------------------------------------------------- seeing
+  function lineClear(a, b) {
+    const d = dist(a, b), n = Math.ceil(d / C.vision.losStep);
+    for (let i = 1; i < n; i++) { const t = i / n; if (!walkable(T.plan, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
+    return true;
+  }
+  /** Can observer o see a thing at {x, z, room}? Returns the distance (Infinity if not). */
+  function sees(o, at) {
+    if (!active(o) || o.role === 'prisoner') return Infinity;
+    if (o.room || at.room) return o.room === at.room ? 2 : Infinity; // rooms are small: everyone in one sees everyone
+    const d = dist(o, at);
+    if (d > C.vision.range) return Infinity;
+    if (d > 1.2 && angleDiff(headingTo(o, at), o.heading) > (C.vision.fovDeg / 2) * DEG) return Infinity;
+    return lineClear(o, at) ? d : Infinity;
+  }
+  const witnesses = (except = []) => (C.debug.invisiblePlayer ? [] : people.filter((o) => !except.includes(o.id) && sees(o, player) < Infinity));
+  function alarm(o, why) {
+    o.suspicion = 1;
+    if (o.alarmed) return;
+    o.alarmed = true; S.stats.alarms++;
+    say(`${o.name}: ${why}`);
+    if (o.weapon) enterCombat(); else raiseSearch();
+  }
+  const raiseSearch = () => { if (!S.combat) S.searchLeft = C.alert.searchSeconds; };
+  function enterCombat() {
+    if (S.combat) return;
+    S.combat = true; S.searchLeft = 0;
+    say('Shots and shouting: the leadership is being rushed to the truck!');
+    for (const p of people) if (p.vip && active(p)) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
+  }
+
+  function perceive(dt) {
+    const fit = outfits[player.outfit] ?? outfits.civilian, sus = C.suspicion, mult = S.warned ? sus.warnedMult : 1;
+    for (const o of people) {
+      if (!active(o) || o.role === 'prisoner' || player.dead) continue;
+      const d = C.debug.invisiblePlayer ? Infinity : sees(o, player);
+      let rate = 0;
+      if (d < Infinity) {
+        if (fit.suspicious && d <= sus.noticeAt) rate += sus.civilian;
+        if (fit.knownBy != null && o.rank >= fit.knownBy && d <= fit.recognizeAt) rate += sus.seenThrough;
+        if (player.room && !rooms[player.room].allowed.includes(player.outfit)) rate += sus.trespass;
+        if (fit.rank >= 0 && o.rank > fit.rank && d <= sus.questionAt) rate += sus.questioned;
+        if (player.carrying) rate += sus.carrying;
+        if (holdingGun() && !S.combat) rate += sus.holdingGun;
+      }
+      if (rate > 0) {
+        const boost = 1 + (sus.closeBoost - 1) * Math.max(0, 1 - d / C.vision.range);
+        o.suspicion = Math.min(1, o.suspicion + rate * boost * mult * dt);
+        if (o.suspicion >= 1) alarm(o, player.carrying ? 'A body! Stop right there!' : 'You there, who are you? Intruder!');
+      } else if (!o.alarmed) o.suspicion = Math.max(0, o.suspicion - sus.decay * dt);
+    }
+    // bodies lying in the open
+    for (const b of people) {
+      if (!down(b) || b.hidden || b.found || b.id === player.carrying) continue;
+      for (const o of people) {
+        if (o === b || sees(o, b) === Infinity) continue;
+        b.found = true;
+        if (b.accident) { say(`${o.name} finds ${b.name}. A terrible accident, surely.`); break; }
+        S.stats.bodiesFound++; say(`${o.name} finds ${b.name}'s body and raises the alarm!`); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
+        break;
+      }
+    }
+  }
+
+  function combat(dt) {
+    if (!S.combat || player.dead) return;
+    for (const o of people) {
+      if (!active(o) || !o.weapon) continue;
+      const d = sees(o, player);
+      if (d > C.combat.gunRange) continue;
+      o.heading = headingTo(o, player); o.anim = 'aim';
+      o.fireIn -= dt;
+      if (o.fireIn > 0) continue;
+      o.fireIn = C.combat.fireEvery;
+      if (rand() < C.combat.accuracy) {
+        player.hp--;
+        if (player.hp <= 0) { player.dead = true; say(`${o.name} gets you. It's over.`); end('player_killed'); return; }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- events
+  const EVENTS = {
+    convoy_arrives: () => say('The convoy rolls in. The general steps out to a trumpet nobody asked for.'),
+    tribunal_opens: () => { const p = byId.prisoner; if (p && !p.freed) say('The tribunal opens. The general clears his throat for a long time.'); },
+    verdict: () => { const p = byId.prisoner; if (p && p.alive && !p.freed) say('"GUILTY!" The general bangs the gavel so hard it breaks.'); else noticeMissing(); },
+    execution: () => {
+      const p = byId.prisoner, ex = byId.executioner;
+      if (!p) return;
+      if (p.freed || p.escaped) { noticeMissing(); return; }
+      if (!p.alive) return;
+      if (ex && active(ex) && dist(p, T.where('execution_post')) < 5) { p.alive = false; p.killedBy = 'execution'; p.found = true; say('The execution goes ahead. Your comrade is gone.'); }
+      else { say('The execution is called off: nobody can find the sergeant. The general is livid.'); raiseSearch(); }
+    },
+    truck_departs: () => end('truck_departed'),
+  };
+  function noticeMissing() {
+    if (S.warned) return;
+    S.warned = true; say('The prisoner is missing! The officers are furious, but dinner goes ahead.');
+  }
+  function poisonEvent(id) {
+    for (const pz of poisonable) {
+      if (pz.event !== id || !pz.poisoned || pz.used) continue;
+      pz.used = true;
+      for (const v of pz.victims.map((k) => byId[k]).filter(Boolean)) {
+        if (!active(v) || v.room !== pz.room) continue;
+        v.alive = false; v.accident = true; v.killedBy = 'poison'; S.stats.accidents++;
+        say(`${v.name} tries the ${pz.label.toLowerCase()} and keels over.`);
+      }
+    }
+  }
+  function fireEvents() {
+    const min = S.t / 60;
+    for (const e of day.events) {
+      if (e.at > min || S.fired.has(e.id)) continue;
+      S.fired.add(e.id);
+      EVENTS[e.id]?.(e); poisonEvent(e.id);
+      if (S.over) return;
+    }
+    // in an evacuation the truck leaves as soon as the general (or whatever's left of the leadership) is aboard
+    if (S.combat && !S.over) {
+      const vips = people.filter((p) => p.vip && p.alive && p.conscious);
+      if (vips.length && vips.every((p) => p.boarded)) end('truck_departed');
+    }
+  }
+
+  // ---------------------------------------------------------------- the player
+  function movePlayer(dt) {
+    const { dx, dz } = player.input, m = Math.hypot(dx, dz);
+    if (m < 0.15 || player.dead) return;
+    if (player.room) player.room = null;
+    const sp = (player.carrying ? C.speed.playerCarrying : C.speed.player) * Math.min(1, m) * dt;
+    const nx = player.x + (dx / m) * sp, nz = player.z + (dz / m) * sp;
+    player.heading = Math.atan2(dx, dz);
+    if (walkable(T.plan, nx, nz)) { player.x = nx; player.z = nz; }
+    else if (walkable(T.plan, nx, player.z)) player.x = nx;
+    else if (walkable(T.plan, player.x, nz)) player.z = nz;
+    if (player.carrying) { const b = byId[player.carrying]; b.x = player.x; b.z = player.z; b.room = null; }
+  }
+  const reachable = (p) => p.room === player.room && (player.room || dist(p, player) <= C.interact.reach);
+  const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
+  const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
+
+  function attack(p, kill) {
+    const melee = heldItem()?.kind === 'melee';
+    const others = witnesses([p.id]);
+    if (!(behind(p) || p.suspicion < 0.5 || melee)) { alarm(p, 'Get off me! Guards!'); return false; }
+    if (kill) { p.alive = false; p.killedBy = 'player'; } else p.conscious = false;
+    p.task = null; p.moving = null;
+    say(kill ? `You take out ${p.name}.` : `You knock out ${p.name}.`);
+    for (const o of others) alarm(o, kill ? 'Murder!' : 'He attacked him!');
+    return true;
+  }
+
+  // the player turns to aim, so any target in range and line of sight will do
+  const canShoot = (p) => active(p) && !p.hidden && (player.room || p.room ? p.room === player.room : dist(p, player) <= C.combat.gunRange && lineClear(player, p));
+
+  /** What the context button can do right now: [{ type, targetId?, itemId?, stashId?, room?, label }]. */
+  function nearby() {
+    if (S.over || player.dead) return [];
+    const out = [];
+    for (const p of people) {
+      if (p.boarded || p.escaped || p.hidden || !reachable(p)) continue;
+      if (p.role === 'prisoner') {
+        if (p.alive && !p.freed) {
+          const caged = p.room === 'holding_cell';
+          const guarded = people.some((e) => e.role === 'escort' && active(e) && dist(e, p) < 6 && !(p.room && e.room !== p.room));
+          if (caged && !player.items.includes('cell_key')) out.push({ type: 'free', targetId: p.id, label: 'Free your comrade (needs the cell key)', disabled: true });
+          else if (!caged && guarded) out.push({ type: 'free', targetId: p.id, label: 'Free your comrade (deal with his escort first)', disabled: true });
+          else out.push({ type: 'free', targetId: p.id, label: 'Free your comrade' });
+        }
+        continue;
+      }
+      if (active(p)) {
+        out.push({ type: 'knockout', targetId: p.id, label: `Knock out ${p.name}` });
+        out.push({ type: 'eliminate', targetId: p.id, label: `Eliminate ${p.name}` });
+      } else {
+        if (p.outfit !== 'underwear' && p.outfit !== player.outfit) out.push({ type: 'take_outfit', targetId: p.id, label: `Take the ${outfits[p.outfit]?.label ?? p.outfit} outfit` });
+        if (p.weapon) out.push({ type: 'take_gun', targetId: p.id, label: `Take ${p.name}'s ${p.weapon}` });
+        if (!player.carrying) out.push({ type: 'drag', targetId: p.id, label: `Drag ${p.name}` });
+      }
+    }
+    if (player.carrying) {
+      out.push({ type: 'drop', label: 'Drop the body' });
+      for (const [id, s] of Object.entries(stashes)) {
+        if (id.startsWith('$') || player.room) continue;
+        const at = T.where(id), used = people.filter((p) => p.hidden && p.stash === id).length;
+        if (dist(at, player) <= C.interact.stashReach && used < s.capacity) out.push({ type: 'hide_body', stashId: id, label: `Hide the body in the ${s.kind}` });
+      }
+    }
+    for (const i of items) if (nearItem(i)) out.push({ type: 'pick_up', itemId: i.id, label: `Pick up ${i.label}` });
+    const held = heldItem();
+    if (held?.kind === 'poison') for (const pz of poisonable) if (pz.room === player.room && !pz.poisoned) out.push({ type: 'use_item', itemId: held.id, targetId: pz.id, label: `Poison the ${pz.label.toLowerCase()}` });
+    if (held?.kind === 'distraction') out.push({ type: 'use_item', itemId: held.id, label: `Throw the ${held.label.toLowerCase()}` });
+    if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
+    if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
+    if (player.room) out.push({ type: 'exit', label: 'Step outside' });
+    if (!byId.general?.alive) for (const k of day.player.exfil ?? []) if (!player.room && dist(T.where(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
+    return out;
+  }
+
+  /** The player does something. Returns true if it happened. */
+  function act(a) {
+    if (S.over || player.dead || !a) return false;
+    const p = a.targetId ? byId[a.targetId] : null;
+    const ok = nearby().find((n) => n.type === a.type && (n.targetId ?? null) === (a.targetId ?? null) && (n.itemId ?? null) === (a.itemId ?? null) && (n.stashId ?? null) === (a.stashId ?? null) && (n.room ?? null) === (a.room ?? null) && !n.disabled);
+    switch (a.type) {
+      case 'move': player.input = { dx: +a.dx || 0, dz: +a.dz || 0 }; return true;
+      case 'equip': if (player.items.includes(a.itemId)) { player.held = a.itemId; return true; } return false;
+    }
+    if (!ok) return false;
+    switch (a.type) {
+      case 'knockout': return attack(p, false);
+      case 'eliminate': return attack(p, true);
+      case 'take_outfit': {
+        player.outfit = p.outfit; p.outfit = 'underwear';
+        for (const id of p.carries.splice(0)) { player.items.push(id); itemById[id].holder = 'player'; }
+        say(`You're now dressed as a ${outfits[player.outfit]?.label.toLowerCase() ?? player.outfit}.`);
+        for (const o of witnesses([p.id])) alarm(o, 'Why is he undressing that man?');
+        return true;
+      }
+      case 'take_gun': {
+        const id = `${p.weapon}_${p.id}`;
+        items.push(itemById[id] = { id, kind: 'gun', label: p.weapon === 'rifle' ? 'Rifle' : 'Pistol', holder: 'player' });
+        p.weapon = null; player.items.push(id); player.held = id; return true;
+      }
+      case 'drag': player.carrying = p.id; p.room = null; return true;
+      case 'drop': player.carrying = null; return true;
+      case 'hide_body': {
+        const b = byId[player.carrying]; b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; player.carrying = null;
+        say(`${b.name} is out of sight.`); return true;
+      }
+      case 'pick_up': { const i = itemById[a.itemId]; i.holder = 'player'; player.items.push(i.id); player.held = i.id; say(`Picked up: ${i.label}.`); return true; }
+      case 'use_item': {
+        const i = itemById[a.itemId];
+        if (i.kind === 'poison') {
+          const pz = poisonable.find((x) => x.id === a.targetId); pz.poisoned = true; i.used = true;
+          player.items = player.items.filter((x) => x !== i.id); player.held = null;
+          say(`You tip the poison into the ${pz.label.toLowerCase()}.`);
+          for (const o of witnesses()) alarm(o, 'What did you put in there?');
+          return true;
+        }
+        if (i.kind === 'distraction') {
+          player.items = player.items.filter((x) => x !== i.id); player.held = null; i.used = true;
+          const at = { x: player.x + Math.sin(player.heading) * 6, z: player.z + Math.cos(player.heading) * 6 };
+          const spot = walkable(T.plan, at.x, at.z) ? at : { x: player.x, z: player.z };
+          const pulled = people.filter((o) => active(o) && !o.vip && o.role !== 'bodyguard' && o.role !== 'prisoner' && !o.room && dist(o, spot) <= C.distraction.radius)
+            .sort((a1, b1) => dist(a1, spot) - dist(b1, spot)).slice(0, C.distraction.pulls);
+          for (const o of pulled) {
+            o.override = 'investigate';
+            const pts = findPath(T.plan, { x: o.x, z: o.z }, spot);
+            o.task = { kind: 'route', pts, i: 1, speed: 'walk', anim: 'idle', loc: null, onArrive: (q) => { q.task = { kind: 'wait', left: C.distraction.seconds, then: () => { q.override = null; q.beat = -1; } }; } };
+          }
+          say(pulled.length ? `BANG! ${pulled.map((o) => o.name).join(' and ')} go to look.` : 'BANG! Nobody comes.');
+          return true;
+        }
+        return false;
+      }
+      case 'shoot': {
+        S.stats.shots++; player.heading = headingTo(player, p);
+        for (const o of people) if (active(o) && (player.room ? o.room === player.room : !o.room && dist(o, player) <= C.combat.hearShot)) alarm(o, 'Gunfire!');
+        enterCombat();
+        if (rand() < C.combat.accuracy) { p.alive = false; p.killedBy = 'player'; p.task = null; say(`You hit ${p.name}.`); } else say('You miss.');
+        return true;
+      }
+      case 'free': {
+        p.freed = true; p.room = null; p.override = 'freed';
+        for (const o of witnesses([p.id])) alarm(o, 'The prisoner is escaping!');
+        routeTo(p, C.freedPrisoner.exitTo, 'walk', 'idle', (q) => { q.escaped = true; say('Your comrade slips over the wall. One less thing to worry about.'); });
+        say('You get your comrade free. He limps off toward the wall.');
+        if (S.t / 60 >= (day.events.find((e) => e.id === 'verdict')?.at ?? Infinity)) noticeMissing();
+        return true;
+      }
+      case 'enter': { player.room = a.room; const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
+      case 'exit': player.room = null; return true;
+      case 'exfil': end('exfil'); return true;
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- objectives, score, the end
+  function objectives() {
+    return day.objectives.map((o) => {
+      let status = 'open';
+      if (o.target) { const t = byId[o.target]; if (t && !t.alive) status = 'done'; else if (S.over && (t?.boarded || S.truckGone)) status = 'failed'; }
+      if (o.id === 'free_prisoner') { const p = byId.prisoner; status = p?.escaped || (p?.freed && p?.alive) ? 'done' : p && !p.alive ? 'failed' : 'open'; }
+      if (S.over && status === 'open') status = 'failed';
+      return { id: o.id, label: o.label, primary: !!o.primary, status };
+    });
+  }
+  function scoreRun() {
+    const sc = C.score, obj = objectives(), parts = {};
+    for (const o of obj) if (o.status === 'done') parts[o.id] = sc[o.id] ?? 0;
+    const hurt = people.filter((p) => p.role !== 'target' && p.role !== 'prisoner');
+    parts.nonTargetKilled = hurt.filter((p) => !p.alive && p.killedBy === 'player').length * sc.nonTargetKilled;
+    parts.nonTargetKnockedOut = hurt.filter((p) => p.alive && !p.conscious).length * sc.nonTargetKnockedOut;
+    parts.alarms = S.stats.alarms * sc.alarm; parts.bodiesFound = S.stats.bodiesFound * sc.bodyFound; parts.shots = S.stats.shots * sc.shotFired;
+    parts.accidents = people.filter((p) => p.role === 'target' && p.accident).length * sc.accident;
+    const total = Object.values(parts).reduce((a, b) => a + b, 0);
+    const clean = !byId.general?.alive && S.stats.alarms === 0 && S.stats.bodiesFound === 0 && S.stats.shots === 0 && hurt.every((p) => p.alive && p.conscious);
+    const rating = player.dead ? 'Killed in action' : clean ? 'Silent Assassin' : C.ratings.find((r) => total >= r.min).label;
+    return { total, parts, rating, clean };
+  }
+  function end(reason) {
+    if (S.over) return;
+    if (reason === 'truck_departed') { S.truckGone = true; for (const p of people) if (p.vip && active(p) && !p.boarded) p.boarded = true; }
+    S.over = { reason, minute: +(S.t / 60).toFixed(2) };
+    Object.assign(S.over, { objectives: objectives(), score: scoreRun() });
+    say(reason === 'exfil' ? 'You slip away over the wall.' : reason === 'truck_departed' ? 'The truck rumbles out through the gate.' : 'Mission over.');
+  }
+
+  // ---------------------------------------------------------------- the loop
+  function step(dt) {
+    S.t += dt;
+    movePlayer(dt);
+    for (const p of people) stepPerson(p, dt);
+    perceive(dt); combat(dt);
+    if (S.searchLeft > 0) S.searchLeft -= dt;
+    if (!S.over) fireEvents();
+    if (!S.over && S.t >= day.lengthMin * 60) end('truck_departed');
+  }
+  function snapshot(drain = true) {
+    const anyWary = people.some((o) => active(o) && o.suspicion >= 0.5);
+    S.alert = S.combat ? 'combat' : S.searchLeft > 0 ? 'search' : anyWary ? 'suspicious' : 'calm';
+    const log = S.log; if (drain) S.log = [];
+    return {
+      clockMin: +(S.t / 60).toFixed(3), alert: S.alert, warned: S.warned, over: S.over, log,
+      people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
+        anim: down(p) ? 'down' : p.moving ?? p.anim, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped,
+        suspicion: +p.suspicion.toFixed(3), weapon: p.weapon })),
+      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead },
+      items: items.filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
+      objectives: objectives(), stats: { ...S.stats },
+    };
+  }
+  function tick(dtSeconds) {
+    let left = Math.max(0, dtSeconds) * C.timeScale;
+    while (left > 1e-9 && !S.over) { const dt = Math.min(C.step, left); step(dt); left -= dt; }
+    return snapshot();
+  }
+  /** Debug/test hook: put the player somewhere (a location key or {x, z}). */
+  function teleport(to) {
+    if (typeof to === 'string') { const at = place(to); player.x = at.x; player.z = at.z; player.room = at.room; }
+    else { player.x = to.x; player.z = to.z; player.room = to.room ?? null; }
+    return snapshot();
+  }
+  /** Debug/test hook: { outfit, items: [ids], invisible: bool }. */
+  function debug(o = {}) {
+    if (o.outfit) player.outfit = o.outfit;
+    for (const id of o.items ?? []) { const i = itemById[id]; if (i) { i.holder = 'player'; if (!player.items.includes(id)) player.items.push(id); player.held = id; } }
+    if (o.invisible != null) C.debug.invisiblePlayer = !!o.invisible;
+    return snapshot(false);
+  }
+  return { tick, act, nearby, teleport, debug, town: T, config: C, get state() { return snapshot(false); } };
+}
