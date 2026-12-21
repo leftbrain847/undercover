@@ -26,6 +26,8 @@ Action types from `nearby()`: knockout, eliminate, take_outfit, take_gun, drag, 
 
 Debug and tests: `sim.teleport(locationKey | {x, z, room})`, `sim.debug({ outfit, items, invisible })`.
 
+`over.recap` (end of run): an array of `{ min, kind, text }`, kinds `spotted` (the first person to raise the alarm and why), `alarm`, `body` (each body found), `combat`, then one `end` line (truck left, slipped away, shot). At most `SIM.recap.maxLines`; all wording is in `SIM.recap`.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.
