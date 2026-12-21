@@ -4,7 +4,7 @@
 import DAY from '../../data/day.json' with { type: 'json' };
 import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
-import { walkable, findPath } from '../town/town_plan.js';
+import { walkable, findPath, seeThroughAt } from '../town/town_plan.js';
 import { SIM, mergeConfig } from './config.js';
 import { perimeterExit } from './perimeter.js';
 
@@ -148,7 +148,7 @@ function buildSim(opts, C) {
   // ---------------------------------------------------------------- seeing
   function lineClear(a, b) {
     const d = dist(a, b), n = Math.ceil(d / C.vision.losStep);
-    for (let i = 1; i < n; i++) { const t = i / n; if (!walkable(T.plan, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
+    for (let i = 1; i < n; i++) { const t = i / n; if (!seeThroughAt(T.plan, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
     return true;
   }
   /** Can observer o see a thing at {x, z, room}? Returns the distance (Infinity if not). */

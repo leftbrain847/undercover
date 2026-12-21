@@ -489,5 +489,118 @@
    "kind": "closet",
    "capacity": 1
   }
+ },
+ "objects": {
+  "$comment": "Occupied-town props from 3D_engine's 1924 kit, in metres: {kind, at:[x,z], heading}. They go in the engine town spec as `objects` when the town moves onto planTown; solid kinds block the walk grid by footprint (engine PROP_SOLID).",
+  "list": [
+   {
+    "kind": "checkpoint_barrier",
+    "at": [
+     30,
+     -1.0
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sentry_box",
+    "at": [
+     22.0,
+     -0.9
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sentry_box",
+    "at": [
+     38.0,
+     -0.9
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sandbag_wall",
+    "at": [
+     24.6,
+     1.4
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sandbag_wall",
+    "at": [
+     37.4,
+     1.4
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "flagpole",
+    "at": [
+     38.6,
+     76.6
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sandbag_wall",
+    "at": [
+     38.6,
+     84.1
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sandbag_wall",
+    "at": [
+     40.6,
+     84.1
+    ],
+    "heading": 0
+   },
+   {
+    "kind": "sandbag_wall",
+    "at": [
+     42.6,
+     84.1
+    ],
+    "heading": 0
+   }
+  ]
+ },
+ "wallWire": {
+  "$comment": "barbed wire along the perimeter wall's top, in metres: runs of 2 m from a to b at the wall's height; the gate gap is skipped",
+  "runs": [
+   {
+    "from": [
+     8,
+     -3
+    ],
+    "to": [
+     26,
+     -3
+    ]
+   },
+   {
+    "from": [
+     34,
+     -3
+    ],
+    "to": [
+     52,
+     -3
+    ]
+   },
+   {
+    "from": [
+     93,
+     -3
+    ],
+    "to": [
+     93,
+     15
+    ]
+   }
+  ],
+  "y": 4.9
  }
 }

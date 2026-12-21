@@ -163,6 +163,9 @@ export function blockRect(plan, rect) {
   (plan.blocks ??= []).push(rect);
 }
 
+/** Can a line of sight pass over this point? Like walkable(), but only walls, water and tall props stop it (plan.sight, if set). */
+export function seeThroughAt(plan, x, z) { const G = plan.grid, [i, j] = cellOf(G, x, z); return (plan.sight ? (i < 0 || j < 0 || i >= G.nx || j >= G.nz ? 0 : plan.sight[j * G.nx + i]) : costAt(G, i, j)) > 0; }
+
 /** A place's plan entry by place id. */
 export const placeOf = (plan, id) => plan.places.find((p) => p.id === id) ?? null;
 

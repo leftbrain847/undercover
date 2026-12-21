@@ -21,7 +21,8 @@ import { viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextVie
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
 import { flowCount, flowWarmth, createFlowSound } from './flow.js';
 import { createGovernor } from './perf.js';
-import { itemPickup, animatePickup } from './props3d.js';
+import { itemPickup, animatePickup, buildFx } from './props.js';
+import { updateFlames } from '../../vendor/3d_engine/flame.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -39,6 +40,7 @@ const town = makeTown();
 const town3d = buildTown3D(town);
 scene.add(town3d.group);
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
+const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
@@ -217,6 +219,7 @@ renderer.setAnimationLoop((now) => {
     camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false;
   }
   const T4 = performance.now();
+  updateFlames(now / 1000, dt, renderer);
   renderer.render(scene, camera);
   const T5 = performance.now();
   if (stats) { const P = stats.p ??= { sim: 0, crowd: 0, real: 0, rest: 0, draw: 0 }; P.sim += T1 - T0; P.crowd += T2 - T1; P.real += T3 - T2; P.rest += T4 - T3; P.draw += T5 - T4; }
