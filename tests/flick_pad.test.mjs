@@ -49,3 +49,33 @@ test('target: straight ahead beats a slightly nearer person off to the side (the
   const t = armTargets([{ type: 'knockout', targetId: 'busboy' }, { type: 'knockout', targetId: 'cook' }], player, people);
   assert.equal(t.up.targetId, 'cook');
 });
+
+test('after a tackle lands and busy ends, ◀ takes the outfit and ▼ drags the body, even if the hero is drawn facing away', async () => {
+  const { createSim } = await import('../src/sim/index.js');
+  const sim = createSim({ seed: 1 }); let s = sim.tick(0.1);
+  const g = s.people.find((p) => p.role === 'bodyguard' && !p.room);
+  sim.debug({ invisible: true });
+  sim.teleport({ x: g.x - Math.sin(g.heading), z: g.z - Math.cos(g.heading) }); // a metre behind him
+  sim.act({ type: 'move', dx: Math.sin(g.heading) * 0.01, dz: Math.cos(g.heading) * 0.01 }); sim.tick(0.05); sim.act({ type: 'move', dx: 0, dz: 0 });
+  const ko = sim.nearby().find((n) => n.type === 'knockout' && n.targetId === g.id);
+  assert.ok(sim.act(ko), 'the tackle is accepted');
+  const log = [];
+  for (let i = 0; i < 40; i++) { s = sim.tick(0.25); log.push(...s.log.map((l) => l.text ?? l)); if (!s.player.busy) break; }
+  assert.ok(log.some((t) => /You knock out/.test(t)), `the tackle lands: ${log.join(' / ')}`);
+  assert.equal(s.player.busy, null);
+  const nb = sim.nearby(), t = armTargets(nb, s.player, s.people);
+  assert.equal(t.left?.type, 'take_outfit'); assert.equal(t.left.targetId, g.id);
+  assert.equal(t.down?.type, 'drag'); assert.equal(t.down.targetId, g.id);
+  // in a room the hero is drawn at a fixed spot facing elsewhere, and the body where its fall left it
+  const where = new Map([['player', { x: s.player.x + 5, z: s.player.z, heading: s.player.heading + Math.PI }], [g.id, { x: g.x + 9, z: g.z - 9 }]]);
+  const t2 = armTargets(nb, s.player, s.people, where);
+  assert.equal(t2.left?.targetId, g.id, 'the downed body is still offered'); assert.equal(t2.down?.targetId, g.id);
+});
+
+test('while carrying a body, ◀ takes the outfit of another body nearby first', () => {
+  const people = [{ id: 'a', x: 0, z: 0, conscious: false }, { id: 'b', x: 1.5, z: 0, conscious: false }];
+  const me = { x: 0, z: 0, heading: Math.PI, carrying: 'a' };
+  const nb = [{ type: 'take_outfit', targetId: 'a' }, { type: 'take_outfit', targetId: 'b' }];
+  assert.equal(armTargets(nb, me, people).left.targetId, 'b');
+  assert.equal(armTargets([nb[0]], me, people).left.targetId, 'a', 'the carried body when it is the only one');
+});
