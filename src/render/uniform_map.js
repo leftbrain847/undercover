@@ -1,6 +1,7 @@
 import { crowdSkin } from '../../vendor/3d_engine/crowd_skin.js';
 import { SIM } from '../sim/config.js';
 import { takedown } from '../../vendor/3d_engine/takedowns.js';
+import { wallMove } from '../../vendor/3d_engine/moves.js';
 
 // Which 3D_engine outfit each sim outfit key wears (docs/decisions/sim_interface.md): the 1924 kit's uniform cuts and
 // staff cuts, with J's rank colours. Pure data and lookups, no three.js, so tests can check every key.
@@ -47,7 +48,7 @@ export function scriptedActions(me, byId, td = takedown) {
   else if (me.carrying) { out.set(me.id, { action: 'drag' }); if (byId.has(me.carrying)) out.set(me.carrying, { action: 'dragged' }); }
   return out;
 }
-const C_BUSY = { take_outfit: 'change_outfit', hide_body: 'hide_body', free: 'untie' };
+const C_BUSY = { take_outfit: 'change_outfit', hide_body: 'hide_body', free: 'untie', vault: wallMove(SIM.vault.wallHeight)?.action ?? 'vault' }; // the wall's engine clip (climb_140 for the 1.5 m terrace wall)
 
 /** The engine motion action for a sim person: { action, params }. scripted: scriptedActions(); fell: the fall he played. */
 export function motionFor(p, scripted = null, fell = null, C = MOTION_MAP) {

@@ -54,10 +54,13 @@ export const SIM = {
   // what the player can do (tonight's MVP: tackle, change clothes, move and hide bodies, free the prisoner, doors).
   // Items, poison, distractions and guns already work in the sim: add their action types here as their art lands
   // (pick_up, equip, use_item, take_gun, shoot, eliminate).
-  actions: ['knockout', 'take_outfit', 'drag', 'drop', 'hide_body', 'free', 'dress_comrade', 'enter', 'exit', 'exfil'],
+  actions: ['knockout', 'take_outfit', 'drag', 'drop', 'hide_body', 'free', 'dress_comrade', 'enter', 'exit', 'exfil', 'vault'],
+  // over a wall that is low enough to climb (the terrace wall, 1.5 m: the engine's baked 1.4 m climb, 3D_engine moves.js wallMove):
+  // within `reach` m of it, the far side must be open ground `landing` m past its face; the climb clip is `actionSeconds.vault` s
+  vault: { reach: 1.4, landing: 0.7, wallHeight: 1.5 },
   // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
   // illegal one while it plays raises the alarm
-  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5 },
+  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5, vault: 2.2 },
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next

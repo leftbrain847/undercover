@@ -97,5 +97,6 @@ export function makeTown(data = TOWN_DATA, spec = TOWN_SPEC) {
   /** The terrace (retaining) wall in game metres, for the opening climb: { a, b, height, thick, top }. */
   const R = plan.walls.find((w) => w.kind === 'retaining'), s0 = R.segments[0];
   town.retaining = { a: { x: s0.x0 - off, z: s0.z0 - off }, b: { x: s0.x1 - off, z: s0.z1 - off }, height: R.height, thick: R.thickness, top: R.height };
+  town.vaultWalls = [{ id: 'terrace', a: town.retaining.a, b: town.retaining.b, thick: town.retaining.thick }]; // walls the player can climb (sim: vaultPoint)
   return town;
 }

@@ -359,6 +359,21 @@ function buildSim(opts, C) {
   // the player turns to aim, so any target in range and line of sight will do
   const canShoot = (p) => active(p) && !p.hidden && (player.room || p.room ? p.room === player.room : dist(p, player) <= C.combat.gunRange && lineClear(player, p));
 
+  /** A wall you can climb from here: { id, x, z } where you land, or null (T.vaultWalls: { id, a, b, thick }). */
+  function vaultPoint() {
+    const V = C.vault;
+    for (const w of T.vaultWalls ?? []) {
+      const dx = w.b.x - w.a.x, dz = w.b.z - w.a.z, L2 = dx * dx + dz * dz || 1, t = ((player.x - w.a.x) * dx + (player.z - w.a.z) * dz) / L2;
+      if (t < 0 || t > 1) continue;
+      const fx = w.a.x + t * dx, fz = w.a.z + t * dz, off = Math.hypot(player.x - fx, player.z - fz); // off the wall's centre line
+      if (off > V.reach + w.thick / 2) continue;
+      const side = (player.x - fx) * -dz + (player.z - fz) * dx >= 0 ? 1 : -1, n = Math.hypot(dx, dz) || 1, k = -side * (w.thick / 2 + V.landing) / n;
+      const lx = fx + -dz * k, lz = fz + dx * k;
+      if (T.walkable(lx, lz)) return { id: w.id, x: lx, z: lz };
+    }
+    return null;
+  }
+
   /** What the context button can do right now: [{ type, targetId?, itemId?, stashId?, room?, label }]. */
   function nearby() {
     if (S.over || player.dead || player.busy) return [];
@@ -407,6 +422,7 @@ function buildSim(opts, C) {
     if (held?.kind === 'distraction') out.push({ type: 'use_item', itemId: held.id, label: `Throw the ${held.label.toLowerCase()}` });
     if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
     if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
+    if (!player.room && !player.carrying) { const v = vaultPoint(); if (v) out.push({ type: 'vault', wallId: v.id, label: 'Climb over the wall' }); }
     if (player.room) out.push({ type: 'exit', label: 'Step outside' });
     if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(W(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
     return out.filter((n) => C.actions.includes(n.type));
@@ -417,7 +433,7 @@ function buildSim(opts, C) {
     if (S.over || player.dead || !a) return false;
     if (player.busy) return false; // locked into an action
     const p = a.targetId ? byId[a.targetId] : null;
-    const ok = nearby().find((n) => n.type === a.type && (n.targetId ?? null) === (a.targetId ?? null) && (n.itemId ?? null) === (a.itemId ?? null) && (n.stashId ?? null) === (a.stashId ?? null) && (n.room ?? null) === (a.room ?? null) && !n.disabled);
+    const ok = nearby().find((n) => n.type === a.type && (n.targetId ?? null) === (a.targetId ?? null) && (n.itemId ?? null) === (a.itemId ?? null) && (n.stashId ?? null) === (a.stashId ?? null) && (n.room ?? null) === (a.room ?? null) && (n.wallId ?? null) === (a.wallId ?? null) && !n.disabled);
     switch (a.type) {
       case 'move': player.input = { dx: +a.dx || 0, dz: +a.dz || 0 }; return true;
       case 'equip': if (player.items.includes(a.itemId)) { player.held = a.itemId; return true; } return false;
@@ -448,6 +464,7 @@ function buildSim(opts, C) {
         items.push(itemById[id] = { id, kind: 'gun', label: p.weapon === 'rifle' ? 'Rifle' : 'Pistol', holder: 'player' });
         p.weapon = null; player.items.push(id); player.held = id; return true;
       }
+      case 'vault': { const v = vaultPoint(); startBusy('vault', null, false, () => { player.x = v.x; player.z = v.z; }); return true; }
       case 'drag': player.carrying = p.id; p.room = null; return true;
       case 'drop': { const b = byId[player.carrying], at = behindPlayer(); b.x = at.x; b.z = at.z; player.carrying = null; return true; } // where it was drawn, not thrown
       case 'hide_body': {
