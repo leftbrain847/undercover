@@ -55,10 +55,11 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - 02:58 3D_engine #151 (E1 #15): town spec `objects` (props, parked vehicles), open-lot dressing placed by the plan, walk grid blocks every solid by its footprint, `blockSolids` at run time (town and room grids); trees built but off (#157).
 - 02:59 3D_engine #156 (E1 reuse): lantern and ember flames, smoke, wine and soup spills, `kit1924.periodFurniture`; CATALOG "Reuse for 1924" notes every item on J's list. Lab: ?item=reuse_1924.
 - 03:03 3D_engine #147 (E1 #12): occupied-town props: sandbag wall, checkpoint barrier, sentry box, flagpole, barbed wire (2 m wall-top runs); placeable as town objects. Lab: ?item=occupied_town.
+- 03:40 3D_engine #157 (E1 #15): trees block the walk grid round their trunks (`TOWN_DRESS.solid.tree: true`); J OK'd the test-probe move (walled-off park test now probes (25.5, 1.5), off the trunk). High risk: independent review PASS WITH NITS, nits applied, rebased, green CI.
 
 ## Summary: 3D World 0.0.06 (3D_engine lanes E0, E1), 03:05
 - **Done (merged, green CI):** E0 docs #138; E1 #12 street kit #140, vehicles and horses #144, occupied-town props #147; #15 solid objects #151; #6/#7 walkable, phone-framed interiors #153; finished rooms #155; reuse first #156. Every capability has its CATALOG.md entry.
-- **Held for J:** #157 trees as walk-grid solids. It moves one probe point in an existing test (tests/town_walk.test.mjs), so it needs your OK; an independent review passed it with nits, all applied.
+- **#157 trees as walk-grid solids:** merged at 03:40 after J's OK (moves one probe point in tests/town_walk.test.mjs off the trunk); independent review passed it with nits, all applied. Nothing of E1 is held now.
 - **CI flake (not fixed):** tests/no_alloc.mjs's retained-heap check fails at random on CI. #147 and #151 each had one red run from it; I didn't re-run them. Both then needed real rebases (conflicts after other merges), and both CI runs on the rebased commits passed, so they merged on fully green CI. The flake itself is still there: #150 (the E2/E3 session's diagnostic) waits on your OK.
 - **For U3 (Undercover):** re-vendor with `--kits=1924,football` (add `street_1924` if Undercover wants the Poly Haven props, surfaces and sky, ~16 MB). The town's walk grid now blocks stalls, monument, fences and spec objects; rooms come with `room.walk` and a camera fit.
 - **Not done in E1:** a seated-rider pose (the saddle has a seat anchor); lighting beyond the rooms' own fixtures (use the new lantern flames).
