@@ -21,9 +21,15 @@ export const SIM = {
     noticeAt: 12, // m: civilian clothes only register within this
     questionAt: 4, // m: questioning range
     warnedMult: 1.5, // everyone's quicker once the prisoner is missing
+    alertnessStep: 0.3, // each body found makes everyone this much quicker for the rest of the run (x1.3, x1.6, ...)
+    alertnessMax: 3, // bodies found beyond this add nothing more
   },
   alert: { searchSeconds: 45 },
   interact: { reach: 1.6, stashReach: 2.2, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
+  // what the player can do (tonight's MVP: tackle, change clothes, move and hide bodies, free the prisoner, doors).
+  // Items, poison, distractions and guns already work in the sim: add their action types here as their art lands
+  // (pick_up, equip, use_item, take_gun, shoot, eliminate).
+  actions: ['knockout', 'take_outfit', 'drag', 'drop', 'hide_body', 'free', 'enter', 'exit', 'exfil'],
   // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
   // illegal one while it plays raises the alarm
   actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5 },
@@ -31,7 +37,7 @@ export const SIM = {
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   freedPrisoner: { exitTo: 'player_start' },
   score: {
-    kill_general: 5000, free_prisoner: 3000, kill_colonel: 1500, kill_major: 1500,
+    take_general: 5000, free_prisoner: 3000, take_pompa: 1500, take_ruffo: 1500,
     nonTargetKilled: -1000, nonTargetKnockedOut: -250, alarm: -200, bodyFound: -500, shotFired: -150, accident: 500,
   },
   debug: { invisiblePlayer: false }, // tests and dev: nobody can see the player

@@ -3,7 +3,7 @@
  "lengthMin": 20,
  "player": {
   "start": "player_start",
-  "outfit": "civilian",
+  "outfit": "hero",
   "hp": 4,
   "exfil": [
    "player_start"
@@ -11,8 +11,8 @@
  },
  "objectives": [
   {
-   "id": "kill_general",
-   "label": "Eliminate General Bombasto",
+   "id": "take_general",
+   "label": "Take down General Bombasto",
    "target": "general",
    "primary": true
   },
@@ -21,13 +21,13 @@
    "label": "Free your comrade before the execution"
   },
   {
-   "id": "kill_colonel",
-   "label": "Eliminate Colonel Pompa",
+   "id": "take_pompa",
+   "label": "Take down Colonel Pompa",
    "target": "colonel"
   },
   {
-   "id": "kill_major",
-   "label": "Eliminate Major Ruffo",
+   "id": "take_ruffo",
+   "label": "Take down Colonel Ruffo",
    "target": "major"
   }
  ],
@@ -71,7 +71,7 @@
    "name": "General Bombasto",
    "role": "target",
    "outfit": "general",
-   "rank": 6,
+   "rank": 3,
    "vip": true,
    "start": "convoy_stop",
    "schedule": [
@@ -110,8 +110,8 @@
    "id": "colonel",
    "name": "Colonel Pompa",
    "role": "target",
-   "outfit": "officer",
-   "rank": 5,
+   "outfit": "colonel",
+   "rank": 2,
    "vip": true,
    "start": "convoy_stop",
    "schedule": [
@@ -142,10 +142,10 @@
   },
   {
    "id": "major",
-   "name": "Major Ruffo",
+   "name": "Colonel Ruffo",
    "role": "target",
-   "outfit": "officer",
-   "rank": 4,
+   "outfit": "colonel",
+   "rank": 2,
    "vip": true,
    "start": "convoy_stop",
    "schedule": [
@@ -170,10 +170,10 @@
   },
   {
    "id": "bodyguard_1",
-   "name": "Bodyguard Ortiz",
+   "name": "Sergeant Ortiz",
    "role": "bodyguard",
-   "outfit": "bodyguard",
-   "rank": 2,
+   "outfit": "sergeant",
+   "rank": 1,
    "armed": "rifle",
    "start": "convoy_stop",
    "schedule": [
@@ -192,10 +192,10 @@
   },
   {
    "id": "bodyguard_2",
-   "name": "Bodyguard Vega",
+   "name": "Sergeant Vega",
    "role": "bodyguard",
-   "outfit": "bodyguard",
-   "rank": 2,
+   "outfit": "sergeant",
+   "rank": 1,
    "armed": "rifle",
    "start": "convoy_stop",
    "schedule": [
@@ -298,9 +298,9 @@
   },
   {
    "id": "jailer",
-   "name": "Jailer Pardo",
+   "name": "Sergeant Pardo",
    "role": "jailer",
-   "outfit": "jailer",
+   "outfit": "sergeant",
    "rank": 1,
    "carries": [
     "cell_key"
@@ -317,10 +317,10 @@
   },
   {
    "id": "clerk",
-   "name": "Clerk Mendez",
+   "name": "Private Mendez",
    "role": "clerk",
-   "outfit": "clerk",
-   "rank": 1,
+   "outfit": "private",
+   "rank": 0,
    "start": "tribunal_room",
    "schedule": [
     {
@@ -333,10 +333,10 @@
   },
   {
    "id": "cook_1",
-   "name": "Cook Rosa",
+   "name": "Chef Rosa",
    "role": "staff",
-   "outfit": "cook",
-   "rank": 0,
+   "outfit": "chef",
+   "rank": 1,
    "start": "kitchen",
    "schedule": [
     {
@@ -349,9 +349,9 @@
   },
   {
    "id": "cook_2",
-   "name": "Cook Beto",
+   "name": "Line cook Beto",
    "role": "staff",
-   "outfit": "cook",
+   "outfit": "line_cook",
    "rank": 0,
    "start": "kitchen",
    "schedule": [
@@ -365,9 +365,9 @@
   },
   {
    "id": "waiter_1",
-   "name": "Waiter Nico",
+   "name": "Bus boy Nico",
    "role": "staff",
-   "outfit": "waiter",
+   "outfit": "bus_boy",
    "rank": 0,
    "start": "kitchen",
    "schedule": [
@@ -393,10 +393,10 @@
   },
   {
    "id": "waiter_2",
-   "name": "Waiter Ines",
+   "name": "Server Ines",
    "role": "staff",
-   "outfit": "waiter",
-   "rank": 0,
+   "outfit": "server",
+   "rank": 1,
    "start": "dining_room",
    "schedule": [
     {
@@ -495,7 +495,7 @@
   },
   {
    "id": "door_guard",
-   "name": "Corporal Paz",
+   "name": "Private Paz",
    "role": "guard",
    "outfit": "private",
    "rank": 0,

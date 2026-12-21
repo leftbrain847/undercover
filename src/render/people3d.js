@@ -44,6 +44,21 @@ export const OUTFITS = {
 
 OUTFITS.sergeant = OUTFITS.executioner;
 
+// J's rank colours (2026-12-20): general off-white with a sash, colonel dark blue, sergeant tan, private green;
+// kitchen chef > line cook, dining server > bus boy; the hero in his own 1920s clothes. Stand-ins until the
+// 3D_engine uniforms land.
+Object.assign(OUTFITS, {
+  general: { ...OUTFITS.general, coat: '#ece6d6', trousers: '#ddd5c2', hatColor: '#ece6d6', cape: null },
+  colonel: { ...OUTFITS.officer, coat: '#1f2f4f', trousers: '#18253e', hatColor: '#1f2f4f' },
+  sergeant: { coat: '#c2a878', trousers: '#a88f62', boots: '#3a2a1c', hat: 'kepi', hatColor: '#a88f62', band: '#7a1f1f', epaulettes: '#8a6a2a', moustache: true, rifle: true },
+  private: { ...OUTFITS.private, coat: '#4f6b3a', trousers: '#435c31', hatColor: '#435c31', band: '#2f4223' },
+  chef: { ...OUTFITS.cook },
+  line_cook: { ...OUTFITS.cook, hat: 'beret', hatColor: '#ffffff', belly: 1, moustache: false },
+  server: { ...OUTFITS.waiter },
+  bus_boy: { ...OUTFITS.waiter, vest: '#7a1f1f', bowtie: false, tray: false },
+  hero: { ...OUTFITS.civilian },
+});
+
 const G = {}; // shared geometries
 function geos() {
   if (G.box) return G;
@@ -211,8 +226,8 @@ export function pose(root, anim, t, C = PEOPLE) {
     const ph = t * C.walkHz * Math.PI; j.LL.hp.rotation.x = Math.sin(ph) * 0.3; j.RL.hp.rotation.x = -Math.sin(ph) * 0.3;
   } else { // idle: breathe, and pompous ranks stand chest-out with hands behind the back
     const br = Math.sin(t * 1.6) * 0.02; j.torso.rotation.x = br - (root.userData.outfit === 'general' ? 0.08 : 0);
-    if (['general', 'officer', 'bodyguard'].includes(root.userData.outfit)) { j.L.sh.rotation.x = 0.35; j.R.sh.rotation.x = 0.35; j.L.el.rotation.x = -0.9; j.R.el.rotation.x = -0.9; j.L.sh.rotation.z = -0.15; j.R.sh.rotation.z = 0.15; }
-    if (root.userData.outfit === 'waiter') { j.L.sh.rotation.x = -0.3; j.L.el.rotation.x = -1.4; }
+    if (['general', 'colonel', 'officer', 'bodyguard'].includes(root.userData.outfit)) { j.L.sh.rotation.x = 0.35; j.R.sh.rotation.x = 0.35; j.L.el.rotation.x = -0.9; j.R.el.rotation.x = -0.9; j.L.sh.rotation.z = -0.15; j.R.sh.rotation.z = 0.15; }
+    if (['waiter', 'server'].includes(root.userData.outfit)) { j.L.sh.rotation.x = -0.3; j.L.el.rotation.x = -1.4; }
   }
 }
 

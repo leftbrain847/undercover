@@ -5,7 +5,9 @@ import { createSim } from '../src/sim/index.js';
 import { makeTown } from '../src/town/world.js';
 
 const town = makeTown(); // build the walk grid once for every test
-const ghost = () => createSim({ town, config: { debug: { invisiblePlayer: true } } });
+const ALL = ['knockout', 'eliminate', 'take_outfit', 'take_gun', 'drag', 'drop', 'hide_body', 'pick_up', 'equip', 'use_item', 'shoot', 'free', 'enter', 'exit', 'exfil'];
+const ghost = (o = {}) => createSim({ town, config: { debug: { invisiblePlayer: true }, ...o } });
+const ghostAll = () => ghost({ actions: ALL }); // items, poison and guns are built but switched off for tonight's MVP
 const runTo = (sim, min, step = 2) => { let s = sim.state; while (s.clockMin < min && !s.over) s = sim.tick(step); return s; };
 const who = (s, id) => s.people.find((p) => p.id === id);
 const obj = (s, id) => s.objectives.find((o) => o.id === id).status;
@@ -19,7 +21,7 @@ test('with nobody interfering, the day runs on schedule and the general leaves a
   assert.ok(seen.some((t) => t.includes('execution goes ahead')));
   assert.equal(s.over.reason, 'truck_departed');
   assert.ok(s.over.minute >= 19.99);
-  assert.equal(obj(s, 'kill_general'), 'failed');
+  assert.equal(obj(s, 'take_general'), 'failed');
   assert.equal(obj(s, 'free_prisoner'), 'failed');
   assert.equal(s.over.score.parts.alarms, 0);
 });
@@ -43,7 +45,7 @@ test('standing in your own clothes in the plaza gets you spotted, and a rifleman
   assert.ok(s.stats.alarms >= 1);
   assert.ok(s.over, 'the leadership ran for the truck and left');
   assert.equal(s.over.reason, 'truck_departed');
-  assert.equal(obj(s, 'kill_general'), 'failed');
+  assert.equal(obj(s, 'take_general'), 'failed');
 });
 
 test('knock out both escorts on the march and free your comrade: he escapes, and the leadership notices later', () => {
@@ -71,8 +73,8 @@ test('the escort has to be dealt with before you can free him', () => {
   assert.ok(sim.nearby().some((n) => n.type === 'free' && n.disabled));
 });
 
-test('poisoning the soup pot kills the major as an accident when he tastes it', () => {
-  const sim = ghost();
+test('(items, off tonight) poisoning the soup pot takes down Colonel Ruffo as an accident when he tastes it', () => {
+  const sim = ghostAll();
   sim.teleport('crates_market');
   assert.ok(sim.act({ type: 'pick_up', itemId: 'poison_vial' }));
   sim.teleport('kitchen');
@@ -81,12 +83,12 @@ test('poisoning the soup pot kills the major as an accident when he tastes it', 
   const s = runTo(sim, 11.2, 1);
   const major = who(s, 'major');
   assert.equal(major.alive, false);
-  assert.equal(obj(s, 'kill_major'), 'done');
+  assert.equal(obj(s, 'take_ruffo'), 'done');
   assert.equal(s.stats.alarms, 0);
 });
 
-test('poisoning the pot in plain view of the cooks raises the alarm', () => {
-  const sim = createSim({ town });
+test('(items, off tonight) poisoning the pot in plain view of the cooks raises the alarm', () => {
+  const sim = createSim({ town, config: { actions: ALL } });
   sim.debug({ items: ['poison_vial'] });
   sim.teleport('kitchen');
   sim.tick(0.2);
@@ -94,24 +96,24 @@ test('poisoning the pot in plain view of the cooks raises the alarm', () => {
   assert.ok(finish(sim).stats.alarms >= 1);
 });
 
-test('dressed as a waiter, you can catch the general alone on the balcony: Silent Assassin', () => {
+test('dressed as a server, you can catch the general alone on the balcony and tackle him: Silent Assassin', () => {
   const sim = ghost();
-  runTo(sim, 17.2, 1); // the waiter has served him and gone back to the kitchen
-  sim.debug({ outfit: 'waiter', invisible: false });
+  runTo(sim, 17.2, 1); // the server has brought his drink and gone back to the kitchen
+  sim.debug({ outfit: 'server', invisible: false });
   sim.teleport('balcony');
-  assert.ok(sim.act({ type: 'eliminate', targetId: 'general' }));
+  assert.ok(sim.act({ type: 'knockout', targetId: 'general' }));
   let s = finish(sim);
-  assert.equal(who(s, 'general').alive, false);
+  assert.equal(who(s, 'general').conscious, false);
   sim.act({ type: 'exit' });
   sim.teleport('player_start'); sim.debug({ invisible: true });
   assert.ok(sim.act({ type: 'exfil' }));
   s = sim.state;
   assert.equal(s.over.reason, 'exfil');
-  assert.equal(obj(s, 'kill_general'), 'done');
+  assert.equal(obj(s, 'take_general'), 'done');
   assert.equal(s.over.score.rating, 'Silent Assassin');
 });
 
-test('the general knows his own uniform: wearing an officer outfit near a jailer gets seen through, near a private it does not', () => {
+test("a colonel's uniform is seen through by a sergeant up close, but a private just salutes", () => {
   const near = (otherId, outfit, min) => {
     const sim = ghost();
     const s = runTo(sim, min, 1);
@@ -120,12 +122,12 @@ test('the general knows his own uniform: wearing an officer outfit near a jailer
     for (let i = 0; i < 10; i++) sim.tick(0.2);
     return who(sim.state, otherId).suspicion;
   };
-  assert.ok(near('jailer', 'officer', 0.2) > 0.5, 'the jailer sees through a fake officer');
-  assert.equal(near('gate_guard_1', 'officer', 0.2), 0, 'a private salutes a fake officer');
+  assert.ok(near('jailer', 'colonel', 0.2) > 0.5, 'Sergeant Pardo sees through a fake colonel');
+  assert.equal(near('gate_guard_1', 'colonel', 0.2), 0, 'a private salutes a fake colonel');
 });
 
-test('a shot fired starts combat and the leadership flees early', () => {
-  const sim = ghost();
+test('(guns, off tonight) a shot fired starts combat and the leadership flees early', () => {
+  const sim = ghostAll();
   let s = runTo(sim, 4, 1);
   sim.teleport(who(s, 'patrol_1').room ?? who(s, 'patrol_1'));
   assert.ok(sim.act({ type: 'knockout', targetId: 'patrol_1' }));
@@ -138,7 +140,7 @@ test('a shot fired starts combat and the leadership flees early', () => {
   assert.equal(s.stats.shots, 1);
   s = runTo(sim, 20, 1);
   assert.ok(s.over.reason === 'player_killed' || s.over.minute < 20, `ended ${s.over.reason} at ${s.over.minute}`);
-  assert.equal(obj(s, 'kill_general'), 'failed');
+  assert.equal(obj(s, 'take_general'), 'failed');
 });
 
 test('a takedown takes time: the player is locked in, the victim is seized, then drops', () => {
@@ -169,4 +171,38 @@ test('anyone who sees a takedown while it plays raises the alarm', () => {
   sim.debug({ invisible: false }); // cook_2, the major and the waiter are standing right there
   const s = finish(sim);
   assert.ok(s.stats.alarms >= 1);
+});
+
+test('tonight the player can only tackle, change clothes, move and hide bodies, free the prisoner and use doors', () => {
+  const sim = ghost();
+  sim.teleport('kitchen');
+  const types = new Set(sim.nearby().map((n) => n.type));
+  assert.ok(types.has('knockout'));
+  for (const t of ['eliminate', 'pick_up', 'use_item', 'shoot']) assert.ok(!types.has(t), t);
+  assert.equal(sim.act({ type: 'eliminate', targetId: 'cook_1' }), false);
+});
+
+test('a higher rank in your own chain stops and questions you; other chains do not', () => {
+  const sus = (otherId, outfit, min) => {
+    const sim = ghost(); const s = runTo(sim, min, 1);
+    sim.debug({ outfit, invisible: false });
+    sim.teleport(who(s, otherId).room ?? who(s, otherId));
+    for (let i = 0; i < 10; i++) sim.tick(0.2);
+    return who(sim.state, otherId).suspicion;
+  };
+  assert.ok(sus('cook_1', 'line_cook', 0.2) > 0, 'the chef questions a line cook');
+  assert.equal(sus('cook_2', 'chef', 0.2), 0, 'a line cook does not question the chef');
+  assert.equal(sus('cook_1', 'bus_boy', 0.2), 0, 'the chef does not question a bus boy');
+  assert.ok(sus('jailer', 'private', 0.2) > 0, 'a sergeant questions a private');
+});
+
+test('a body found raises alertness for the rest of the run but does not end it', () => {
+  const sim = ghost();
+  let s = runTo(sim, 0.3, 1);
+  sim.teleport('kitchen');
+  sim.act({ type: 'knockout', targetId: 'cook_1' });
+  s = runTo(sim, 1, 1); // the other cooks see him lying there
+  assert.equal(s.alertness, 1);
+  assert.equal(s.over, null);
+  assert.ok(['search', 'suspicious', 'calm'].includes(s.alert));
 });
