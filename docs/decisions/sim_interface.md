@@ -32,6 +32,8 @@ Challenge beat: when a watcher's `suspicion` reaches 1 he stops, faces you and s
 
 `evac`: null until combat starts, then `{ boarded, leavesIn }`. The leadership runs to the truck; once all of them are aboard the truck waits `SIM.evac.boardSeconds` (90 s) and then leaves (`over.reason` `truck_departed`). `leavesIn` is seconds left, null while they are still running. Anyone still in the open is shot at meanwhile.
 
+`over.result`: `complete` once the general is down (however the run ends), `killed` if you died, else `truck_left`. `state.prompt`: a string telling you what to do next (`SIM.prompts.slipAway` once the general is down and the run isn't over), else null.
+
 ## Tonight's MVP rules (J, 2026-12-20)
 
 - The player can only tackle (`knockout`, labelled "Tackle"), take an outfit, drag and hide bodies, free the prisoner, and use doors (`SIM.actions`). Items, poison, distractions and guns are built and tested in the sim but switched off until their art lands: add their action types to `SIM.actions`.

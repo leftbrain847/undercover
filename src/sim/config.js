@@ -54,6 +54,7 @@ export const SIM = {
   actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5 },
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
+  prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next
   evac: { boardSeconds: 90 }, // s the truck waits once the leadership is aboard (after they have run to it)
   freedPrisoner: { exitTo: 'player_start' },
   score: {
