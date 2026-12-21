@@ -25,7 +25,7 @@ export const SIM = {
     alertnessMax: 3, // bodies found beyond this add nothing more
   },
   alert: { searchSeconds: 45 },
-  interact: { reach: 1.6, stashReach: 3.0, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
+  interact: { reach: 1.6, stashReach: 3.0, dragBehind: 1.2, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
   // what the player can do (tonight's MVP: tackle, change clothes, move and hide bodies, free the prisoner, doors).
   // Items, poison, distractions and guns already work in the sim: add their action types here as their art lands
   // (pick_up, equip, use_item, take_gun, shoot, eliminate).

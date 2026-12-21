@@ -281,6 +281,8 @@ export function createSim(opts = {}) {
     else if (walkable(T.plan, player.x, nz)) player.z = nz;
     if (player.carrying) { const b = byId[player.carrying]; b.x = player.x; b.z = player.z; b.room = null; }
   }
+  // where a dragged body lies: just behind the hero (as the renderer draws it), on walkable ground
+  const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return walkable(T.plan, x, z) ? { x, z } : { x: player.x, z: player.z }; };
   const reachable = (p) => p.room === player.room && (player.room || dist(p, player) <= C.interact.reach);
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
@@ -348,6 +350,8 @@ export function createSim(opts = {}) {
         const near = s.room ? player.room === s.room : !player.room && dist(T.where(id), player) <= C.interact.stashReach;
         if (near) out.push({ type: 'hide_body', stashId: id, label: `Hide the body in the ${s.kind}` });
       }
+      // quick hide (J, 23:41): anywhere outdoors that nobody can see you, tuck the body out of sight right here
+      if (!player.room && !out.some((n) => n.type === 'hide_body') && witnesses([player.carrying]).length === 0) out.push({ type: 'hide_body', stashId: 'cover', label: 'Hide the body here' });
       out.push({ type: 'drop', label: 'Drop the body' });
     }
     for (const i of items) if (nearItem(i)) out.push({ type: 'pick_up', itemId: i.id, label: `Pick up ${i.label}` });
@@ -389,11 +393,13 @@ export function createSim(opts = {}) {
         p.weapon = null; player.items.push(id); player.held = id; return true;
       }
       case 'drag': player.carrying = p.id; p.room = null; return true;
-      case 'drop': player.carrying = null; return true;
+      case 'drop': { const b = byId[player.carrying], at = behindPlayer(); b.x = at.x; b.z = at.z; player.carrying = null; return true; } // where it was drawn, not thrown
       case 'hide_body': {
         const b = byId[player.carrying];
         startBusy('hide_body', b.id, false, () => { // still carrying while it plays, so anyone who sees it reacts to that
-          b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; b.room = stashes[a.stashId].room ?? null; player.carrying = null;
+          b.hidden = true; b.stash = a.stashId;
+          const at = a.stashId === 'cover' ? behindPlayer() : T.where(a.stashId); b.x = at.x; b.z = at.z;
+          b.room = stashes[a.stashId]?.room ?? null; player.carrying = null;
           say(`${b.name} is out of sight.`);
         });
         return true;
