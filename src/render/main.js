@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
-import { buildTown3D } from './town3d.js';
+import { buildTown3D, TOWN3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
