@@ -1,11 +1,14 @@
-// The pause sheet: one ❚❚ button opens it and the game stops (main.js stops calling sim.tick). Resume, the controls card
+// The pause sheet: one ❚❚ button opens it and the game stops (main.js stops calling sim.tick). Resume, the objectives
+// (the full list lives here; the HUD shows only the current goal), the controls card
 // (the pad's four arms and the stick drawn exactly as in game, with their words) and the camera settings.
 import { CONTROLS } from './controls.js';
 import { drawPad, drawStick } from './pad_draw.js';
+import { objectiveLines } from './hud.js';
 
 export const PAUSE = {
   title: 'Paused',
   resume: 'Resume',
+  objectivesTitle: 'Objectives',
   controlsTitle: 'Controls',
   stickLine: 'Right thumb steers. Left thumb flicks anywhere off the stick.',
   dragLine: 'Drag slowly off the stick to turn the camera.',
@@ -23,6 +26,7 @@ const css = `
 #pause h2{margin:14px 0 6px;font:600 14px -apple-system,sans-serif;text-transform:uppercase;letter-spacing:1px;opacity:.85}
 #pause .resume{width:100%;padding:12px;border-radius:12px;border:0;background:#c9a74a;color:#2a1d14;font:700 16px -apple-system,sans-serif}
 #pause canvas{display:block;width:100%;height:170px;background:linear-gradient(#5b7a4a,#3d5232);border-radius:12px}
+#pause .objs div{font-size:13px;line-height:1.5}#pause .objs .done{opacity:.6;text-decoration:line-through}#pause .objs .failed{opacity:.6;color:#e9a196}
 #pause p{margin:6px 0 0;font-size:13px;opacity:.9}
 #pause .cams{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #pause .cams button{flex:1 1 30%;padding:9px 4px;border-radius:10px;border:1px solid #c9a74a;background:transparent;color:#f6ead0;font:600 13px -apple-system,sans-serif}
@@ -32,16 +36,19 @@ const css = `
 `;
 
 /** Build the sheet. Returns { open(), close(), get open() }. */
-export function createPause(host, { onResume, controls, cams }, C = PAUSE) {
+export function createPause(host, { onResume, controls, cams, objectives }, C = PAUSE) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const root = Object.assign(document.createElement('div'), { id: 'pause', className: 'sheet' });
   root.innerHTML = `<div class="card"><h1>${C.title}</h1><button class="resume">${C.resume}</button>
+    <h2>${C.objectivesTitle}</h2><div class="objs"></div>
     <h2>${C.controlsTitle}</h2><canvas></canvas><p>${C.stickLine}</p><p>${C.dragLine}</p>
     <h2>${C.cameraTitle}</h2><div class="cams"></div><div class="cams"><button class="adjust">${C.adjust}</button></div>
     <label>${C.turnLabel}<input type="range" min="${C.turnRange[0]}" max="${C.turnRange[1]}" step="${C.turnRange[2]}" value="${CONTROLS.turn.scale}"></label></div>`;
   host.appendChild(root);
   const card = root.querySelector('canvas'), camRow = root.querySelector('.cams');
   let isOpen = false;
+  const objs = root.querySelector('.objs');
+  const markObjs = () => objs.replaceChildren(...objectiveLines(objectives?.() ?? []).map((o) => Object.assign(document.createElement('div'), { className: o.status, textContent: o.text })));
   // the presets and every saved Custom view (3D_engine camera views, via main.js); the current one highlighted
   const markCam = () => camRow.replaceChildren(...cams.list().map((c) => { const b = Object.assign(document.createElement('button'), { textContent: c.label, className: c.on ? 'on' : '' }); b.onclick = () => { cams.pick(c.id); markCam(); }; return b; }));
   root.querySelector('.adjust').addEventListener('click', () => cams.adjust());
@@ -59,7 +66,7 @@ export function createPause(host, { onResume, controls, cams }, C = PAUSE) {
   }
   const api = {
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; markCam(); drawCard(); },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; markObjs(); markCam(); drawCard(); },
     close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
     toggle() { isOpen ? api.close() : api.open(); },
     /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */

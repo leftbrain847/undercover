@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { clockText, orderObjectives, scoreLines } from '../src/render/hud.js';
+import { clockText, orderObjectives, scoreLines, currentGoal, shortLine, alertShown, objectiveLines } from '../src/render/hud.js';
 import { createSim } from '../src/sim/index.js';
 
 test('clock counts down the 20 minutes until the truck leaves', () => {
@@ -38,4 +38,21 @@ test('map marks every target and the prisoner, crosses out a downed target, and 
   assert.deepEqual(m.map((k) => k.kind), ['target', 'target', 'prisoner', 'me']);
   assert.equal(m[0].down, true); assert.equal(m[1].down, false);
   assert.deepEqual(toMap({ minX: -5, minZ: -5, maxX: 95, maxZ: 145 }, 100, 95, 145), { x: 100, y: 150 });
+});
+
+test('the HUD shows one goal: the first open primary objective in mission order', () => {
+  const sim = createSim({ seed: 1 });
+  const os = sim.tick(0).objectives, g = currentGoal(os);
+  assert.match(g.id, /general/);
+  const done = os.map((o) => (/general/.test(o.id) ? { ...o, status: 'done' } : o));
+  assert.match(currentGoal(done).id, /prisoner/, 'the next goal once the general is done');
+  assert.equal(currentGoal(os.map((o) => ({ ...o, status: 'done' }))), null);
+});
+
+test('log lines are cut short, the alert pill shows only when not calm, the pause sheet lists every objective', () => {
+  assert.equal(shortLine('x'.repeat(100)).length, 60); assert.ok(shortLine('x'.repeat(100)).endsWith('…'));
+  assert.equal(shortLine(' Halt! '), 'Halt!');
+  assert.equal(alertShown('calm'), false); assert.equal(alertShown('suspicious'), true); assert.equal(alertShown('combat'), true);
+  const sim = createSim({ seed: 1 }), os = sim.tick(0).objectives, lines = objectiveLines(os);
+  assert.equal(lines.length, os.length); assert.ok(lines[0].text.startsWith('○ '));
 });

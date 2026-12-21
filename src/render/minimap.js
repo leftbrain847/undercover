@@ -1,11 +1,12 @@
 // The translucent map, upper left: the walled town (roads and buildings) from above, every target and the prisoner,
 // and you. A target taken down is crossed out; the prisoner turns green once freed. North up, fixed scale.
 export const MINIMAP = {
-  widthPx: 92, // height follows the town's shape
-  background: 'rgba(30,20,12,0.38)', road: 'rgba(255,240,210,0.28)', building: 'rgba(255,240,210,0.16)', edge: 'rgba(255,255,255,0.45)',
+  widthPx: 46, // height follows the town's shape
+  background: 'rgba(30,20,12,0.2)', road: 'rgba(255,240,210,0.18)', building: 'rgba(255,240,210,0.1)', edge: 'rgba(255,255,255,0.3)',
+  opacity: 0.75, // the whole map
   target: '#e5483a', down: 'rgba(229,72,58,0.55)', prisoner: '#5aa9e6', freed: '#7fd16a', me: '#ffffff',
-  dotPx: 3.2,
-  spreadM: 2.5, // marks closer than this fan out
+  dotPx: 2.2,
+  spreadM: 6, // marks closer than this fan out (the map is small: about 2 px)
 };
 
 /** What the map marks: [{ kind: 'target' | 'prisoner' | 'me', x, z, down?, freed?, heading? }]. Pure. */
@@ -28,7 +29,7 @@ export function toMap(b, w, x, z) { const k = w / (b.maxX - b.minX); return { x:
 export function createMinimap(host, plan, C = MINIMAP) {
   const b = plan.bounds, w = C.widthPx, h = Math.round(w * (b.maxZ - b.minZ) / (b.maxX - b.minX));
   const canvas = Object.assign(document.createElement('canvas'), { id: 'hud-map' });
-  canvas.style.cssText = `position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:${w}px;height:${h}px;border-radius:10px;pointer-events:none`;
+  canvas.style.cssText = `position:fixed;left:calc(4px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:${w}px;height:${h}px;border-radius:6px;pointer-events:none;opacity:${C.opacity}`;
   const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   host.appendChild(canvas);
   // the town once, into an offscreen canvas

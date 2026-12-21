@@ -2,8 +2,10 @@
 // the score. Reads the sim's state only. Pure formatting helpers are exported for tests; createHud() is the DOM.
 export const HUD = {
   lengthMin: 20,
-  logSeconds: 6, // how long a log line stays
-  logMax: 4,
+  logSeconds: 4, // how long a log line stays (it fades out over its last second)
+  logMax: 2, // lines at once, bottom centre
+  logChars: 60, // a longer line is cut with …
+  goalSeconds: 4, // the current goal shows this long under the clock at the start and whenever an objective changes
   alerts: {
     calm: { label: 'Calm', color: '#7f9a4a' },
     suspicious: { label: 'Suspicious', color: '#e0a83a' },
@@ -29,27 +31,35 @@ export function orderObjectives(list) {
   const rank = (o) => (/general/.test(o.id) ? 0 : /prisoner/.test(o.id) ? 1 : o.primary ? 2 : 3);
   return [...list].sort((a, b) => rank(a) - rank(b));
 }
+/** The one goal the HUD shows: the first open primary objective in mission order (else the first open one), or null. */
+export function currentGoal(list) {
+  const os = orderObjectives(list ?? []).filter((o) => o.status === 'open');
+  return os.find((o) => o.primary) ?? os[0] ?? null;
+}
+/** A log line short enough for one line at the bottom centre. */
+export function shortLine(t, C = HUD) { const s = String(t ?? '').trim(); return s.length > C.logChars ? `${s.slice(0, C.logChars - 1).trimEnd()}…` : s; }
+/** The alert pill shows only when the town is not calm (it is the warning). */
+export function alertShown(alert) { return !!alert && alert !== 'calm'; }
+/** Objective lines for the pause sheet: '✓ label', in mission order. */
+export function objectiveLines(list, C = HUD) { return orderObjectives(list ?? []).map((o) => ({ status: o.status, text: `${C.status[o.status] ?? C.status.open} ${o.label}` })); }
+
 /** Score lines for the end screen: [label, points] with zero lines dropped. */
 export function scoreLines(score, C = HUD) {
   return Object.entries(score?.parts ?? {}).filter(([, v]) => v).map(([k, v]) => [C.scoreLabels[k] ?? k.replace(/_/g, ' '), v]);
 }
 const text = (l) => (typeof l === 'string' ? l : l?.text ?? '');
 
+// Nothing over the middle of the screen: clock, alert and goal top centre; hearts top right under the pause button;
+// log lines bottom centre between the pad and the stick.
 const css = `
-#hud-top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 8px calc(112px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.hud-pill{background:rgba(42,29,20,.72);border-radius:12px;padding:6px 10px}
-#hud-clock{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
-#hud-clock small{display:block;font-size:10px;font-weight:500;opacity:.8;letter-spacing:0}
-#hud-alert{font-size:14px;text-transform:uppercase;letter-spacing:1px;transition:background .3s}
-#hud-hp{font-size:14px;letter-spacing:2px;color:#e96a5a}
-#hud-obj{position:fixed;left:12px;top:calc(var(--map-h, 0px) + 16px + env(safe-area-inset-top));max-width:62vw;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f6ead0;pointer-events:auto}
-@media (orientation:landscape){#hud-obj{left:calc(112px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));max-width:46vw}}
-#hud-obj div{background:rgba(42,29,20,.62);border-radius:8px;padding:3px 8px;margin-bottom:3px}
-#hud-obj .done{opacity:.6;text-decoration:line-through}
-#hud-obj .failed{opacity:.6;color:#e9a196}
-#hud-obj.min div:not(:first-child){display:none}
-#hud-log{position:fixed;left:12px;right:140px;bottom:calc(196px + env(safe-area-inset-bottom));font:500 13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
-#hud-log div{transition:opacity .6s}
+#hud-top{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:52vw}
+.hud-pill{background:rgba(42,29,20,.5);border-radius:10px;padding:2px 8px}
+#hud-clock{font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+#hud-alert{font-size:10px;text-transform:uppercase;letter-spacing:1px;display:none}
+#hud-goal{font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;opacity:0;transition:opacity .8s}
+#hud-hp{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));font-size:11px;letter-spacing:1px;color:#e96a5a;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
+#hud-log{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:42vw;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+#hud-log div{transition:opacity .8s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
 #hud-end{position:fixed;inset:0;background:rgba(30,20,12,.88);display:none;align-items:center;justify-content:center;pointer-events:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0}
 #hud-end .card{width:min(88vw,380px);background:#3b2a1d;border:2px solid #c9a74a;border-radius:16px;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #hud-end h1{margin:0 0 2px;font:700 26px Georgia,"Times New Roman",serif;color:#f2d04a}
@@ -65,23 +75,23 @@ const css = `
 export function createHud(host, { onRestart } = {}, C = HUD) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const top = Object.assign(document.createElement('div'), { id: 'hud-top' });
-  top.innerHTML = '<div id="hud-clock" class="hud-pill">20:00<small>until the truck leaves</small></div><div id="hud-alert" class="hud-pill">Calm</div><div id="hud-hp" class="hud-pill"></div>';
-  const obj = Object.assign(document.createElement('div'), { id: 'hud-obj', className: 'hud-hit' });
+  top.innerHTML = '<div id="hud-clock" class="hud-pill">20:00</div><div id="hud-alert" class="hud-pill"></div><div id="hud-goal" class="hud-pill"></div>';
+  const hp = Object.assign(document.createElement('div'), { id: 'hud-hp' });
   const log = Object.assign(document.createElement('div'), { id: 'hud-log' });
   const end = Object.assign(document.createElement('div'), { id: 'hud-end' });
-  host.append(top, obj, log, end);
-  obj.addEventListener('pointerdown', () => obj.classList.toggle('min'));
-  const clock = top.querySelector('#hud-clock'), alert = top.querySelector('#hud-alert'), hp = top.querySelector('#hud-hp');
-  const lines = []; let lastObj = '', lastClock = '', lastAlert = '', lastHp = -1, ended = false;
+  host.append(top, hp, log, end);
+  const clock = top.querySelector('#hud-clock'), alert = top.querySelector('#hud-alert'), goal = top.querySelector('#hud-goal');
+  const lines = []; let lastObj = null, goalAt = -Infinity, lastClock = '', lastAlert = '', lastHp = -1, ended = false;
   return {
     update(s, now) {
       const ct = clockText(s.clockMin, C);
-      if (ct !== lastClock) { clock.firstChild.nodeValue = ct; lastClock = ct; }
-      if (s.alert !== lastAlert) { const a = C.alerts[s.alert] ?? C.alerts.calm; alert.textContent = a.label; alert.style.background = a.color; lastAlert = s.alert; }
+      if (ct !== lastClock) { clock.textContent = ct; lastClock = ct; }
+      if (s.alert !== lastAlert) { const a = C.alerts[s.alert] ?? C.alerts.calm; alert.textContent = a.label; alert.style.background = a.color; alert.style.display = alertShown(s.alert) ? 'block' : 'none'; lastAlert = s.alert; }
       if (s.player.hp !== lastHp) { hp.textContent = '♥'.repeat(Math.max(0, s.player.hp)); lastHp = s.player.hp; }
-      const os = orderObjectives(s.objectives ?? []), key = os.map((o) => o.id + o.status).join();
-      if (key !== lastObj) { obj.replaceChildren(...os.map((o) => { const d = document.createElement('div'); d.className = o.status; d.textContent = `${C.status[o.status] ?? '○'} ${o.label}`; return d; })); lastObj = key; }
-      for (const l of s.log ?? []) { const d = document.createElement('div'); d.textContent = text(l); log.appendChild(d); lines.push({ d, at: now }); }
+      const key = (s.objectives ?? []).map((o) => o.id + o.status).join();
+      if (key !== lastObj) { const g = currentGoal(s.objectives); goal.textContent = g ? g.label : ''; lastObj = key; goalAt = now; } // shows again whenever an objective changes
+      goal.style.opacity = goal.textContent && now - goalAt < C.goalSeconds * 1000 ? 1 : 0;
+      for (const l of s.log ?? []) { const t = shortLine(text(l), C); if (!t) continue; const d = document.createElement('div'); d.textContent = t; log.appendChild(d); lines.push({ d, at: now }); }
       while (lines.length > C.logMax) lines.shift().d.remove();
       while (lines.length && now - lines[0].at > C.logSeconds * 1000) lines.shift().d.remove();
       for (const l of lines) l.d.style.opacity = now - l.at > (C.logSeconds - 1) * 1000 ? 0 : 1;
