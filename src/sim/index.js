@@ -23,7 +23,7 @@ export function createSim(opts = {}) {
 
   const S = {
     t: 0, alert: 'calm', searchLeft: 0, warned: false, combat: false, truckGone: false, over: null,
-    log: [], fired: new Set(),
+    log: [], fired: new Set(), causes: [], // causes: the run's cause chain for over.recap
     alertness: 0, // bodies found so far (capped): makes everyone quicker to notice
     stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
   };
@@ -155,18 +155,22 @@ export function createSim(opts = {}) {
     return lineClear(o, at) ? d : Infinity;
   }
   const witnesses = (except = []) => (C.debug.invisiblePlayer ? [] : people.filter((o) => !except.includes(o.id) && sees(o, player) < Infinity));
-  function alarm(o, why) {
+  const cause = (kind, text) => S.causes.push({ min: +(S.t / 60).toFixed(2), kind, text });
+  const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  function alarm(o, why, reason = 'other') {
     o.suspicion = 1;
     if (o.alarmed) return;
     o.alarmed = true; S.stats.alarms++;
     say(`${o.name}: ${why}`);
+    cause('spotted', fill(C.recap.spotted, { who: o.name, why: C.recap.reasons[reason] ?? C.recap.reasons.other }));
+    cause('alarm', C.recap.alarm);
     if (o.weapon) enterCombat(); else raiseSearch();
   }
   const raiseSearch = () => { if (!S.combat) S.searchLeft = C.alert.searchSeconds; };
   function enterCombat() {
     if (S.combat) return;
     S.combat = true; S.searchLeft = 0;
-    say('Shots and shouting: the leadership is being rushed to the truck!');
+    say('Shots and shouting: the leadership is being rushed to the truck!'); cause('combat', C.recap.combat);
     for (const p of people) if (p.vip && active(p)) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
   }
 
@@ -176,20 +180,21 @@ export function createSim(opts = {}) {
     for (const o of people) {
       if (!active(o) || o.role === 'prisoner' || player.dead) continue;
       const d = C.debug.invisiblePlayer ? Infinity : sees(o, player);
-      let rate = 0;
+      let rate = 0, top = 0, reason = 'other';
+      const add = (r, why) => { rate += r; if (r > top) { top = r; reason = why; } };
       if (d < Infinity) {
-        if (fit.suspicious && d <= sus.noticeAt) rate += sus.civilian;
+        if (fit.suspicious && d <= sus.noticeAt) add(sus.civilian, 'civilian');
         const mine = outfits[o.outfit] ?? {}, sameChain = !!fit.chain && mine.chain === fit.chain;
-        if (sameChain && fit.knownBy != null && mine.rank >= fit.knownBy && d <= fit.recognizeAt) rate += sus.seenThrough;
-        if (player.room && !rooms[player.room].allowed.includes(player.outfit)) rate += sus.trespass;
-        if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) rate += sus.questioned; // a higher rank stops you
-        if (player.carrying) rate += sus.carrying;
-        if (holdingGun() && !S.combat) rate += sus.holdingGun;
+        if (sameChain && fit.knownBy != null && mine.rank >= fit.knownBy && d <= fit.recognizeAt) add(sus.seenThrough, 'seen_through');
+        if (player.room && !rooms[player.room].allowed.includes(player.outfit)) add(sus.trespass, 'trespass');
+        if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) add(sus.questioned, 'questioned'); // a higher rank stops you
+        if (player.carrying) add(sus.carrying, 'carrying');
+        if (holdingGun() && !S.combat) add(sus.holdingGun, 'gun');
       }
       if (rate > 0) {
         const boost = 1 + (sus.closeBoost - 1) * Math.max(0, 1 - d / C.vision.range);
         o.suspicion = Math.min(1, o.suspicion + rate * boost * mult * dt);
-        if (o.suspicion >= 1) alarm(o, player.carrying ? 'A body! Stop right there!' : 'You there, who are you? Intruder!');
+        if (o.suspicion >= 1) alarm(o, player.carrying ? 'A body! Stop right there!' : 'You there, who are you? Intruder!', reason);
       } else if (!o.alarmed) o.suspicion = Math.max(0, o.suspicion - sus.decay * dt);
     }
     // bodies lying in the open
@@ -200,7 +205,7 @@ export function createSim(opts = {}) {
         b.found = true;
         if (b.accident) { say(`${o.name} finds ${b.name}. A terrible accident, surely.`); break; }
         S.stats.bodiesFound++; S.alertness = Math.min(C.suspicion.alertnessMax, S.alertness + 1);
-        say(`${o.name} finds ${b.name}! Everyone's on edge now.`); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
+        say(`${o.name} finds ${b.name}! Everyone's on edge now.`); cause('body', fill(C.recap.body, { who: o.name, body: b.name })); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
         break;
       }
     }
@@ -296,14 +301,14 @@ export function createSim(opts = {}) {
   }
   function stepBusy(dt) {
     const b = player.busy; if (!b) return;
-    if (b.illegal) for (const o of witnesses([b.targetId])) alarm(o, b.why ?? 'What are you doing?');
+    if (b.illegal) for (const o of witnesses([b.targetId])) alarm(o, b.why ?? 'What are you doing?', b.type);
     b.left -= dt;
     if (b.left <= 0) { player.busy = null; b.done(); }
   }
 
   function attack(p, kill) {
     const melee = heldItem()?.kind === 'melee';
-    if (!(behind(p) || p.suspicion < 0.5 || melee)) { alarm(p, 'Get off me! Guards!'); return false; }
+    if (!(behind(p) || p.suspicion < 0.5 || melee)) { alarm(p, 'Get off me! Guards!', 'attacked'); return false; }
     p.seized = true; p.task = null; p.moving = null; p.anim = 'seized';
     player.heading = headingTo(player, p);
     startBusy(kill ? 'eliminate' : 'knockout', p.id, true, () => {
@@ -434,7 +439,7 @@ export function createSim(opts = {}) {
       }
       case 'shoot': {
         S.stats.shots++; player.heading = headingTo(player, p);
-        for (const o of people) if (active(o) && (player.room ? o.room === player.room : !o.room && dist(o, player) <= C.combat.hearShot)) alarm(o, 'Gunfire!');
+        for (const o of people) if (active(o) && (player.room ? o.room === player.room : !o.room && dist(o, player) <= C.combat.hearShot)) alarm(o, 'Gunfire!', 'gunfire');
         enterCombat();
         if (rand() < C.combat.accuracy) { p.alive = false; p.killedBy = 'player'; p.task = null; say(`You hit ${p.name}.`); } else say('You miss.');
         return true;
@@ -481,11 +486,22 @@ export function createSim(opts = {}) {
     const rating = player.dead ? 'Killed in action' : clean ? 'Silent Assassin' : C.ratings.find((r) => total >= r.min).label;
     return { total, parts, rating, clean };
   }
+  /** The cause chain: first spotter and why, alarm, bodies found, combat, then how it ended. */
+  function recap(reason) {
+    const out = []; let spotted = false, alarmed = false;
+    for (const c of S.causes) {
+      if (c.kind === 'spotted') { if (spotted) continue; spotted = true; }
+      if (c.kind === 'alarm') { if (alarmed) continue; alarmed = true; }
+      out.push(c);
+    }
+    const last = out.slice(0, C.recap.maxLines - 1);
+    return [...last, { min: +(S.t / 60).toFixed(2), kind: 'end', text: C.recap.ends[reason] ?? 'Mission over.' }];
+  }
   function end(reason) {
     if (S.over) return;
     if (reason === 'truck_departed') { S.truckGone = true; for (const p of people) if (p.vip && active(p) && !p.boarded) p.boarded = true; }
     S.over = { reason, minute: +(S.t / 60).toFixed(2) };
-    Object.assign(S.over, { objectives: objectives(), score: scoreRun() });
+    Object.assign(S.over, { objectives: objectives(), score: scoreRun(), recap: recap(reason) });
     say(reason === 'exfil' ? 'You slip away over the wall.' : reason === 'truck_departed' ? 'The truck rumbles out through the gate.' : 'Mission over.');
   }
 

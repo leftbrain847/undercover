@@ -25,6 +25,19 @@ export const SIM = {
     alertnessMax: 3, // bodies found beyond this add nothing more
   },
   alert: { searchSeconds: 45 },
+  // the end-of-run recap (over.recap): the cause chain in plain words
+  recap: {
+    reasons: {
+      civilian: 'your clothes did not fit in', seen_through: 'he saw through your disguise', trespass: 'you were somewhere your outfit does not belong',
+      questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', gun: 'you had a gun drawn',
+      knockout: 'you were seen tackling someone', eliminate: 'you were seen killing someone', take_outfit: 'you were seen undressing someone',
+      poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', hide_body: 'you were seen hiding a body',
+      attacked: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',
+    },
+    spotted: '{who} spotted you: {why}.', alarm: 'The alarm went up.', combat: 'Shooting started and the leadership ran for the truck.',
+    body: '{who} found {body}.', ends: { truck_departed: 'The truck left with the leadership.', exfil: 'You slipped away over the wall.', player_killed: 'You were shot.' },
+    maxLines: 8,
+  },
   interact: { reach: 1.6, stashReach: 3.0, dragBehind: 1.2, doorReach: 2.2, behindDeg: 100 }, // m, and how far behind someone counts as behind
   // what the player can do (tonight's MVP: tackle, change clothes, move and hide bodies, free the prisoner, doors).
   // Items, poison, distractions and guns already work in the sim: add their action types here as their art lands
