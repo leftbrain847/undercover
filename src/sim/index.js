@@ -156,7 +156,7 @@ function buildSim(opts, C) {
     if (!active(o) || o.role === 'prisoner') return Infinity;
     if (o.room || at.room) return o.room === at.room ? 2 : Infinity; // rooms are small: everyone in one sees everyone
     const d = dist(o, at);
-    if (d > C.vision.range) return Infinity;
+    if (d > C.vision.range * (at === player && player.gait === 'crouch' ? C.crouch.noticeMult : 1)) return Infinity; // crouching shortens how far you are noticed
     if (d > 1.2 && angleDiff(headingTo(o, at), o.heading) > (C.vision.fovDeg / 2) * DEG) return Infinity;
     return lineClear(o, at) ? d : Infinity;
   }

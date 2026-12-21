@@ -54,6 +54,7 @@ export function motionFor(p, scripted = null, fell = null, C = MOTION_MAP) {
   if (!p.alive || !p.conscious || p.anim === 'down') return { action: fell ?? C.down };
   if (p.seized || p.anim === 'seized') return { action: 'idle' }; // held: his takedown part comes from scriptedActions
   const speed = C.speed[p.anim];
+  if (speed && p.anim === 'crouch') return { action: 'crouch_walk', params: { speed } }; // the engine's crouch-walk (3D_engine moves.js)
   if (speed) return { action: 'move', params: { speed } };
   return { action: 'idle' };
 }
@@ -63,5 +64,5 @@ export const MOTION_MAP = {
   // m/s fed to the engine's locomotion 'move' blend (3D_engine locomotion.js): the sim's own speeds, so the feet match
   // the ground covered. People: SIM.speed by anim. The player: SIM.gaits by `player.gait`, dragging at the carry speed.
   speed: { walk: SIM.speed.walk, march: SIM.speed.march, run: SIM.speed.run, drag: SIM.speed.playerCarrying,
-    ...Object.fromEntries(SIM.gaits.map((g) => [g.name, g.speed])) }, // walk, jog, sprint
+    ...Object.fromEntries(SIM.gaits.map((g) => [g.name, g.speed])) }, // crouch, walk, jog, sprint
 };
