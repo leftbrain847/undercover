@@ -107,7 +107,7 @@
   },
   {
    "key": "precinct",
-   "name": "Cárcel Municipal",
+   "name": "C\u00e1rcel Municipal",
    "x": 15,
    "y": 14,
    "w": 5,
@@ -571,6 +571,42 @@
     "at": [
      52.5,
      82.5
+    ],
+    "heading": 0
+   },
+   {
+    "id": "line_post_1",
+    "kind": "line_post",
+    "at": [
+     15,
+     22
+    ],
+    "heading": 0
+   },
+   {
+    "id": "line_post_2",
+    "kind": "line_post",
+    "at": [
+     22.5,
+     22
+    ],
+    "heading": 0
+   },
+   {
+    "id": "line_post_3",
+    "kind": "line_post",
+    "at": [
+     15,
+     128
+    ],
+    "heading": 0
+   },
+   {
+    "id": "line_post_4",
+    "kind": "line_post",
+    "at": [
+     22.5,
+     128
     ],
     "heading": 0
    }

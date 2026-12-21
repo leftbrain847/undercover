@@ -176,6 +176,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const truck = town.where('truck'), stop = town.where('convoy_stop');
   vehicle(B, 'truck', truck.x + 3.2, truck.z + 2, 0);
   vehicle(B, 'jeep', stop.x - 3.4, stop.z + 1.5, 0.15);
+  info.gate = { towers: [gx - (gw / 2 + 1.4), gx + (gw / 2 + 1.4)], z: z0, height: W + C.gate.towerExtra }; // the gate's two flag-pole towers (x), the wall's z
   info.vehicles = [{ kind: 'truck', x: truck.x + 3.2, z: truck.z + 2 }, { kind: 'jeep', x: stop.x - 3.4, z: stop.z + 1.5 }];
   group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   if (typeof document !== 'undefined') {
