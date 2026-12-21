@@ -28,3 +28,5 @@ One line per merge: time ET, repo #PR, what, test link. Each session ends with a
 - Blocked on J: two flaky 3D_engine CI checks (no_alloc retained heap, skin_age aging solve). #150 (diagnosis only) is held for J's OK. Details in questions_for_j.md.
 - Every capability is in docs/CATALOG.md in its own PR. Undercover U3 (E3 adoption) waits on these merges.
 - To resume: merge #139 → retarget #143 and #148 to main → merge #146, each on its own green CI.
+- 02:22 3D_engine #140 (E1 #12): street kit `kits/street_1924` (opt-in): 14 Poly Haven CC0 props with measured footprints and a solid flag, 12 PBR surfaces, the sky; phone copies; credits. Test: tests/street_kit.test.mjs.
+- 02:32 3D_engine #144 (E1 #12): 1924 car, truck and horse-cart meshes; the Quaternius horse with gait (idle/walk/trot), harness or saddle with a rider seat. Lab: tools/asset_lab.html?item=street_vehicles.
