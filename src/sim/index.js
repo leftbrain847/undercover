@@ -341,12 +341,14 @@ export function createSim(opts = {}) {
       }
     }
     if (player.carrying) {
-      out.push({ type: 'drop', label: 'Drop the body' });
-      for (const [id, s] of Object.entries(stashes)) {
-        if (id.startsWith('$') || player.room) continue;
-        const at = T.where(id), used = people.filter((p) => p.hidden && p.stash === id).length;
-        if (dist(at, player) <= C.interact.stashReach && used < s.capacity) out.push({ type: 'hide_body', stashId: id, label: `Hide the body in the ${s.kind}` });
+      for (const [id, s] of Object.entries(stashes)) { // hiding comes before dropping, so the pad's ▼ hides when it can
+        if (id.startsWith('$')) continue;
+        const used = people.filter((p) => p.hidden && p.stash === id).length;
+        if (used >= s.capacity) continue;
+        const near = s.room ? player.room === s.room : !player.room && dist(T.where(id), player) <= C.interact.stashReach;
+        if (near) out.push({ type: 'hide_body', stashId: id, label: `Hide the body in the ${s.kind}` });
       }
+      out.push({ type: 'drop', label: 'Drop the body' });
     }
     for (const i of items) if (nearItem(i)) out.push({ type: 'pick_up', itemId: i.id, label: `Pick up ${i.label}` });
     const held = heldItem();
@@ -391,7 +393,7 @@ export function createSim(opts = {}) {
       case 'hide_body': {
         const b = byId[player.carrying];
         startBusy('hide_body', b.id, false, () => { // still carrying while it plays, so anyone who sees it reacts to that
-          b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; player.carrying = null;
+          b.hidden = true; b.stash = a.stashId; const at = T.where(a.stashId); b.x = at.x; b.z = at.z; b.room = stashes[a.stashId].room ?? null; player.carrying = null;
           say(`${b.name} is out of sight.`);
         });
         return true;
@@ -504,6 +506,8 @@ export function createSim(opts = {}) {
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
+      // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
+      stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
       objectives: objectives(), stats: { ...S.stats },
     };
   }

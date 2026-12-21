@@ -396,7 +396,7 @@
   }
  },
  "stashes": {
-  "$comment": "body hiding spots in map cells; capacity = bodies that fit",
+  "$comment": "body hiding spots: outdoors in map cells (at), or inside a room (room); capacity = bodies that fit; crates and closets outdoors are solid",
   "crate_plaza": {
    "at": [
     19.6,
@@ -444,6 +444,50 @@
    ],
    "kind": "crate",
    "capacity": 2
+  },
+  "crate_gate": {
+   "at": [
+    14.6,
+    1.6
+   ],
+   "kind": "crate",
+   "capacity": 2
+  },
+  "bushes_residence": {
+   "at": [
+    25.8,
+    45.4
+   ],
+   "kind": "bushes",
+   "capacity": 2
+  },
+  "bushes_cityhall": {
+   "at": [
+    14.2,
+    11.0
+   ],
+   "kind": "bushes",
+   "capacity": 2
+  },
+  "pantry_kitchen": {
+   "room": "kitchen",
+   "kind": "pantry",
+   "capacity": 2
+  },
+  "cupboard_dining": {
+   "room": "dining_room",
+   "kind": "cupboard",
+   "capacity": 1
+  },
+  "closet_jail": {
+   "room": "jail_office",
+   "kind": "closet",
+   "capacity": 1
+  },
+  "closet_tribunal": {
+   "room": "tribunal_room",
+   "kind": "closet",
+   "capacity": 1
   }
  }
 }
