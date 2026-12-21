@@ -5,6 +5,7 @@ import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
+import { createTownsfolk } from './townsfolk.js';
 import { createSurfaces } from './surfaces.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
@@ -49,6 +50,7 @@ const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textu
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);
 const onGround = (list) => list.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })); // placed things carry the ground's height
+const townsfolk = createTownsfolk(town); // casual-dressed walkers on the sidewalks: ambience only, not in the sim (townsfolk.js)
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
@@ -79,7 +81,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
     if (!kit) return finishLoading();
     const lod = new URLSearchParams(location.hash.slice(1)).get('lod');
     realCrowd = createRealCrowd(scene, kit, lod ? { ...FIG3D, forceLevel: Number(lod) } : FIG3D);
-    const pre = realCrowd.preload(sim.state.people, hashId);
+    const pre = realCrowd.preload([...sim.state.people, ...townsfolk.people(0)], hashId);
     const tick = () => {
       try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 100)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(); }
       if (pre.done) finishLoading(); else requestAnimationFrame(tick);
@@ -217,7 +219,8 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const stand = (p) => (sc.interior || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
-  const everyone = [...sc.people.map(stand), stand(me)];
+  const folk = sc.interior || sc.me ? [] : townsfolk.people(now / 1000, me).map(stand); // outdoors only
+  const everyone = [...sc.people.map(stand), ...folk, stand(me)];
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {

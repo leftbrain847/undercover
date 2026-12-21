@@ -19,6 +19,8 @@ import motions from '../../vendor/3d_engine/kits/football/assets/players/motions
 import motionsBin from '../../vendor/3d_engine/kits/football/assets/players/motions.bin?bytes';
 import medium from '../../vendor/3d_engine/kits/football/assets/players/skin_medium.webp?bytes';
 import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_normal.webp?bytes';
+import { casualOutfit } from '../../vendor/3d_engine/casual_outfit.js';
+import { TOWNSFOLK } from './townsfolk.js';
 import { engineOutfitOf, motionFor, scriptedActions, skinFor } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../vendor/3d_engine/crowd.js';
 import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
@@ -55,6 +57,7 @@ export async function loadFigures() {
 
 function outfitFor(kit, key) {
   if (!kit.outfits.has(key)) {
+    if (TOWNSFOLK.looks[key]) { kit.outfits.set(key, casualOutfit(TOWNSFOLK.looks[key])); kit.teams.set(key, teamCache()); return kit.outfits.get(key); } // townsfolk: the engine's casual clothes
     const o = engineOutfitOf(key, { uniforms, staff });
     kit.outfits.set(key, key === FIG3D.underwearKey ? underwearOutfit() : o ? tailoredOutfit(o.cut, { colors: o.colors, rank: o.rank }) : null); // stripped: the engine's underwear
     kit.teams.set(key, teamCache());
