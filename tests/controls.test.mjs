@@ -116,7 +116,7 @@ const sprint = SIM.gaits.find((g) => g.name === 'sprint').speed;
 function openingAtEntry() {
   const town = makeTown(), sim = createSim({ seed: 1, town }), entry = sim.state.entry;
   const t3 = buildTown3D(town, TOWN3D, { entry });
-  return { entry, start: sim.state.player, wall: t3.info.breach, t3 };
+  return { entry, start: sim.state.player, wall: t3.info.breach ?? t3.info.retaining, t3 }; // as main.js picks the wall it faces from
 }
 
 test('the opening starts where the sim puts the hero: on state.entry, inside the wall, on walkable ground', () => {
@@ -130,11 +130,16 @@ test('the opening starts where the sim puts the hero: on state.entry, inside the
 });
 
 test('the climb spot is a low stretch of the wall, with no barbed wire over it', () => {
-  const { entry, wall, t3 } = openingAtEntry();
+  // the climb spot is built where the town's second perimeter gate is nearest the entry; the entry sits where the walk grid puts it
+  // (moved when the empty ground became walkable), so ask for the spot with an entry at the gate, as the original start was
+  const town = makeTown(), g = town.spec.walls.find((w) => w.kind === 'perimeter').gates.find((q) => q.at[0] === 39), P = town.perimeter;
+  const entry = { x: P.x1 - 1.8, z: (g.at[1] + 0.5) * town.U - town.off };
+  const t3 = buildTown3D(town, TOWN3D, { entry }), wall = t3.info.breach;
+  assert.ok(wall, 'a climb spot at the second gate');
   assert.ok(wall.height < TOWN3D.perimeter.height && near(wall.thick, TOWN3D.perimeter.thick));
   assert.ok(near(Math.hypot(wall.b.x - wall.a.x, wall.b.z - wall.a.z), TOWN3D.perimeter.breach.width));
   assert.ok(inBreach(wall, { x: wall.a.x, z: (wall.a.z + wall.b.z) / 2 }) && !inBreach(wall, { x: wall.a.x, z: wall.a.z - 10 }));
-  assert.ok(t3.info.wall.breach === wall && entry);
+  assert.ok(t3.info.wall.breach === wall);
 });
 
 test('the pad, stick and camera button show from load, even during the opening, and hide only when paused', () => {

@@ -2013,6 +2013,230 @@
    "w": 1,
    "d": 56,
    "use": "park"
+  },
+  {
+   "id": "fill_1",
+   "x": 6,
+   "z": 2,
+   "w": 6,
+   "d": 3,
+   "use": "open"
+  },
+  {
+   "id": "fill_2",
+   "x": 17,
+   "z": 2,
+   "w": 8,
+   "d": 5,
+   "use": "open"
+  },
+  {
+   "id": "fill_3",
+   "x": 30,
+   "z": 2,
+   "w": 8,
+   "d": 6,
+   "use": "open"
+  },
+  {
+   "id": "fill_4",
+   "x": 6,
+   "z": 5,
+   "w": 1,
+   "d": 8,
+   "use": "open"
+  },
+  {
+   "id": "fill_5",
+   "x": 24,
+   "z": 7,
+   "w": 1,
+   "d": 5,
+   "use": "open"
+  },
+  {
+   "id": "fill_6",
+   "x": 37,
+   "z": 12,
+   "w": 1,
+   "d": 1,
+   "use": "open"
+  },
+  {
+   "id": "fill_7",
+   "x": 6,
+   "z": 16,
+   "w": 1,
+   "d": 5,
+   "use": "open"
+  },
+  {
+   "id": "fill_8",
+   "x": 37,
+   "z": 16,
+   "w": 1,
+   "d": 1,
+   "use": "open"
+  },
+  {
+   "id": "fill_9",
+   "x": 22,
+   "z": 17,
+   "w": 3,
+   "d": 3,
+   "use": "open"
+  },
+  {
+   "id": "fill_10",
+   "x": 30,
+   "z": 17,
+   "w": 4,
+   "d": 3,
+   "use": "open"
+  },
+  {
+   "id": "fill_11",
+   "x": 37,
+   "z": 20,
+   "w": 1,
+   "d": 1,
+   "use": "open"
+  },
+  {
+   "id": "fill_12",
+   "x": 6,
+   "z": 24,
+   "w": 1,
+   "d": 5,
+   "use": "open"
+  },
+  {
+   "id": "fill_13",
+   "x": 37,
+   "z": 24,
+   "w": 1,
+   "d": 5,
+   "use": "open"
+  },
+  {
+   "id": "fill_14",
+   "x": 34,
+   "z": 25,
+   "w": 3,
+   "d": 3,
+   "use": "open"
+  },
+  {
+   "id": "fill_15",
+   "x": 6,
+   "z": 32,
+   "w": 1,
+   "d": 6,
+   "use": "open"
+  },
+  {
+   "id": "fill_16",
+   "x": 37,
+   "z": 32,
+   "w": 1,
+   "d": 6,
+   "use": "open"
+  },
+  {
+   "id": "fill_17",
+   "x": 30,
+   "z": 33,
+   "w": 7,
+   "d": 1,
+   "use": "open"
+  },
+  {
+   "id": "fill_18",
+   "x": 34,
+   "z": 34,
+   "w": 3,
+   "d": 3,
+   "use": "open"
+  },
+  {
+   "id": "fill_19",
+   "x": 6,
+   "z": 41,
+   "w": 1,
+   "d": 4,
+   "use": "open"
+  },
+  {
+   "id": "fill_20",
+   "x": 37,
+   "z": 41,
+   "w": 1,
+   "d": 4,
+   "use": "open"
+  },
+  {
+   "id": "fill_21",
+   "x": 7,
+   "z": 42,
+   "w": 5,
+   "d": 2,
+   "use": "open"
+  },
+  {
+   "id": "fill_22",
+   "x": 34,
+   "z": 42,
+   "w": 3,
+   "d": 2,
+   "use": "open"
+  },
+  {
+   "id": "fill_23",
+   "x": 6,
+   "z": 48,
+   "w": 1,
+   "d": 10,
+   "use": "open"
+  },
+  {
+   "id": "fill_24",
+   "x": 37,
+   "z": 48,
+   "w": 1,
+   "d": 10,
+   "use": "open"
+  },
+  {
+   "id": "fill_25",
+   "x": 34,
+   "z": 49,
+   "w": 3,
+   "d": 9,
+   "use": "open"
+  },
+  {
+   "id": "fill_26",
+   "x": 30,
+   "z": 52,
+   "w": 4,
+   "d": 6,
+   "use": "open"
+  },
+  {
+   "id": "fill_27",
+   "x": 7,
+   "z": 56,
+   "w": 5,
+   "d": 2,
+   "use": "open"
+  },
+  {
+   "id": "fill_28",
+   "x": 17,
+   "z": 56,
+   "w": 8,
+   "d": 2,
+   "use": "open"
   }
  ],
  "places": [
@@ -2075,7 +2299,7 @@
   },
   {
    "id": "precinct",
-   "name": "C\u00e1rcel Municipal",
+   "name": "Cárcel Municipal",
    "lot": "precinct_lot",
    "tags": [
     "work",
@@ -2510,7 +2734,7 @@
    "kind": "building",
    "version": 1,
    "id": "precinct_building",
-   "name": "C\u00e1rcel Municipal",
+   "name": "Cárcel Municipal",
    "seed": 1927,
    "footprint": {
     "w": 11.9,
@@ -2546,7 +2770,7 @@
      "depth": 1.2
     },
     "sign": {
-     "text": "C\u00c1RCEL MUNICIPAL",
+     "text": "CÁRCEL MUNICIPAL",
      "color": "gold",
      "board": "navy"
     }

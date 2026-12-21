@@ -14,7 +14,7 @@ import { townObjects, wireRuns } from '../town/objects.js';
 export const TOWN3D = {
   seed: 1920,
   // the engine's ground slots, in the game's warm palette (anything missing is the engine's plain colour)
-  colors: { ground_dirt: '#c8a571', road_dirt: '#8b7a66', walk_plank: '#d9cbb0', curb: '#b9ab92', park: '#7f9a4a', market: '#cdb38a', yard: '#9c7b55', lot: '#b89f78', water: '#4f7f8c', wall_perimeter: '#d6b27a', wall_retaining: '#a89a82', lod_box: '#b4553a' },
+  colors: { ground_dirt: '#c8a571', road_dirt: '#8b7a66', walk_plank: '#d9cbb0', curb: '#b9ab92', park: '#7f9a4a', market: '#cdb38a', yard: '#9c7b55', lot: '#b89f78', open: '#c8a571', water: '#4f7f8c', wall_perimeter: '#d6b27a', wall_retaining: '#a89a82', lod_box: '#b4553a' },
   tower: { color: '#c9a56d', cap: '#b99158', width: 3, extra: 2 }, // corner towers and the gate's towers (m)
   retaining: { height: 1.5, capHeight: 0, thick: 0.5 }, // the terrace wall in data/town_spec.json (walls: retaining)
   // the perimeter wall is the spec's (height, thickness); the climb spot at the entry is a low block in the second gate the spec leaves there
