@@ -49,3 +49,7 @@ Not done tonight, with the measurements. The engine's `boomtown.json` is 26 x 20
 - Auto-camera feel can't be judged headless: please try it on the phone (streets, crossroads snap, pull-back with speed).
 - Flicks must now start on the pad (about 58 px radius); before, they could start anywhere off the stick.
 - Small gaps left: the HUD log and the pause-sheet preview still use the default stick side when the stick is on the left; the engine pad's double-down hide has no engine API to wire here; the engine `drawPad` has no `warm` option, so the flow warmth is a recoloured config.
+
+## From lane R, P0 opening (12:50)
+- The opening no longer climbs (default taken, you can overrule): the hero starts standing at the entry with a short fade-in. Recommendation: keep it; revisit a climb only after the engine fixes the clip.
+- Engine follow-up: the wall-climb clip does not match a 2.2 m low stretch of wall (it clips through, then drops the hero on the far strip). Needs a clip or baked-height fix in 3D_engine before any opening climbs again.
