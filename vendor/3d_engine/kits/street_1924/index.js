@@ -1,4 +1,26 @@
-// Stub: kit 'street_1924' was left out when vendoring. Every export is here so imports link, and loading it throws.
-throw new Error("3d_engine: kit 'street_1924' was not vendored into this game (vendored kits: 1924, football). Add it to \"3d_engine\".kits in the game's package.json (or pass --kits=1924,football,street_1924) and re-run node scripts/vendor.mjs from the engine.");
-export let CARS, GAIT, HORSE, STREET_PROPS, STREET_TEXTURES, disposeHorseModel, disposeVehicleMesh, gaitFor, gaitRate, loadStreetProp, makeCar, makeCart, makeHorse, makeTruck, makeVehicleMesh, pickStreetProp, prepareHorse, seatLocal, seatPose, shiftClip, street1924Kit, streetMaterial, streetObjectKinds, streetPropUrl, streetTexturePaths;
-export default undefined;
+// The street kit (1924 streets): Poly Haven CC0 props, PBR surfaces and a sky, the 1924 vehicles' meshes and horses
+// (a cart horse in harness, an officer's horse under saddle), moved from world_builder. Kept apart from the 1924 kit
+// because it carries ~16 MB of models and textures: vendor it only where a game draws real streets
+// (node scripts/vendor.mjs ../game --kits=1924,street_1924). Imports nothing from src/; credits in CREDITS.md.
+import { STREET_PROPS, streetPropUrl, pickStreetProp, loadStreetProp } from './props.js';
+import { STREET_TEXTURES, streetTexturePaths, streetMaterial } from './textures.js';
+import { CARS, makeCar, makeTruck, makeCart, makeVehicleMesh, disposeVehicleMesh, seatPose, seatLocal } from './vehicles3d.js';
+import { GAIT, HORSE, gaitFor, gaitRate, shiftClip, prepareHorse, makeHorse, disposeHorseModel } from './horse.js';
+
+/** The props as town object kinds: footprint, height and solid (buildTown doesn't draw them: they load async; loadStreetProp). */
+export const streetObjectKinds = () => Object.fromEntries(Object.entries(STREET_PROPS.props).map(([n, p]) => [n, { footprint: [p.size[0], p.size[2]], height: p.size[1], solid: p.solid }]));
+
+export const street1924Kit = {
+  name: 'street_1924',
+  objects: streetObjectKinds(),
+  street: {
+    props: STREET_PROPS, propUrl: streetPropUrl, pickProp: pickStreetProp, loadProp: loadStreetProp,
+    textures: STREET_TEXTURES, texturePaths: streetTexturePaths, material: streetMaterial,
+  },
+  vehicleMeshes: { CARS, make: makeVehicleMesh, dispose: disposeVehicleMesh, seatPose },
+  horses: { HORSE, GAIT, prepare: prepareHorse, make: makeHorse, disposeModel: disposeHorseModel, gaitFor, gaitRate },
+};
+export { STREET_PROPS, streetPropUrl, pickStreetProp, loadStreetProp, STREET_TEXTURES, streetTexturePaths, streetMaterial };
+export { CARS, makeCar, makeTruck, makeCart, makeVehicleMesh, disposeVehicleMesh, seatPose, seatLocal };
+export { GAIT, HORSE, gaitFor, gaitRate, shiftClip, prepareHorse, makeHorse, disposeHorseModel };
+export default street1924Kit;
