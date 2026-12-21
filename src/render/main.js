@@ -7,9 +7,9 @@ import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
-import { bindControls, cameraFor, CONTROLS } from './controls.js';
+import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
-import { introAt, INTRO } from './intro.js';
+import { introAt, introHeading, introCamYaw, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildRooms } from './rooms.js';
 import { createHud } from './hud.js';
@@ -37,14 +37,14 @@ sun.position.set(...RENDER.sun.pos);
 scene.add(sun, new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RENDER.hemi.intensity));
 
 const town = makeTown();
-const town3d = buildTown3D(town);
+const sim = createSim({ seed: RENDER.seed, town }); // first: the town's climb spot is built where the sim puts the entry
+const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry });
 scene.add(town3d.group);
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
-const sim = createSim({ seed: RENDER.seed, town });
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
@@ -113,7 +113,7 @@ const camView = {
   next() { const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
-const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
+const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) sim.act(a); }, yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
 const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
   rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
@@ -149,7 +149,8 @@ function seeThrough(key, wantEye, head, dt, pullIn) {
   for (const [id, v] of Object.entries(r.values)) { const o = S.obj.get(id); if (o) setOpacity(o, v); }
   return r.pos;
 }
-const intro = { t: view || at ? INTRO.seconds : 0, wall: town3d.info.retaining };
+const introWall = town3d.info.breach ?? town3d.info.retaining; // the low stretch at the entry; the retaining wall only if the entry has none
+const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };
 
 // Fill the screen either way up: size from what the canvas actually covers (CSS: the whole dynamic viewport), and
 // look again on every resize, rotation and viewport change (iOS sends rotation before the new size settles).
@@ -176,7 +177,7 @@ renderer.setAnimationLoop((now) => {
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
   if (moving) intro.moved = true;
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
+  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : intro.heading, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   if (playing) controls.follow(dt, me.heading, moving); // the auto camera (the hero's heading before a room or balcony moves him)
   const sc = sceneOf(s, town3d.info.balconySpot, interiors);
@@ -198,8 +199,8 @@ renderer.setAnimationLoop((now) => {
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
   exitMarker.update(s.entry, now / 1000, !sc.interior, camera.position);
   const flow = flowCount(s); if (playing) flowSound.onFlow(flow);
-  controls.draw(now, playing, flowWarmth(flow));
-  hudView.update(s, now); minimap.update(s, started ? controls.yaw : INTRO.yaw);
+  controls.draw(now, padVisible(ready, paused), flowWarmth(flow)); // the pad, stick and camera button show from load; the pad does nothing until the opening ends
+  hudView.update(s, now); minimap.update(s, started ? controls.yaw : intro.yawAt());
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
@@ -208,7 +209,7 @@ renderer.setAnimationLoop((now) => {
     const where0 = sc.interior ?? 'town'; if (where0 !== see.at) first = true; // a new place: no glide across the map
     const fit = sc.interior ? interiors.camera(sc.interior, camera.aspect) : null; // a room: the engine's phone framing, the whole room on screen
     if (fit && started) controls.setYaw(fit.yaw);
-    const yaw = started ? controls.yaw : INTRO.yaw;
+    const yaw = started ? controls.yaw : intro.yawAt();
     const view0 = fit ? { eye: fit.eye, look: fit.look } : cameraFor(me, yaw, started ? controls.mode : 'raised'), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
