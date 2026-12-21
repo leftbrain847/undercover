@@ -1,0 +1,398 @@
+{
+ "$comment": "The town for Undercover: Boomtown's map (leftbrain847/world_builder lens/boomtown.js PLACES), with game roles. Map cells; src/town/town_plan.js turns cells into metres (metresPerCell). Every place not given a role is an empty shell.",
+ "land": {
+  "w": 36,
+  "h": 56,
+  "riverCols": 4,
+  "$comment": "river down the west edge (x < riverCols) is water; land rises east. Deterministic, no dice."
+ },
+ "streets": {
+  "x": [
+   11.55,
+   24.55
+  ],
+  "y": [
+   11.55,
+   19.55,
+   27.55,
+   36.55,
+   43.55
+  ]
+ },
+ "places": [
+  {
+   "key": "docks",
+   "name": "Pier Nine Docks",
+   "x": 5,
+   "y": 3,
+   "w": 5,
+   "h": 7,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "warehouse",
+   "name": "River Warehouse",
+   "x": 5,
+   "y": 14,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "railyard",
+   "name": "Union Rail Yard",
+   "x": 5,
+   "y": 46,
+   "w": 5,
+   "h": 8,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "ironworks",
+   "name": "Ironworks",
+   "x": 14,
+   "y": 46,
+   "w": 9,
+   "h": 8,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "cityhall",
+   "name": "Palacio de Justicia",
+   "x": 15,
+   "y": 5,
+   "w": 7,
+   "h": 5,
+   "props": [
+    "work",
+    "civic"
+   ],
+   "role": "tribunal"
+  },
+  {
+   "key": "bank",
+   "name": "First Savings Bank",
+   "x": 27,
+   "y": 6,
+   "w": 4,
+   "h": 4,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "clarion",
+   "name": "Daily Clarion",
+   "x": 31,
+   "y": 6,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "work"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "precinct",
+   "name": "Cárcel Municipal",
+   "x": 15,
+   "y": 14,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "work",
+    "jail"
+   ],
+   "role": "jail"
+  },
+  {
+   "key": "diner",
+   "name": "Lucky Star Diner",
+   "x": 32,
+   "y": 14,
+   "w": 4,
+   "h": 4,
+   "props": [
+    "work",
+    "food"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "jazz",
+   "name": "Blue Note Club",
+   "x": 14,
+   "y": 22,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "work",
+    "leisure"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "backroom",
+   "name": "Barber's Back Room",
+   "x": 19,
+   "y": 22,
+   "w": 4,
+   "h": 4,
+   "props": [
+    "work",
+    "leisure",
+    "speakeasy"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "church",
+   "name": "St. Brigid's",
+   "x": 27,
+   "y": 22,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "work",
+    "leisure",
+    "faith"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "park",
+   "name": "Plaza de Armas",
+   "x": 14,
+   "y": 30,
+   "w": 5,
+   "h": 5,
+   "props": [
+    "leisure"
+   ],
+   "role": "execution_yard"
+  },
+  {
+   "key": "market",
+   "name": "Market Hall",
+   "x": 19,
+   "y": 31,
+   "w": 4,
+   "h": 4,
+   "props": [
+    "work",
+    "food",
+    "leisure"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "board1",
+   "name": "Canal St. Boarding House",
+   "x": 5,
+   "y": 22,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "board2",
+   "name": "Water St. Boarding House",
+   "x": 5,
+   "y": 31,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "tenA",
+   "name": "Tenement Row East",
+   "x": 14,
+   "y": 39,
+   "w": 5,
+   "h": 3,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "tenB",
+   "name": "Tenement Row West",
+   "x": 19,
+   "y": 39,
+   "w": 4,
+   "h": 3,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "elm1",
+   "name": "Elm Street Flats",
+   "x": 27,
+   "y": 32,
+   "w": 5,
+   "h": 3,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "elm2",
+   "name": "Elm Street Houses",
+   "x": 27,
+   "y": 39,
+   "w": 5,
+   "h": 3,
+   "props": [
+    "home"
+   ],
+   "role": "shell"
+  },
+  {
+   "key": "hill",
+   "name": "Residencia del General",
+   "x": 27,
+   "y": 46,
+   "w": 5,
+   "h": 4,
+   "props": [
+    "home"
+   ],
+   "role": "residence"
+  }
+ ],
+ "wall": {
+  "$comment": "perimeter wall round the whole town, inset from the map's walkable margin; one gate",
+  "inset": -1.2,
+  "gate": {
+   "x": 12.0,
+   "y": -1.2,
+   "width": 3.2
+  }
+ },
+ "retainingWall": {
+  "$comment": "mid-town terrace step along the north edge of the Plaza de Armas; the player starts climbing it",
+  "from": [
+   13.6,
+   29.6
+  ],
+  "to": [
+   19.4,
+   29.6
+  ]
+ },
+ "spots": {
+  "$comment": "named spots in map cells. Rooms inside buildings are in rooms; the sim stands people at a building's door when they enter it.",
+  "gate": [
+   12.0,
+   -1.0
+  ],
+  "convoy_stop": [
+   12.0,
+   1.2
+  ],
+  "truck": [
+   12.6,
+   0.4
+  ],
+  "player_start": [
+   16.5,
+   30.4
+  ],
+  "execution_post": [
+   16.5,
+   33.0
+  ],
+  "execution_firing_line": [
+   16.5,
+   31.2
+  ],
+  "execution_watch": [
+   18.0,
+   30.6
+  ]
+ },
+ "rooms": {
+  "$comment": "interior rooms the sim tracks as zones (no interior geometry yet). allowed: outfits that may be there without suspicion; anyone else is trespassing.",
+  "tribunal_room": {
+   "place": "cityhall",
+   "allowed": [
+    "general",
+    "officer",
+    "bodyguard",
+    "private",
+    "clerk"
+   ]
+  },
+  "holding_cell": {
+   "place": "precinct",
+   "allowed": [
+    "private",
+    "jailer",
+    "officer",
+    "general",
+    "bodyguard"
+   ]
+  },
+  "jail_office": {
+   "place": "precinct",
+   "allowed": [
+    "private",
+    "jailer",
+    "officer",
+    "general",
+    "bodyguard"
+   ]
+  },
+  "kitchen": {
+   "place": "hill",
+   "allowed": [
+    "cook",
+    "waiter",
+    "officer",
+    "general",
+    "bodyguard"
+   ]
+  },
+  "dining_room": {
+   "place": "hill",
+   "allowed": [
+    "waiter",
+    "officer",
+    "general",
+    "bodyguard"
+   ]
+  },
+  "balcony": {
+   "place": "hill",
+   "allowed": [
+    "officer",
+    "general",
+    "bodyguard",
+    "waiter"
+   ]
+  }
+ }
+}
