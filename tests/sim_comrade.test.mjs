@@ -29,7 +29,7 @@ test('the entry is on the perimeter wall, about equidistant by walking route fro
   const dj = floodMetres(G, jail)[at(e.x, e.z)], dt = floodMetres(G, stop)[at(e.x, e.z)];
   assert.ok(Number.isFinite(dj) && Number.isFinite(dt));
   assert.ok(Math.abs(dj - dt) <= C.tolerance, `jail ${dj.toFixed(1)} m vs truck ${dt.toFixed(1)} m`);
-  assert.deepEqual({ x: sim.state.player.x, z: sim.state.player.z }, { x: e.x, z: e.z }, 'you start there');
+  assert.ok(Math.hypot(sim.state.player.x - e.x, sim.state.player.z - e.z) <= C.startOnStreetM, 'you start on the nearest street, within startOnStreetM of the entry (the entry is where you slip away)');
 });
 
 test('the freed comrade walks to the entry on his own, and you can exfil there', () => {

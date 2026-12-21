@@ -6,7 +6,7 @@ import DAY from '../../data/day.json' with { type: 'json' };
 import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
 import { SIM, mergeConfig } from './config.js';
-import { perimeterExit } from './perimeter.js';
+import { perimeterExit, startSpot } from './perimeter.js';
 
 const DEG = Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -52,7 +52,8 @@ function buildSim(opts, C) {
   const itemById = Object.fromEntries(items.map((i) => [i.id, i]));
   const poisonable = (day.poisonable ?? []).map((d) => ({ ...d, poisoned: false }));
   const start = place(day.player.start);
-  const player = { x: start.x, z: start.z, room: start.room, heading: Math.PI, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
+  const spawn = day.player.start === 'entry' ? startSpot(T, entry, C.perimeter.startOnStreetM) : { x: start.x, z: start.z, heading: Math.PI }; // on a street, facing into town
+  const player = { x: spawn.x, z: spawn.z, room: start.room, heading: spawn.heading, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
     items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null, at: null };
   if (player.room) player.at = doorInside(player.room);
 
