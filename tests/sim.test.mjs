@@ -206,3 +206,19 @@ test('a body found raises alertness for the rest of the run but does not end it'
   assert.equal(s.over, null);
   assert.ok(['search', 'suspicious', 'calm'].includes(s.alert));
 });
+
+test('no loose items are shown while picking up is switched off', () => {
+  assert.deepEqual(createSim({ town }).state.items, []);
+  assert.ok(createSim({ town, config: { actions: ALL } }).state.items.length > 0);
+});
+
+test('crates and closets are solid: the player cannot walk onto one', () => {
+  const sim = ghost();
+  const c = town.data.stashes.crate_plaza.at, at = { x: c[0] * town.U, z: c[1] * town.U };
+  sim.teleport({ x: at.x - 3, z: at.z });
+  sim.act({ type: 'move', dx: 1, dz: 0 });
+  for (let i = 0; i < 20; i++) {
+    const s = sim.tick(0.2);
+    assert.ok(!(Math.abs(s.player.x - at.x) < 0.6 && Math.abs(s.player.z - at.z) < 0.6), `walked onto the crate at tick ${i}`);
+  }
+});

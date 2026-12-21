@@ -1,7 +1,7 @@
 // The town as data: turns data/town.json into the `world` shape town_plan.js expects, builds the plan once,
 // and answers "where is this named spot / room / place" in metres. Pure (no three.js, no DOM), so it runs in node.
 import TOWN_DATA from '../../data/town.json' with { type: 'json' };
-import { makePlan, placeOf, nearestWalkable, findPath, pathLength } from './town_plan.js';
+import { makePlan, placeOf, nearestWalkable, findPath, pathLength, blockRect } from './town_plan.js';
 
 /** Land heights: water west of riverCols, rising east. Deterministic (Boomtown's shape without the dice). */
 function makeLand(L) {
@@ -23,6 +23,12 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
   const world = makeWorld(data);
   const plan = makePlan(world, { streetsX: data.streets.x, streetsY: data.streets.y, ...opts });
   const U = plan.U;
+  // solid stashes (crates, closets) block walking, so nobody walks through or stands on them; bushes stay walkable
+  for (const [k, st] of Object.entries(data.stashes ?? {})) {
+    if (k.startsWith('$') || st.kind === 'bushes') continue;
+    const h = (st.size ?? 1.2) / 2, x = st.at[0] * U, z = st.at[1] * U;
+    blockRect(plan, [x - h, z - h, x + h, z + h]);
+  }
   const town = { data, world, plan, U };
 
   /** A named spot in metres, nudged onto walkable ground. */
