@@ -79,3 +79,19 @@ test('the washing lines hang between solid posts that are town objects; the gate
   assert.ok(ropes.every((r) => r.geometry.boundingSphere.radius > 1));
   assert.ok(group.children.some((c) => c.isMesh && c.material.vertexColors), 'posts and washing are one merged mesh');
 });
+
+import { pathSlabs, buildPath } from '../src/render/town_fx.js';
+import { stoneFootprint } from '../vendor/3d_engine/stepping_stone.js';
+
+test('the garden path leads out from the residence\'s door over open ground, each stone\'s top is exactly its slab', () => {
+  const slabs = pathSlabs(info.doors, town.surfaceY), door = info.doors.find((q) => q.key === TOWN_FX.path.building);
+  assert.equal(slabs.length, TOWN_FX.path.count);
+  let prev = 0; for (const s of slabs) {
+    const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, d = Math.hypot(cx - door.x, cz - door.z);
+    assert.ok(d > prev, 'each stone is farther from the door'); prev = d;
+    assert.ok(town.walkable(cx, cz), 'on walkable ground: the path blocks nothing');
+    assert.ok(s.y >= town.surfaceY(cx, cz), 'above the ground');
+  }
+  const g = buildPath(info.doors, town.surfaceY).group, f = stoneFootprint(g.children[0]), s0 = slabs[0];
+  assert.ok(Math.abs(f.topFace.x0 - s0.x0) < 1e-6 && Math.abs(f.top - s0.y) < 1e-6, 'the top matches the slab exactly');
+});
