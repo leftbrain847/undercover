@@ -15,6 +15,7 @@ export const PAUSE = {
   cameraTitle: 'Camera',
   adjust: 'Adjust camera…',
   turnLabel: 'Turn speed',
+  autoLabel: 'Auto camera',
   turnRange: [0.4, 2, 0.1],
   cardWidthPx: 400, // the controls card's drawing is laid out this wide and scaled down to fit
 };
@@ -33,6 +34,7 @@ const css = `
 #pause .cams button.on{background:#c9a74a;color:#2a1d14}
 #pause label{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}
 #pause input[type=range]{flex:1}
+#pause input[type=checkbox]{width:20px;height:20px;accent-color:#c9a74a}
 `;
 
 /** Build the sheet. Returns { open(), close(), get open() }. */
@@ -43,6 +45,7 @@ export function createPause(host, { onResume, controls, cams, objectives }, C = 
     <h2>${C.objectivesTitle}</h2><div class="objs"></div>
     <h2>${C.controlsTitle}</h2><canvas></canvas><p>${C.stickLine}</p><p>${C.dragLine}</p>
     <h2>${C.cameraTitle}</h2><div class="cams"></div><div class="cams"><button class="adjust">${C.adjust}</button></div>
+    <label class="auto"><input type="checkbox"> ${C.autoLabel}</label>
     <label>${C.turnLabel}<input type="range" min="${C.turnRange[0]}" max="${C.turnRange[1]}" step="${C.turnRange[2]}" value="${CONTROLS.turn.scale}"></label></div>`;
   host.appendChild(root);
   const card = root.querySelector('canvas'), camRow = root.querySelector('.cams');
@@ -52,8 +55,9 @@ export function createPause(host, { onResume, controls, cams, objectives }, C = 
   // the presets and every saved Custom view (3D_engine camera views, via main.js); the current one highlighted
   const markCam = () => camRow.replaceChildren(...cams.list().map((c) => { const b = Object.assign(document.createElement('button'), { textContent: c.label, className: c.on ? 'on' : '' }); b.onclick = () => { cams.pick(c.id); markCam(); }; return b; }));
   root.querySelector('.adjust').addEventListener('click', () => cams.adjust());
-  root.querySelector('input').addEventListener('input', (e) => { CONTROLS.turn.scale = Number(e.target.value); });
+  root.querySelector('input[type=range]').addEventListener('input', (e) => { CONTROLS.turn.scale = Number(e.target.value); });
   root.querySelector('.resume').addEventListener('click', () => api.close());
+  const auto = root.querySelector('.auto input'); auto.addEventListener('change', () => controls.setAutoCam(auto.checked));
   function drawCard() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = card.clientWidth, h = card.clientHeight;
     card.width = Math.round(w * dpr); card.height = Math.round(h * dpr);
@@ -66,7 +70,7 @@ export function createPause(host, { onResume, controls, cams, objectives }, C = 
   }
   const api = {
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; markObjs(); markCam(); drawCard(); },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; markObjs(); markCam(); drawCard(); },
     close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
     toggle() { isOpen ? api.close() : api.open(); },
     /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */

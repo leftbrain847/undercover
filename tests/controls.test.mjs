@@ -71,3 +71,23 @@ test('Cam button cycles Shoulder, Raised, Overhead; overhead is highest', () => 
   const b = cameraFor({ x: 0, z: 0 }, 0, 'raised'), c = cameraFor({ x: 0, z: 0 }, 0, 'overhead');
   assert.ok(c.eye.y > b.eye.y);
 });
+
+test('auto camera: eases round behind the hero in about 1.5 s, never snaps, holds still when he runs at it', async () => {
+  const { autoYaw, autoCamActive, angleGap, CONTROLS } = await import('../src/render/controls.js');
+  const heading = 0.4, behind = heading + Math.PI, dt = 1 / 30;
+  let yaw = behind + Math.PI / 3, maxStep = 0; // 60° off
+  for (let i = 0; i < 45; i++) { const n = autoYaw(yaw, heading, dt); maxStep = Math.max(maxStep, Math.abs(n - yaw)); yaw = n; }
+  assert.ok(Math.abs(angleGap(behind, yaw)) < (3 * Math.PI) / 180, `settled within 3° after 1.5 s (gap ${angleGap(behind, yaw)})`);
+  assert.ok(maxStep < 0.12, `no snapping: biggest step ${maxStep} rad a frame`);
+  // the hero running straight at the camera: no swing round
+  assert.equal(autoYaw(heading, heading, dt), heading);
+  // takes the short way round
+  assert.ok(autoYaw(behind + 0.5, heading, dt) < behind + 0.5 && autoYaw(behind - 0.5, heading, dt) > behind - 0.5);
+  // only while moving, and only once a manual turn is holdS old
+  const hold = CONTROLS.auto.holdS * 1000;
+  assert.equal(autoCamActive(true, true, 10000, 10000 - hold - 1), true);
+  assert.equal(autoCamActive(true, true, 10000, 10000 - hold + 500), false, 'a manual turn holds it off');
+  assert.equal(autoCamActive(true, false, 10000, -Infinity), false, 'standing still');
+  assert.equal(autoCamActive(false, true, 10000, -Infinity), false, 'switched off');
+  assert.equal(CONTROLS.auto.on, true, 'on by default');
+});
