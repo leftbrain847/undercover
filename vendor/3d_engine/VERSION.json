@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "c1f7448db00620db48d5a3f4a9bf8a7bf2dce518",
+  "commit": "9749b0e03ed4c8bfd079c8f146b0c2decb027334",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,7 +14,7 @@
     "street_1924"
   ],
   "files": {
-    "README.md": "b299990cc54466412ec320725242f230b6947b04abc65a460602d242b008af04",
+    "README.md": "c8026b1b0b354de4c0dd7d97ad049cc5a7e38898a09ad1f4f4db6fda3e1dd57b",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "beard_strands.js": "c44633d78c4df765f1bd6154383cc80cd1e75c2e77d0b7b519e0d711a7291738",
@@ -170,7 +170,7 @@
     "motion_contact_check.js": "8ffb6adff2aba684ec8b81ad9e4caaaf900734d91e2ce7b7fe51ee682e3d41ab",
     "motion_layers.js": "78dac06913689f3cd689fcb076df20b5ce87222baf39ed39d9b4d7741251c5c7",
     "motion_state.js": "5a92519e796277aa1d8a4a96a82d57f6d7845b50855da408f206574e7ca993a4",
-    "moves.js": "f038ab3000225efd816b7c169c9eef1598695ef068ac3a847d2488168985ec40",
+    "moves.js": "3fedfffeebb75638e120212f5e4f45d55b65df04ef23abe35623b00b46afbf8b",
     "nav.js": "8dcaf92a4f2385ae325818771424bbc952dad09fad8d9fbff9d3f897e003c52e",
     "pick.js": "1c5337946bbfe90197b6465ab2378d13c07447ca41f6b757099f3cabe16b1d6b",
     "portrait.js": "574afe9027283fed19101f5a7e50317987c5fa04a2ca66b917791609e09aa970",
