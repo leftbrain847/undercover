@@ -32,3 +32,13 @@ export const EXIT_MARKER = {
   pulse: { hz: 0.7, amount: 0.35 }, // the glow breathes by this fraction of its opacity
   ringOpacity: 0.85,
 };
+
+// The camera's behaviour (J, 2026-12-21, after a screen recording: since #89 the camera sat high and far, re-aimed to each street
+// every couple of seconds, snapped at crossings and pulled back with speed, so the player could not keep bearings).
+// Default: a steady chase view, low and close behind the hero, turning only with his heading, eased (chase.settleS). The engine's
+// auto camera v2 (follow the street, snap at crossroads, pull back with speed, lean to the focus) is kept behind one switch.
+export const CAMERA = {
+  autoV2: { enabled: false, pullMax: 1.1 }, // enabled: street-following, crossroad snaps and the focus lean; pullMax: the most the speed pull-back may widen the view (x) when on
+  chase: { tauS: 0.45 }, // the steady chase turns to behind the hero's heading with this ease time constant, s (the engine's own, tomb_run's)
+  band: { yawDeg: 10, distanceScale: 1.0 }, // the design range the tests hold the default to: yaw within this of behind-the-hero; no pull-back
+};

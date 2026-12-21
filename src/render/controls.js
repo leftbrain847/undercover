@@ -4,7 +4,8 @@
 // exported for tests; the DOM part is bindControls().
 import { PAD, PAD_ARMS, armTargets, padLitAt, fireWord, armWords, loadControlsSide, saveControlsSide, controlsSideKey, SIDE_GAME_ID } from './flick_pad.js';
 import { createTouchRouter, placesNow } from './touch_route.js';
-import { createAutoCam, streetAlong } from '../../vendor/3d_engine/auto_cam.js';
+import { createAutoCam, streetAlong, AUTO_CAM } from '../../vendor/3d_engine/auto_cam.js';
+import { CAMERA } from './config.js';
 import { drawPad, drawStick } from './pad_draw.js';
 
 export const CONTROLS = {
@@ -22,7 +23,7 @@ export const CONTROLS = {
   // the auto camera (J, 2026-12-21): while the hero moves and nobody turns the camera, it eases round behind the
   // hero's facing; a manual turn takes over for holdS. backOff: how much it still follows when the hero runs toward the
   // camera (cos of the gap; at -backOff it stops), so it never swings round while you back up.
-  auto: { on: true, settleS: 1.5, holdS: 3, backOff: 0.6, storageKey: 'undercover.autoCam' },
+  auto: { on: true, settleS: CAMERA.chase.tauS * 4.6, /* 4.6 time constants leave 1% (autoYaw settleS) */ holdS: 3, backOff: 0.6, storageKey: 'undercover.autoCam' },
 };
 
 /** Shape a raw stick offset (px) into a value: x right, y down, length 0..1 after the dead zone and response curve. */
@@ -51,6 +52,16 @@ export function angleGap(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a -
 export function autoYaw(yaw, heading, dt, C = CONTROLS.auto) {
   const gap = angleGap(heading + Math.PI, yaw), w = Math.min(1, Math.max(0, (Math.cos(gap) + C.backOff) / (1 + C.backOff)));
   return yaw + gap * w * (1 - Math.exp((-4.6 / C.settleS) * Math.max(0, dt))); // 4.6: e^-4.6 = 1% left after settleS
+}
+
+/**
+ * One frame of the steady chase camera (the default): the yaw eases toward behind the hero's heading while he moves and the last
+ * manual turn is holdS old. Mutates S.yaw. Returns null: no distance change, no look-ahead (the view stays on the hero). Pure but for S.
+ */
+export function chaseStep(S, dt, now, hero, C = CONTROLS.auto) {
+  const moving = Math.hypot(hero.vx ?? 0, hero.vz ?? 0) > 0.3;
+  if (autoCamActive(true, moving, now, S.manualAt, C)) S.yaw = autoYaw(S.yaw, hero.heading ?? 0, dt, C);
+  return null;
 }
 
 /** Does the auto camera turn now? Only when it's on, the hero moves, and the last manual turn is holdS old. Pure. */
@@ -106,7 +117,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   const store = typeof localStorage !== 'undefined' ? localStorage : null;
   const saved = store?.getItem(CONTROLS.auto.storageKey);
   const S = { yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
-  S.cam = createAutoCam({ yaw }); // 3D_engine's auto camera v2: follows the street, pulls back with speed, snaps at crossroads, leans to the focus
+  S.cam = createAutoCam({ yaw, config: { ...AUTO_CAM, pull: { ...AUTO_CAM.pull, maxExtra: Math.min(AUTO_CAM.pull.maxExtra, CAMERA.autoV2.pullMax - 1) } } }); // 3D_engine's auto camera v2: follows the street, pulls back with speed, snaps at crossroads, leans to the focus
   S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID));
   S.places = null;
   // every touch has one owner, decided where it starts (touch_route.js): the pad, the stick, the camera button, pause, or the camera view
@@ -120,7 +131,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
       pause: () => onPause?.(),
       viewDown: () => { S.manualAt = performance.now(); S.cam.touch(S.manualAt); S.yawAtDown = S.yaw; },
       viewTurn: (dx) => { S.manualAt = performance.now(); S.yaw -= dx * CONTROLS.turn.perPx * CONTROLS.turn.scale; }, // a drag off every control turns the camera (and holds the auto camera off)
-      viewEnd: (dx, ms) => { if (S.hero && S.axes) { S.cam.yaw = S.yaw; S.cam.swipe(dx, ms, S.hero, S.axes, performance.now(), S.yawAtDown ?? S.yaw); } }, // a quick swipe at a crossroads snaps to the side street (engine auto camera)
+      viewEnd: (dx, ms) => { if (CAMERA.autoV2.enabled && S.hero && S.axes) { S.cam.yaw = S.yaw; S.cam.swipe(dx, ms, S.hero, S.axes, performance.now(), S.yawAtDown ?? S.yaw); } }, // a quick swipe at a crossroads snaps to the side street (engine auto camera)
     },
   });
 
@@ -178,6 +189,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     follow(dt, now, hero, axes, focus = null) {
       S.hero = hero; S.axes = axes;
       if (!S.auto) return null;
+      if (!CAMERA.autoV2.enabled) return chaseStep(S, dt, now, hero); // the steady chase: no street-following, no snaps, no pull-back
       S.cam.yaw = S.yaw;
       const moving = Math.hypot(hero.vx ?? 0, hero.vz ?? 0) > 0.3, v = S.cam.step(dt, now, hero, axes, focus);
       if (v.mode !== 'manual') S.yaw = v.yaw;

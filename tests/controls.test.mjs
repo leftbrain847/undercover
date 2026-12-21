@@ -177,3 +177,42 @@ test('the auto camera follows the street, pulls back with speed, leans to state.
   assert.ok(m.step(1 / 30, 100000 + AUTO_CAM.idleReturnS * 1000 + 10, hero, axes, null).mode === 'auto', 'and it returns after idleReturnS');
   assert.ok(off > 0);
 });
+
+// J, 2026-12-21 (screen recording): the camera was unplayable since #89. The default is a steady chase view.
+import { chaseStep, autoYaw, angleGap } from '../src/render/controls.js';
+import { CAMERA } from '../src/render/config.js';
+import { roadAxes, streetAlong } from '../vendor/3d_engine/auto_cam.js';
+
+test('the default camera is the steady chase: the engine street-following is off by one switch, pull-back is capped, the view is low and close', () => {
+  assert.equal(CAMERA.autoV2.enabled, false, 'street-following and crossroad snaps are off by default');
+  assert.ok(CAMERA.autoV2.pullMax <= 1.1, 'if switched on, the speed pull-back is at most 1.1x');
+  const sh = CONTROLS.cams.shoulder; assert.ok(sh.back <= 4 && sh.up <= 2.5, 'the shoulder chase is low and close behind');
+  assert.equal(CONTROLS.camOrder[0], 'shoulder', 'the Cam button starts on the chase view');
+});
+
+test('walking straight down a street for 10 s keeps the camera within 10 degrees of behind the hero, and crossing an intersection does not snap it', () => {
+  const town = makeTown(), axes = roadAxes(town.plan), off = town.off, band = CAMERA.band.yawDeg * Math.PI / 180;
+  const heading = 0; // walking +z down a north-south street
+  const x = 14 * town.U + town.U / 2 - off + off; // on avenue_1's centre line (engine frame)
+  const S = { yaw: heading + Math.PI + 0.7, manualAt: -Infinity }; // starts 40 degrees off: the chase pulls round, then holds
+  let worst = 0, z = 6 * town.U, crossed = 0, jump = 0, prev = S.yaw;
+  for (let t = 0, now = 0; t < 10; t += 1 / 60, now += 1000 / 60) {
+    z += 1.4 / 60 * 3; // a brisk walk, 4.2 m/s: 42 m in 10 s, over several crossings
+    const hero = { x, z, vx: 0, vz: 4.2, heading };
+    const c = chaseStep(S, 1 / 60, now, hero);
+    assert.equal(c, null, 'no pull-back, no look-ahead from the chase');
+    if (streetAlong(axes, hero) === null) crossed++;
+    jump = Math.max(jump, Math.abs(angleGap(S.yaw, prev)) * 60); prev = S.yaw;
+    if (t > 1) worst = Math.max(worst, Math.abs(angleGap(S.yaw, heading + Math.PI)));
+  }
+  assert.ok(worst < band, `yaw stayed within ${CAMERA.band.yawDeg} degrees of behind him (was ${(worst * 180 / Math.PI).toFixed(2)})`);
+  assert.ok(jump < 4, `the yaw never turns faster than 4 rad/s: no snap (was ${jump.toFixed(2)})`);
+});
+
+test('the chase turns with the hero\'s heading, eased: a turn of 90 degrees is mostly done in about a second and never jumps', () => {
+  const S = { yaw: Math.PI, manualAt: -Infinity }; let prev = S.yaw, worst = 0;
+  for (let t = 0, now = 0; t < 1.2; t += 1 / 60, now += 1000 / 60) { chaseStep(S, 1 / 60, now, { vx: 4, vz: 0, heading: Math.PI / 2 }); worst = Math.max(worst, Math.abs(angleGap(S.yaw, prev)) * 60); prev = S.yaw; }
+  assert.ok(Math.abs(angleGap(S.yaw, Math.PI / 2 + Math.PI)) < 0.35, 'most of the way round after 1.2 s');
+  assert.ok(worst < 6, 'eased');
+  const hold = { yaw: 1, manualAt: 1000 }; chaseStep(hold, 1 / 60, 2000, { vx: 4, vz: 0, heading: 0 }); assert.equal(hold.yaw, 1, 'a manual turn holds it off for holdS');
+});

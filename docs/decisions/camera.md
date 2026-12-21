@@ -12,3 +12,6 @@
 the game adds `town.off`), pulls back with speed, snaps 90 degrees on a quick swipe at a crossroads (the swipe is the touch
 router's camera-view touch, `touch_route.js`) and leans toward `state.focus`. Off the streets (a square, a yard) the old
 ease-behind-his-facing (`autoYaw`) still applies. Rooms keep the engine's fixed fit.
+
+## Steady chase is the default; auto camera v2 is off (J, 2026-12-21, from a screen recording)
+Since #89 the camera sat high and far (hero tiny), re-aimed to each street every couple of seconds, snapped at crossings and pulled back with speed, so the player could not keep bearings. J's call: the default is a steady chase view, low and close behind the hero (the shoulder preset), turning only with his heading, eased (`CAMERA.chase.tauS` = 0.45 s, `chaseStep` in `controls.js`). The engine's auto camera v2 (street-following, crossroad snaps, speed pull-back, focus lean) is kept, not deleted, behind `CAMERA.autoV2.enabled` (`src/render/config.js`, false); when on, its speed pull-back is capped at `pullMax` 1.1x. The camera button's views and the touch rule are unchanged. Test: `tests/controls.test.mjs` (10 s down a street stays within 10 degrees of behind the hero, no snap).
