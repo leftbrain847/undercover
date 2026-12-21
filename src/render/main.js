@@ -89,7 +89,6 @@ const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: O
 if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
 const minimap = createMinimap(hud, town.plan);
-document.documentElement.style.setProperty('--map-h', `${minimap.height}px`);
 let paused = false;
 // Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
 const CAMS = cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel });
@@ -108,7 +107,7 @@ const camView = {
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
 const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
-const pauseSheet = createPause(hud, { controls, cams: camView, onResume: () => { paused = false; } });
+const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
 const adjustUi = mountCameraAdjust(hud, {
   views: () => views,
