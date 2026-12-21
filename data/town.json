@@ -223,7 +223,7 @@
    "role": "shell"
   },
   {
-   "key": "tenA",
+   "key": "tena",
    "name": "Tenement Row East",
    "x": 14,
    "y": 39,
@@ -235,7 +235,7 @@
    "role": "shell"
   },
   {
-   "key": "tenB",
+   "key": "tenb",
    "name": "Tenement Row West",
    "x": 19,
    "y": 39,
@@ -601,6 +601,6 @@
     ]
    }
   ],
-  "y": 4.9
+  "y": 4.3
  }
 }

@@ -22,12 +22,14 @@ export const BUILD = {
   out: 'dist/undercover.html',
   marker: '<!-- BUNDLE -->',
   target: ['es2020', 'safari15'],
+  // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
+  define: { 'import.meta.url': '"file:///undercover/"' },
 };
 
 /** Bundle the entry and inline it into the template. Returns the HTML text. */
 export async function buildPage(root, C = BUILD) {
   const res = await esbuild({
-    entryPoints: [join(root, C.entry)], bundle: true, format: 'iife', minify: true, write: false,
+    entryPoints: [join(root, C.entry)], bundle: true, define: C.define, format: 'iife', minify: true, write: false,
     target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [bytesPlugin],
   });
   // a literal "</script" inside the bundle would end the inline <script> early

@@ -5,19 +5,23 @@
 import { PROPS, PROP_SOLID } from '../../vendor/3d_engine/kits/1924/props.js';
 
 export const OBJECTS = {
-  stash: { crate: { kind: 'stash_crate', scale: 1.5 }, bushes: { kind: 'bushes', scale: 1 }, closet: { kind: 'closet', scale: 1 } }, // outdoor stash kinds -> engine prop
+  stash: { crate: { kind: 'stash_crate_big' }, bushes: { kind: 'bushes' }, closet: { kind: 'closet' } }, // outdoor stash kinds -> object kind
+  // the game's own object kinds (engine.js registers them): drawn as `prop` at `scale` (a crate you can hide a body in)
+  custom: { stash_crate_big: { prop: 'stash_crate', scale: 1.5, footprint: [1.2, 1.2], height: 1.2, solid: true } },
   wire: { run: 2.0 }, // barbed_wire is a 2 m run
   sightH: 1.4, // m: a solid prop this tall or taller blocks sight (a sentry box, a closet, a flagpole); sandbags, crates and the barrier arm don't
 };
 
 /** One placed prop: { id, kind, x, z, heading, scale, w, d, h, solid } (metres). */
 function placed(id, kind, x, z, heading = 0, scale = 1) {
+  const K = OBJECTS.custom[kind];
+  if (K) return { id, kind, prop: K.prop, x, z, heading, scale: K.scale, w: K.footprint[0], d: K.footprint[1], h: K.height, solid: K.solid };
   const P = PROPS[kind]; if (!P?.size) throw new Error(`town object ${id}: unknown prop ${kind}`);
   const [w, h, d] = P.size;
-  return { id, kind, x, z, heading, scale, w: w * scale, d: d * scale, h: h * scale, solid: PROP_SOLID[kind] ?? true };
+  return { id, kind, prop: kind, x, z, heading, scale, w: w * scale, d: d * scale, h: h * scale, solid: PROP_SOLID[kind] ?? true };
 }
 
-/** Every prop in the open town: the occupied-town list, then the outdoor stashes (a stash's `at` is in map cells). */
+/** Every prop in the open town: the occupied-town list, then the outdoor stashes (a stash's `at` is in map cells). Game frame (metres). */
 export function townObjects(data, U) {
   const out = (data.objects?.list ?? []).map((o, i) => placed(o.id ?? `object_${i + 1}`, o.kind, o.at[0], o.at[1], o.heading ?? 0, o.scale ?? 1));
   for (const [id, st] of Object.entries(data.stashes ?? {})) {

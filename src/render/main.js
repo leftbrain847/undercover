@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
-import { buildTown3D, TOWN3D } from './town3d.js';
+import { buildTown3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
@@ -94,7 +94,7 @@ const hud = document.getElementById('hud');
 const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: Object.assign(document.createElement('div'), { id: 'hud-stats', style: 'position:fixed;left:8px;bottom:8px;font:11px monospace;color:#fff;background:#0008;padding:3px 6px' }), n: 0, at: 0 } : null;
 if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
-const minimap = createMinimap(hud, town.plan);
+const minimap = createMinimap(hud, town.view);
 const flowSound = createFlowSound();
 let paused = false, speed = 1; // speed: the pause sheet's 1x / 2x / 4x, applied to the time fed to the sim
 // Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
@@ -125,7 +125,7 @@ const adjustUi = mountCameraAdjust(hud, {
 }, CAMS);
 const openPause = pauseSheet.open; pauseSheet.open = () => { paused = true; openPause(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && ready) pauseSheet.open(); });
-const W = town3d.info.wall, R = town3d.info.retaining, PH = TOWN3D.perimeter.height;
+const W = town3d.info.wall, R = town3d.info.retaining, PH = W.height;
 const camWalls = [{ a: R.a, b: R.b, height: R.height },
   { a: { x: W.x0, z: W.z0 }, b: { x: W.x1, z: W.z0 }, height: PH }, { a: { x: W.x1, z: W.z0 }, b: { x: W.x1, z: W.z1 }, height: PH },
   { a: { x: W.x1, z: W.z1 }, b: { x: W.x0, z: W.z1 }, height: PH }, { a: { x: W.x0, z: W.z1 }, b: { x: W.x0, z: W.z0 }, height: PH }];

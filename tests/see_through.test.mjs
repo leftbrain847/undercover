@@ -5,7 +5,7 @@ import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from '../src/r
 import { cameraFor, CONTROLS } from '../src/render/controls.js';
 
 const town = makeTown();
-const buildings = town.plan.places.filter((p) => p.footprint).map((p) => ({ key: p.key, rect: p.footprint.rect }));
+const buildings = town.view.footprints.map((f) => ({ key: f.lot, rect: f.rect }));
 const fade = buildingWalls(buildings);
 
 /** Does the segment a->b pass through the box rect x [0, h] (slab test)? Independent of wall_cam's capsule. */
@@ -38,20 +38,23 @@ function orbit(spot, mode) {
 }
 
 test('orbiting next to City Hall, the hero is never hidden: buildings in the way fade, the rest stay solid', () => {
-  const ch = town.plan.places.find((p) => p.key === 'cityhall'), d = ch.door, spot = { x: d.sx, z: d.sz + 0.5 };
+  const d = town.door('cityhall'), spot = { x: d.stand.x, z: d.stand.z };
   let n = 0; for (const mode of ['shoulder', 'raised']) n += orbit(spot, mode);
   assert.ok(n > 0, 'City Hall is in the way for part of the turn');
 });
 
 test('orbiting in a narrow street, the hero is never hidden', () => {
-  // the middle of the narrowest road, where it runs between buildings on both sides
-  const road = [...town.plan.roads].sort((a, b) => Math.min(a[2] - a[0], a[3] - a[1]) - Math.min(b[2] - b[0], b[3] - b[1]))[0];
-  const alongZ = road[3] - road[1] > road[2] - road[0], cx = (road[0] + road[2]) / 2, cz = (road[1] + road[3]) / 2;
+  // the middle of the narrowest road that runs between buildings on both sides (the engine town's roads are all one width,
+  // and the gate avenue has open ground beside it, so take the first one that has such a stretch)
   const side = (x, z) => buildings.some((b) => x >= b.rect[0] && x <= b.rect[2] && z >= b.rect[1] && z <= b.rect[3]);
   let spot = null;
-  for (let t = 0.1; t < 0.9 && !spot; t += 0.01) {
-    const p = alongZ ? { x: cx, z: road[1] + (road[3] - road[1]) * t } : { x: road[0] + (road[2] - road[0]) * t, z: cz };
-    const off = 8; if (alongZ ? side(p.x - off, p.z) && side(p.x + off, p.z) : side(p.x, p.z - off) && side(p.x, p.z + off)) spot = p;
+  for (const road of [...town.view.roads].sort((a, b) => Math.min(a[2] - a[0], a[3] - a[1]) - Math.min(b[2] - b[0], b[3] - b[1]))) {
+    const alongZ = road[3] - road[1] > road[2] - road[0], cx = (road[0] + road[2]) / 2, cz = (road[1] + road[3]) / 2;
+    for (let t = 0.1; t < 0.9 && !spot; t += 0.01) {
+      const p = alongZ ? { x: cx, z: road[1] + (road[3] - road[1]) * t } : { x: road[0] + (road[2] - road[0]) * t, z: cz };
+      const off = 8; if (alongZ ? side(p.x - off, p.z) && side(p.x + off, p.z) : side(p.x, p.z - off) && side(p.x, p.z + off)) spot = p;
+    }
+    if (spot) break;
   }
   assert.ok(spot, 'found a stretch with buildings on both sides');
   let n = 0; for (const mode of ['shoulder', 'raised']) n += orbit(spot, mode);

@@ -12,8 +12,8 @@ const who = (s, id) => s.people.find((p) => p.id === id);
 const finish = (sim) => sim.tick(1.8);
 
 /** Down both escorts on the march and free the comrade; returns the sim with him loose and the bodies beside him. */
-function freed() {
-  const sim = ghost(); let s = runTo(sim, 6.6);
+function freed(at = 6.6) {
+  const sim = ghost(); let s = runTo(sim, at);
   for (const id of ['escort_1', 'escort_2']) { s = sim.teleport(who(s, id)); sim.act({ type: 'knockout', targetId: id }); s = finish(sim); }
   sim.teleport(who(s, 'prisoner')); assert.ok(sim.act({ type: 'free', targetId: 'prisoner' })); finish(sim);
   return sim;
@@ -22,12 +22,11 @@ const beside = (sim, a, b) => { const s = sim.state, p = who(s, a), q = who(s, b
 
 test('the entry is on the perimeter wall, about equidistant by walking route from the jail and the truck stop', () => {
   const sim = ghost(), e = sim.state.entry, C = sim.config.perimeter;
-  const W = town.data.wall, U = town.U, east = town.world.land.w * U - W.inset * U;
-  const onWall = [Math.abs(e.x - east), Math.abs(e.z + W.inset * U), Math.abs(e.x + W.inset * U), Math.abs(e.z - (town.world.land.h * U - W.inset * U))].some((d) => d < C.inside + 0.5);
+  const W = town.perimeter, onWall = [Math.abs(e.x - W.x1), Math.abs(e.z - W.z0), Math.abs(e.x - W.x0), Math.abs(e.z - W.z1)].some((d) => d < C.inside + 0.5);
   assert.ok(onWall, `${e.x},${e.z} is by the wall`);
   const jail = town.room(C.fromJail).door, stop = town.where(C.fromTruck);
-  const at = (x, z) => { const G = town.plan.grid; return Math.floor((z - G.z0) / G.g) * G.nx + Math.floor((x - G.x0) / G.g); };
-  const dj = floodMetres(town.plan, jail)[at(e.x, e.z)], dt = floodMetres(town.plan, stop)[at(e.x, e.z)];
+  const G = town.grid, at = (x, z) => Math.floor((z - G.z0) / G.cell) * G.w + Math.floor((x - G.x0) / G.cell);
+  const dj = floodMetres(G, jail)[at(e.x, e.z)], dt = floodMetres(G, stop)[at(e.x, e.z)];
   assert.ok(Number.isFinite(dj) && Number.isFinite(dt));
   assert.ok(Math.abs(dj - dt) <= C.tolerance, `jail ${dj.toFixed(1)} m vs truck ${dt.toFixed(1)} m`);
   assert.deepEqual({ x: sim.state.player.x, z: sim.state.player.z }, { x: e.x, z: e.z }, 'you start there');
@@ -63,7 +62,7 @@ test('no dressing while the comrade is still locked up', () => {
 
 test('seen in prisoner rags the comrade is a problem; in a private\'s uniform he is not', () => {
   const run = (dressed) => {
-    const sim = freed();
+    const sim = freed(7.4); // setup time only: in the engine town the patrols are elsewhere at 6.6 min, so he is freed where a guard walks by
     if (dressed) { beside(sim, 'prisoner', 'escort_2'); sim.act(sim.nearby().find((n) => n.type === 'dress_comrade')); finish(sim); }
     sim.teleport('entry'); sim.debug({ invisible: false }); // you are far away: only he can be the problem
     let peak = 0; for (let i = 0; i < 20; i++) { const s = sim.tick(0.2); peak = Math.max(peak, ...s.people.filter((p) => p.role !== 'prisoner' && p.id !== 'jailer').map((p) => p.suspicion)); }

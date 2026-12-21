@@ -41,7 +41,7 @@ export function animatePickup(g, t, C = PROPS.marker) {
 export function mergedProps(list) {
   const buckets = new Map(), tmp = new THREE.Matrix4(), built = [];
   for (const o of list) {
-    const p = buildProp(THREE, o.kind); p.position.set(o.x, o.y ?? 0, o.z); p.rotation.y = o.heading ?? 0; p.scale.setScalar(o.scale ?? 1); p.updateMatrixWorld(true);
+    const p = buildProp(THREE, o.prop ?? o.kind); p.position.set(o.x, o.y ?? 0, o.z); p.rotation.y = o.heading ?? 0; p.scale.setScalar(o.scale ?? 1); p.updateMatrixWorld(true);
     for (const m of p.children) {
       const g = m.geometry.clone().applyMatrix4(tmp.copy(m.matrixWorld));
       const b = buckets.get(m.material) ?? buckets.set(m.material, { material: m.material, geos: [] }).get(m.material);

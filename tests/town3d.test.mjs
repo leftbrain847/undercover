@@ -10,10 +10,12 @@ globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect(
 const town = makeTown();
 const { group, info } = buildTown3D(town);
 
-test('the whole town is one merged scenery mesh plus signs', () => {
-  const meshes = group.children.filter((c) => c.isMesh && c.material.vertexColors);
-  assert.equal(meshes.length, 1);
-  assert.ok(meshes[0].geometry.attributes.position.count > 10000);
+test('the town is the engine\'s ground and walls, one mesh of gate dress, and each building on its own materials', () => {
+  const dress = group.children.filter((c) => c.isMesh && c.material.vertexColors);
+  assert.ok(dress.length >= 1 && dress.some((m) => m.geometry.attributes.position.count > 1000), 'gate towers, post, vehicles');
+  assert.equal(info.buildings.length, 17);
+  const seen = new Map(); // a building's materials belong to it alone, so it can fade alone
+  for (const b of info.buildings) b.group.traverse((o) => { if (o.material && !Array.isArray(o.material)) { assert.ok((seen.get(o.material) ?? b.key) === b.key, `${b.key} shares a material`); seen.set(o.material, b.key); } });
 });
 
 test('roles get their buildings: tribunal, jail, residence with balcony, execution yard', () => {
@@ -23,14 +25,13 @@ test('roles get their buildings: tribunal, jail, residence with balcony, executi
 
 test('perimeter wall encloses the town with one gate at the data\'s gate', () => {
   const w = info.wall, U = town.U;
-  assert.ok(w.x0 < 0 && w.z0 < 0 && w.x1 > town.world.land.w * U - 1 && w.z1 > town.world.land.h * U - 1);
-  assert.equal(w.gate.x, town.data.wall.gate.x * U);
-  assert.equal(w.gate.width, town.data.wall.gate.width * U);
-  // nothing of the wall stands in the gate opening at walking height
-  const mesh = group.children.find((c) => c.isMesh && c.material.vertexColors);
-  const ray = new THREE.Raycaster(new THREE.Vector3(w.gate.x - 1, 1, w.z0 - 5), new THREE.Vector3(0, 0, 1), 0, 10);
-  const hits = ray.intersectObject(mesh).filter((h) => Math.abs(h.point.z - w.z0) < 0.6);
-  assert.equal(hits.length, 0);
+  assert.ok(w.x0 < 0 && w.z0 < 0 && w.x1 > town.size.x - 1 && w.z1 > town.size.z - 1);
+  assert.ok(Math.abs(w.gate.x - town.data.wall.gate.x * U) < U, 'the gate is where the data puts it');
+  assert.ok(Math.abs(w.gate.width - town.data.wall.gate.width * U) < U);
+  // the engine's wall is a run of segments with a gap at the gate: nothing stands there at walking height
+  const off = town.off, covers = (x) => town.plan.walls.some((wl) => wl.kind === 'perimeter' && wl.segments.some((sg) => Math.abs(sg.z0 - (w.z0 + off)) < 0.1 && Math.abs(sg.z1 - (w.z0 + off)) < 0.1 && x + off >= Math.min(sg.x0, sg.x1) && x + off <= Math.max(sg.x0, sg.x1)));
+  assert.ok(!covers(w.gate.x), 'open in the gate');
+  assert.ok(covers(w.gate.x - w.gate.width) && covers(w.gate.x + w.gate.width), 'wall either side of it');
 });
 
 test('retaining wall where the player starts, and two vehicles at the gate', () => {

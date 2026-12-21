@@ -1,56 +1,64 @@
-// The town as data: turns data/town.json into the `world` shape town_plan.js expects, builds the plan once,
-// and answers "where is this named spot / room / place" in metres. Pure (no three.js, no DOM), so it runs in node.
+// The town as data: Undercover's own town as a 3D_engine town spec (data/town_spec.json: roads, sidewalks, lots with
+// buildings, walls with a gate, a river) planned by the engine's planTown and walked on the engine's walk grid
+// (townWalkGrid: footprints, walls, solid props). The game data (named spots, rooms, stashes, roles, the props) stays in
+// data/town.json in map cells. Pure (no three.js, no DOM), so it runs in node.
+//
+// Frame: the game's metres are the old ones (map cell (x, y) is at (x * 2.5, y * 2.5)) so the scripted day, the spots and
+// the tests keep their coordinates. The engine's grid starts a margin of cells earlier (the perimeter wall stands outside
+// the land), so engine metres = game metres + TOWN_FRAME.margin * cell. The walk grids are shifted to the game frame; the
+// renderer moves the engine's town group by `-town.off`.
 import TOWN_DATA from '../../data/town.json' with { type: 'json' };
-import { makePlan, placeOf, nearestWalkable, findPath, pathLength, blockRect } from './town_plan.js';
-import { townObjects, solidRect, OBJECTS } from './objects.js';
+import TOWN_SPEC from '../../data/town_spec.json' with { type: 'json' };
+import { planTown } from '../../vendor/3d_engine/town_plan.js';
+import { townWalkGrid, townFindPath, townWalkable, townNearestWalkable } from '../../vendor/3d_engine/town_walk.js';
+import { ensureEngine } from './engine.js';
+import { townObjects, OBJECTS } from './objects.js';
 
-/** Block sight (not just walking) across a rect, as blockRect does for walking. */
-function blockSight(plan, r) {
-  const G = plan.grid, m = plan.C.clearance + G.g / 2;
-  for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) { const x = G.x0 + (i + 0.5) * G.g, z = G.z0 + (j + 0.5) * G.g; if (x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m) plan.sight[j * G.nx + i] = 0; }
-}
+export const TOWN_FRAME = { margin: 2, near: 60, doorStand: 1.0 }; // cells of margin round the land; how far (m) a spot may be nudged onto open ground; m in front of a door where people stand
 
-/** Land heights: water west of riverCols, rising east. Deterministic (Boomtown's shape without the dice). */
-function makeLand(L) {
-  const { w, h, riverCols } = L, height = new Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const river = x < riverCols ? 0 : 0.08 + (x - riverCols) * 0.028;
-    height[y * w + x] = Math.max(0, river + Math.sin(y * 0.35 + x * 0.2) * 0.02);
-  }
-  return { w, h, height, level: 0.04, baseLevel: 0.04, surge: 0 };
-}
+/** Shift a rect-ish { minX, maxX, minZ, maxZ } from the engine frame to the game frame. */
+const shiftRect = (r, off) => ({ ...r, minX: r.minX - off, maxX: r.maxX - off, minZ: r.minZ - off, maxZ: r.maxZ - off });
 
-/** The world town_plan.js reads: land plus places (id = the place key). */
-export function makeWorld(data = TOWN_DATA) {
-  return { land: makeLand(data.land), places: data.places.map((p) => ({ id: p.key, ...p })) };
-}
+/** Build the town once: { data, spec, plan, grid, sight, U, off, ... } plus helpers (all in game metres). */
+export function makeTown(data = TOWN_DATA, spec = TOWN_SPEC) {
+  ensureEngine();
+  const U = spec.grid.cell, off = TOWN_FRAME.margin * U;
+  const objects = townObjects(data, U); // game frame
+  const planSpec = { ...spec, objects: objects.map((o) => ({ id: o.id, kind: o.kind, at: [o.x + off, o.z + off], heading: o.heading })) };
+  const plan = planTown(planSpec);
+  const grid = townWalkGrid(plan); grid.x0 = -off; grid.z0 = -off; // the game frame
+  // sight: only walls, water and props at least an eye tall stop it (not low ones like sandbags), so it has its own grid
+  const tall = new Set(objects.filter((o) => o.solid && o.h >= OBJECTS.sightH).map((o) => o.id));
+  const sight = townWalkGrid({ ...plan, walkable: [{ minX: 0, minZ: 0, maxX: plan.size.x, maxZ: plan.size.z }], footprints: [...plan.footprints, ...plan.lots.filter((l) => l.use === 'water').map((l) => l.rect)], doors: [], objects: (plan.objects ?? []).filter((o) => tall.has(o.id)) }); sight.x0 = -off; sight.z0 = -off;
+  const town = { data, spec, plan, grid, sight, U, off, objects, size: { x: plan.size.x - 2 * off, z: plan.size.z - 2 * off } };
+  const placeLot = new Map(plan.places.map((p) => [p.id, plan.lots.find((l) => l.id === p.lot)]));
 
-/** Build the town once: { data, world, plan, U } plus helpers. opts go to makePlan (TOWN overrides). */
-export function makeTown(data = TOWN_DATA, opts = {}) {
-  const world = makeWorld(data);
-  const plan = makePlan(world, { streetsX: data.streets.x, streetsY: data.streets.y, ...opts });
-  const U = plan.U;
-  // solid props (3D_engine's 1924 props: crates, closets, sentry boxes, sandbags, the checkpoint, the flagpole) block
-  // walking by their own footprints, so nobody walks through or stands on them; bushes and wire don't (engine PROP_SOLID)
-  const objects = townObjects(data, U);
-  plan.sight = Float32Array.from(plan.grid.cost); // what blocks sight: walls, water and props taller than an eye (below), not low props
-  for (const o of objects) if (o.solid) blockRect(plan, solidRect(o));
-  for (const o of objects) if (o.solid && o.h >= OBJECTS.sightH) blockSight(plan, solidRect(o));
-  plan.objects = objects;
-  const town = { data, world, plan, U };
+  town.walkable = (x, z) => townWalkable(grid, x, z);
+  town.seesThrough = (x, z) => townWalkable(sight, x, z);
+  /** The nearest open spot to (x, z) (the point itself when open). */
+  town.nearest = (x, z, r = TOWN_FRAME.near) => townNearestWalkable(grid, x, z, r) ?? { x, z };
+  /** A route on foot: [{ x, z }] from a to b (a alone when there is none). */
+  town.findPath = (a, b) => townFindPath(grid, town.nearest(a.x, a.z), town.nearest(b.x, b.z)) ?? [{ x: a.x, z: a.z }];
 
+  /** A building's door in game metres: { x, z, heading, outside, stand } stand: where people stand to go in. */
+  town.door = (key) => {
+    const d = plan.doors.find((q) => q.place === key); if (!d) return null;
+    const nx = Math.sin(d.heading), nz = Math.cos(d.heading), K = TOWN_FRAME.doorStand;
+    return { x: d.x - off, z: d.z - off, heading: d.heading, outside: { x: d.outside.x - off, z: d.outside.z - off }, stand: { x: d.outside.x - off + nx * K, z: d.outside.z - off + nz * K } };
+  };
+  town.lotRect = (key) => { const l = placeLot.get(key); return l ? shiftRect(l.rect, off) : null; };
   /** A named spot in metres, nudged onto walkable ground. */
   town.spot = (key) => {
     const c = data.spots[key];
     if (!c) throw new Error(`unknown spot: ${key}`);
-    return nearestWalkable(plan, c[0] * U, c[1] * U);
+    return town.nearest(c[0] * U, c[1] * U);
   };
   /** Where people stand to enter a place (its door), or the middle of an open place. */
   town.placeSpot = (key) => {
-    const p = placeOf(plan, key);
-    if (!p) throw new Error(`unknown place: ${key}`);
-    if (p.door) return { x: p.door.sx, z: p.door.sz };
-    return nearestWalkable(plan, (p.rect[0] + p.rect[2]) / 2, (p.rect[1] + p.rect[3]) / 2);
+    const d = town.door(key);
+    if (d) return town.nearest(d.stand.x, d.stand.z);
+    const r = town.lotRect(key); if (!r) throw new Error(`unknown place: ${key}`);
+    return town.nearest((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2);
   };
   /** A room inside a building: its place key and where people stand to enter it. */
   town.room = (key) => {
@@ -61,17 +69,33 @@ export function makeTown(data = TOWN_DATA, opts = {}) {
   /** Any location key (spot, stash, room or place) to metres. */
   town.where = (key) => {
     if (data.spots[key]) return town.spot(key);
-    if (data.stashes?.[key]) { const st = data.stashes[key]; if (st.room) return town.room(st.room).door; const c = st.at; return nearestWalkable(plan, c[0] * U, c[1] * U); }
+    if (data.stashes?.[key]) { const st = data.stashes[key]; if (st.room) return town.room(st.room).door; return town.nearest(st.at[0] * U, st.at[1] * U); }
     if (data.rooms[key]) return town.room(key).door;
     return town.placeSpot(key);
   };
   /** Walking route between two location keys (or {x,z} points): points in metres, and its length. */
   town.route = (a, b) => {
     const pa = typeof a === 'string' ? town.where(a) : a, pb = typeof b === 'string' ? town.where(b) : b;
-    const pts = findPath(plan, pa, pb);
-    return { pts, length: pts ? pathLength(pts) : Infinity };
+    const pts = town.findPath(pa, pb);
+    return { pts, length: pts.reduce((s, p, i) => (i ? s + Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) : 0), 0) };
   };
   /** Places by game role (tribunal, jail, execution_yard, residence, shell). */
   town.byRole = (role) => data.places.filter((p) => p.role === role);
+  /** What the minimap and the camera need, in game metres: bounds, road and sidewalk rects, building footprints. */
+  const rectArr = (r) => [r.minX - off, r.minZ - off, r.maxX - off, r.maxZ - off];
+  town.view = {
+    bounds: { minX: -off, minZ: -off, maxX: plan.size.x - off, maxZ: plan.size.z - off },
+    roads: plan.walkable.filter((r) => r.kind === 'road').map(rectArr),
+    walks: plan.walkable.filter((r) => r.kind === 'sidewalk').map(rectArr),
+    footprints: plan.footprints.map((f) => ({ lot: f.lot, rect: rectArr(f) })),
+  };
+  /** The perimeter wall in game metres: the inside face of its centre line is `x0 z0 x1 z1`; the gate: { x, z, width }. */
+  const W = plan.walls.find((w) => w.kind === 'perimeter'), pts = W.cells, g = W.gates[0];
+  const xs = W.segments.flatMap((s) => [s.x0, s.x1]), zs = W.segments.flatMap((s) => [s.z0, s.z1]);
+  town.perimeter = { x0: Math.min(...xs) - off, z0: Math.min(...zs) - off, x1: Math.max(...xs) - off, z1: Math.max(...zs) - off, thickness: W.thickness, gate: { x: g.x - off, z: g.z - off, width: g.width }, height: W.height };
+  void pts;
+  /** The terrace (retaining) wall in game metres, for the opening climb: { a, b, height, thick, top }. */
+  const R = plan.walls.find((w) => w.kind === 'retaining'), s0 = R.segments[0];
+  town.retaining = { a: { x: s0.x0 - off, z: s0.z0 - off }, b: { x: s0.x1 - off, z: s0.z1 - off }, height: R.height, thick: R.thickness, top: R.height };
   return town;
 }

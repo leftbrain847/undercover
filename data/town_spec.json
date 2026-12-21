@@ -1,0 +1,3110 @@
+{
+ "$comment": "Undercover's town as a 3D_engine town spec (kind town). Made from the old map (data/town.json cells) on a grid with a 2-cell margin round the land so the perimeter wall fits: engine cell = game cell + 2 (see src/town/world.js TOWN_FRAME). Edit this file; the game data (spots, rooms, stashes, roles) stays in town.json.",
+ "kind": "town",
+ "version": 2,
+ "id": "undercover",
+ "name": "Undercover",
+ "seed": 1920,
+ "grid": {
+  "cell": 2.5,
+  "w": 40,
+  "h": 60
+ },
+ "street": {
+  "surface": "dirt",
+  "walk_surface": "plank",
+  "curb": 0.15,
+  "ground": "dirt"
+ },
+ "roads": [
+  {
+   "id": "avenue_1",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     14,
+     1
+    ],
+    [
+     14,
+     58
+    ]
+   ]
+  },
+  {
+   "id": "avenue_2",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     27,
+     1
+    ],
+    [
+     27,
+     58
+    ]
+   ]
+  },
+  {
+   "id": "street_1",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     7,
+     14
+    ],
+    [
+     36,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "street_2",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     7,
+     22
+    ],
+    [
+     36,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "street_3",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     7,
+     30
+    ],
+    [
+     36,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "street_4",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     7,
+     39
+    ],
+    [
+     36,
+     39
+    ]
+   ]
+  },
+  {
+   "id": "street_5",
+   "surface": "dirt",
+   "width": 3,
+   "points": [
+    [
+     7,
+     46
+    ],
+    [
+     36,
+     46
+    ]
+   ]
+  }
+ ],
+ "sidewalks": [
+  {
+   "id": "sidewalks",
+   "surface": "plank",
+   "cells": [
+    [
+     12,
+     1
+    ],
+    [
+     16,
+     1
+    ],
+    [
+     25,
+     1
+    ],
+    [
+     29,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     16,
+     2
+    ],
+    [
+     25,
+     2
+    ],
+    [
+     29,
+     2
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     16,
+     3
+    ],
+    [
+     25,
+     3
+    ],
+    [
+     29,
+     3
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     16,
+     4
+    ],
+    [
+     25,
+     4
+    ],
+    [
+     29,
+     4
+    ],
+    [
+     12,
+     5
+    ],
+    [
+     16,
+     5
+    ],
+    [
+     25,
+     5
+    ],
+    [
+     29,
+     5
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     16,
+     6
+    ],
+    [
+     25,
+     6
+    ],
+    [
+     29,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     16,
+     7
+    ],
+    [
+     25,
+     7
+    ],
+    [
+     29,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     16,
+     8
+    ],
+    [
+     25,
+     8
+    ],
+    [
+     29,
+     8
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     16,
+     9
+    ],
+    [
+     25,
+     9
+    ],
+    [
+     29,
+     9
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     16,
+     10
+    ],
+    [
+     25,
+     10
+    ],
+    [
+     29,
+     10
+    ],
+    [
+     12,
+     11
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     25,
+     11
+    ],
+    [
+     29,
+     11
+    ],
+    [
+     7,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     17,
+     12
+    ],
+    [
+     18,
+     12
+    ],
+    [
+     19,
+     12
+    ],
+    [
+     20,
+     12
+    ],
+    [
+     21,
+     12
+    ],
+    [
+     22,
+     12
+    ],
+    [
+     23,
+     12
+    ],
+    [
+     24,
+     12
+    ],
+    [
+     25,
+     12
+    ],
+    [
+     29,
+     12
+    ],
+    [
+     30,
+     12
+    ],
+    [
+     31,
+     12
+    ],
+    [
+     32,
+     12
+    ],
+    [
+     33,
+     12
+    ],
+    [
+     34,
+     12
+    ],
+    [
+     35,
+     12
+    ],
+    [
+     36,
+     12
+    ],
+    [
+     6,
+     13
+    ],
+    [
+     37,
+     13
+    ],
+    [
+     6,
+     14
+    ],
+    [
+     37,
+     14
+    ],
+    [
+     6,
+     15
+    ],
+    [
+     37,
+     15
+    ],
+    [
+     7,
+     16
+    ],
+    [
+     8,
+     16
+    ],
+    [
+     9,
+     16
+    ],
+    [
+     10,
+     16
+    ],
+    [
+     11,
+     16
+    ],
+    [
+     12,
+     16
+    ],
+    [
+     16,
+     16
+    ],
+    [
+     17,
+     16
+    ],
+    [
+     18,
+     16
+    ],
+    [
+     19,
+     16
+    ],
+    [
+     20,
+     16
+    ],
+    [
+     21,
+     16
+    ],
+    [
+     22,
+     16
+    ],
+    [
+     23,
+     16
+    ],
+    [
+     24,
+     16
+    ],
+    [
+     25,
+     16
+    ],
+    [
+     29,
+     16
+    ],
+    [
+     30,
+     16
+    ],
+    [
+     31,
+     16
+    ],
+    [
+     32,
+     16
+    ],
+    [
+     33,
+     16
+    ],
+    [
+     34,
+     16
+    ],
+    [
+     35,
+     16
+    ],
+    [
+     36,
+     16
+    ],
+    [
+     12,
+     17
+    ],
+    [
+     16,
+     17
+    ],
+    [
+     25,
+     17
+    ],
+    [
+     29,
+     17
+    ],
+    [
+     12,
+     18
+    ],
+    [
+     16,
+     18
+    ],
+    [
+     25,
+     18
+    ],
+    [
+     29,
+     18
+    ],
+    [
+     12,
+     19
+    ],
+    [
+     16,
+     19
+    ],
+    [
+     25,
+     19
+    ],
+    [
+     29,
+     19
+    ],
+    [
+     7,
+     20
+    ],
+    [
+     8,
+     20
+    ],
+    [
+     9,
+     20
+    ],
+    [
+     10,
+     20
+    ],
+    [
+     11,
+     20
+    ],
+    [
+     12,
+     20
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     17,
+     20
+    ],
+    [
+     18,
+     20
+    ],
+    [
+     19,
+     20
+    ],
+    [
+     20,
+     20
+    ],
+    [
+     21,
+     20
+    ],
+    [
+     22,
+     20
+    ],
+    [
+     23,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     25,
+     20
+    ],
+    [
+     29,
+     20
+    ],
+    [
+     30,
+     20
+    ],
+    [
+     31,
+     20
+    ],
+    [
+     32,
+     20
+    ],
+    [
+     33,
+     20
+    ],
+    [
+     34,
+     20
+    ],
+    [
+     35,
+     20
+    ],
+    [
+     36,
+     20
+    ],
+    [
+     6,
+     21
+    ],
+    [
+     37,
+     21
+    ],
+    [
+     6,
+     22
+    ],
+    [
+     37,
+     22
+    ],
+    [
+     6,
+     23
+    ],
+    [
+     37,
+     23
+    ],
+    [
+     7,
+     24
+    ],
+    [
+     8,
+     24
+    ],
+    [
+     9,
+     24
+    ],
+    [
+     10,
+     24
+    ],
+    [
+     11,
+     24
+    ],
+    [
+     12,
+     24
+    ],
+    [
+     16,
+     24
+    ],
+    [
+     17,
+     24
+    ],
+    [
+     18,
+     24
+    ],
+    [
+     19,
+     24
+    ],
+    [
+     20,
+     24
+    ],
+    [
+     21,
+     24
+    ],
+    [
+     22,
+     24
+    ],
+    [
+     23,
+     24
+    ],
+    [
+     24,
+     24
+    ],
+    [
+     25,
+     24
+    ],
+    [
+     29,
+     24
+    ],
+    [
+     30,
+     24
+    ],
+    [
+     31,
+     24
+    ],
+    [
+     32,
+     24
+    ],
+    [
+     33,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     35,
+     24
+    ],
+    [
+     36,
+     24
+    ],
+    [
+     12,
+     25
+    ],
+    [
+     16,
+     25
+    ],
+    [
+     25,
+     25
+    ],
+    [
+     29,
+     25
+    ],
+    [
+     12,
+     26
+    ],
+    [
+     16,
+     26
+    ],
+    [
+     25,
+     26
+    ],
+    [
+     29,
+     26
+    ],
+    [
+     12,
+     27
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     25,
+     27
+    ],
+    [
+     29,
+     27
+    ],
+    [
+     7,
+     28
+    ],
+    [
+     8,
+     28
+    ],
+    [
+     9,
+     28
+    ],
+    [
+     10,
+     28
+    ],
+    [
+     11,
+     28
+    ],
+    [
+     12,
+     28
+    ],
+    [
+     16,
+     28
+    ],
+    [
+     17,
+     28
+    ],
+    [
+     18,
+     28
+    ],
+    [
+     19,
+     28
+    ],
+    [
+     20,
+     28
+    ],
+    [
+     21,
+     28
+    ],
+    [
+     22,
+     28
+    ],
+    [
+     23,
+     28
+    ],
+    [
+     24,
+     28
+    ],
+    [
+     25,
+     28
+    ],
+    [
+     29,
+     28
+    ],
+    [
+     30,
+     28
+    ],
+    [
+     31,
+     28
+    ],
+    [
+     32,
+     28
+    ],
+    [
+     33,
+     28
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     35,
+     28
+    ],
+    [
+     36,
+     28
+    ],
+    [
+     6,
+     29
+    ],
+    [
+     37,
+     29
+    ],
+    [
+     6,
+     30
+    ],
+    [
+     37,
+     30
+    ],
+    [
+     6,
+     31
+    ],
+    [
+     37,
+     31
+    ],
+    [
+     7,
+     32
+    ],
+    [
+     8,
+     32
+    ],
+    [
+     9,
+     32
+    ],
+    [
+     10,
+     32
+    ],
+    [
+     11,
+     32
+    ],
+    [
+     12,
+     32
+    ],
+    [
+     16,
+     32
+    ],
+    [
+     17,
+     32
+    ],
+    [
+     18,
+     32
+    ],
+    [
+     19,
+     32
+    ],
+    [
+     20,
+     32
+    ],
+    [
+     21,
+     32
+    ],
+    [
+     22,
+     32
+    ],
+    [
+     23,
+     32
+    ],
+    [
+     24,
+     32
+    ],
+    [
+     25,
+     32
+    ],
+    [
+     29,
+     32
+    ],
+    [
+     30,
+     32
+    ],
+    [
+     31,
+     32
+    ],
+    [
+     32,
+     32
+    ],
+    [
+     33,
+     32
+    ],
+    [
+     34,
+     32
+    ],
+    [
+     35,
+     32
+    ],
+    [
+     36,
+     32
+    ],
+    [
+     12,
+     33
+    ],
+    [
+     16,
+     33
+    ],
+    [
+     25,
+     33
+    ],
+    [
+     29,
+     33
+    ],
+    [
+     12,
+     34
+    ],
+    [
+     16,
+     34
+    ],
+    [
+     25,
+     34
+    ],
+    [
+     29,
+     34
+    ],
+    [
+     12,
+     35
+    ],
+    [
+     16,
+     35
+    ],
+    [
+     25,
+     35
+    ],
+    [
+     29,
+     35
+    ],
+    [
+     12,
+     36
+    ],
+    [
+     16,
+     36
+    ],
+    [
+     25,
+     36
+    ],
+    [
+     29,
+     36
+    ],
+    [
+     7,
+     37
+    ],
+    [
+     8,
+     37
+    ],
+    [
+     9,
+     37
+    ],
+    [
+     10,
+     37
+    ],
+    [
+     11,
+     37
+    ],
+    [
+     12,
+     37
+    ],
+    [
+     16,
+     37
+    ],
+    [
+     17,
+     37
+    ],
+    [
+     18,
+     37
+    ],
+    [
+     19,
+     37
+    ],
+    [
+     20,
+     37
+    ],
+    [
+     21,
+     37
+    ],
+    [
+     22,
+     37
+    ],
+    [
+     23,
+     37
+    ],
+    [
+     24,
+     37
+    ],
+    [
+     25,
+     37
+    ],
+    [
+     29,
+     37
+    ],
+    [
+     30,
+     37
+    ],
+    [
+     31,
+     37
+    ],
+    [
+     32,
+     37
+    ],
+    [
+     33,
+     37
+    ],
+    [
+     34,
+     37
+    ],
+    [
+     35,
+     37
+    ],
+    [
+     36,
+     37
+    ],
+    [
+     6,
+     38
+    ],
+    [
+     37,
+     38
+    ],
+    [
+     6,
+     39
+    ],
+    [
+     37,
+     39
+    ],
+    [
+     6,
+     40
+    ],
+    [
+     37,
+     40
+    ],
+    [
+     7,
+     41
+    ],
+    [
+     8,
+     41
+    ],
+    [
+     9,
+     41
+    ],
+    [
+     10,
+     41
+    ],
+    [
+     11,
+     41
+    ],
+    [
+     12,
+     41
+    ],
+    [
+     16,
+     41
+    ],
+    [
+     17,
+     41
+    ],
+    [
+     18,
+     41
+    ],
+    [
+     19,
+     41
+    ],
+    [
+     20,
+     41
+    ],
+    [
+     21,
+     41
+    ],
+    [
+     22,
+     41
+    ],
+    [
+     23,
+     41
+    ],
+    [
+     24,
+     41
+    ],
+    [
+     25,
+     41
+    ],
+    [
+     29,
+     41
+    ],
+    [
+     30,
+     41
+    ],
+    [
+     31,
+     41
+    ],
+    [
+     32,
+     41
+    ],
+    [
+     33,
+     41
+    ],
+    [
+     34,
+     41
+    ],
+    [
+     35,
+     41
+    ],
+    [
+     36,
+     41
+    ],
+    [
+     12,
+     42
+    ],
+    [
+     16,
+     42
+    ],
+    [
+     25,
+     42
+    ],
+    [
+     29,
+     42
+    ],
+    [
+     12,
+     43
+    ],
+    [
+     16,
+     43
+    ],
+    [
+     25,
+     43
+    ],
+    [
+     29,
+     43
+    ],
+    [
+     7,
+     44
+    ],
+    [
+     8,
+     44
+    ],
+    [
+     9,
+     44
+    ],
+    [
+     10,
+     44
+    ],
+    [
+     11,
+     44
+    ],
+    [
+     12,
+     44
+    ],
+    [
+     16,
+     44
+    ],
+    [
+     17,
+     44
+    ],
+    [
+     18,
+     44
+    ],
+    [
+     19,
+     44
+    ],
+    [
+     20,
+     44
+    ],
+    [
+     21,
+     44
+    ],
+    [
+     22,
+     44
+    ],
+    [
+     23,
+     44
+    ],
+    [
+     24,
+     44
+    ],
+    [
+     25,
+     44
+    ],
+    [
+     29,
+     44
+    ],
+    [
+     30,
+     44
+    ],
+    [
+     31,
+     44
+    ],
+    [
+     32,
+     44
+    ],
+    [
+     33,
+     44
+    ],
+    [
+     34,
+     44
+    ],
+    [
+     35,
+     44
+    ],
+    [
+     36,
+     44
+    ],
+    [
+     6,
+     45
+    ],
+    [
+     37,
+     45
+    ],
+    [
+     6,
+     46
+    ],
+    [
+     37,
+     46
+    ],
+    [
+     6,
+     47
+    ],
+    [
+     37,
+     47
+    ],
+    [
+     7,
+     48
+    ],
+    [
+     8,
+     48
+    ],
+    [
+     9,
+     48
+    ],
+    [
+     10,
+     48
+    ],
+    [
+     11,
+     48
+    ],
+    [
+     12,
+     48
+    ],
+    [
+     16,
+     48
+    ],
+    [
+     17,
+     48
+    ],
+    [
+     18,
+     48
+    ],
+    [
+     19,
+     48
+    ],
+    [
+     20,
+     48
+    ],
+    [
+     21,
+     48
+    ],
+    [
+     22,
+     48
+    ],
+    [
+     23,
+     48
+    ],
+    [
+     24,
+     48
+    ],
+    [
+     25,
+     48
+    ],
+    [
+     29,
+     48
+    ],
+    [
+     30,
+     48
+    ],
+    [
+     31,
+     48
+    ],
+    [
+     32,
+     48
+    ],
+    [
+     33,
+     48
+    ],
+    [
+     34,
+     48
+    ],
+    [
+     35,
+     48
+    ],
+    [
+     36,
+     48
+    ],
+    [
+     12,
+     49
+    ],
+    [
+     16,
+     49
+    ],
+    [
+     25,
+     49
+    ],
+    [
+     29,
+     49
+    ],
+    [
+     12,
+     50
+    ],
+    [
+     16,
+     50
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     29,
+     50
+    ],
+    [
+     12,
+     51
+    ],
+    [
+     16,
+     51
+    ],
+    [
+     25,
+     51
+    ],
+    [
+     29,
+     51
+    ],
+    [
+     12,
+     52
+    ],
+    [
+     16,
+     52
+    ],
+    [
+     25,
+     52
+    ],
+    [
+     29,
+     52
+    ],
+    [
+     12,
+     53
+    ],
+    [
+     16,
+     53
+    ],
+    [
+     25,
+     53
+    ],
+    [
+     29,
+     53
+    ],
+    [
+     12,
+     54
+    ],
+    [
+     16,
+     54
+    ],
+    [
+     25,
+     54
+    ],
+    [
+     29,
+     54
+    ],
+    [
+     12,
+     55
+    ],
+    [
+     16,
+     55
+    ],
+    [
+     25,
+     55
+    ],
+    [
+     29,
+     55
+    ],
+    [
+     12,
+     56
+    ],
+    [
+     16,
+     56
+    ],
+    [
+     25,
+     56
+    ],
+    [
+     29,
+     56
+    ],
+    [
+     12,
+     57
+    ],
+    [
+     16,
+     57
+    ],
+    [
+     25,
+     57
+    ],
+    [
+     29,
+     57
+    ],
+    [
+     12,
+     58
+    ],
+    [
+     16,
+     58
+    ],
+    [
+     25,
+     58
+    ],
+    [
+     29,
+     58
+    ]
+   ]
+  }
+ ],
+ "lots": [
+  {
+   "id": "river",
+   "x": 2,
+   "z": 2,
+   "w": 4,
+   "d": 56,
+   "use": "water"
+  },
+  {
+   "id": "docks_lot",
+   "x": 7,
+   "z": 5,
+   "w": 5,
+   "d": 7,
+   "use": "yard"
+  },
+  {
+   "id": "warehouse_lot",
+   "x": 7,
+   "z": 17,
+   "w": 5,
+   "d": 3,
+   "use": "building",
+   "building": "warehouse_building",
+   "facing": "south"
+  },
+  {
+   "id": "railyard_lot",
+   "x": 7,
+   "z": 49,
+   "w": 5,
+   "d": 7,
+   "use": "yard"
+  },
+  {
+   "id": "ironworks_lot",
+   "x": 17,
+   "z": 49,
+   "w": 8,
+   "d": 7,
+   "use": "building",
+   "building": "ironworks_building",
+   "facing": "east"
+  },
+  {
+   "id": "cityhall_lot",
+   "x": 17,
+   "z": 7,
+   "w": 7,
+   "d": 5,
+   "use": "building",
+   "building": "cityhall_building",
+   "facing": "south"
+  },
+  {
+   "id": "bank_lot",
+   "x": 30,
+   "z": 8,
+   "w": 3,
+   "d": 4,
+   "use": "building",
+   "building": "bank_building",
+   "facing": "south"
+  },
+  {
+   "id": "clarion_lot",
+   "x": 33,
+   "z": 8,
+   "w": 5,
+   "d": 4,
+   "use": "building",
+   "building": "clarion_building",
+   "facing": "south"
+  },
+  {
+   "id": "precinct_lot",
+   "x": 17,
+   "z": 17,
+   "w": 5,
+   "d": 3,
+   "use": "building",
+   "building": "precinct_building",
+   "facing": "south"
+  },
+  {
+   "id": "diner_lot",
+   "x": 34,
+   "z": 17,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "diner_building",
+   "facing": "south"
+  },
+  {
+   "id": "jazz_lot",
+   "x": 17,
+   "z": 25,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "jazz_building",
+   "facing": "south"
+  },
+  {
+   "id": "backroom_lot",
+   "x": 21,
+   "z": 25,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "backroom_building",
+   "facing": "south"
+  },
+  {
+   "id": "church_lot",
+   "x": 30,
+   "z": 25,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "church_building",
+   "facing": "south"
+  },
+  {
+   "id": "park_lot",
+   "x": 17,
+   "z": 33,
+   "w": 4,
+   "d": 4,
+   "use": "park"
+  },
+  {
+   "id": "market_lot",
+   "x": 21,
+   "z": 33,
+   "w": 4,
+   "d": 4,
+   "use": "market"
+  },
+  {
+   "id": "board1_lot",
+   "x": 7,
+   "z": 25,
+   "w": 5,
+   "d": 3,
+   "use": "building",
+   "building": "board1_building",
+   "facing": "south"
+  },
+  {
+   "id": "board2_lot",
+   "x": 7,
+   "z": 33,
+   "w": 5,
+   "d": 4,
+   "use": "building",
+   "building": "board2_building",
+   "facing": "south"
+  },
+  {
+   "id": "tena_lot",
+   "x": 17,
+   "z": 42,
+   "w": 4,
+   "d": 2,
+   "use": "building",
+   "building": "tena_building",
+   "facing": "south"
+  },
+  {
+   "id": "tenb_lot",
+   "x": 21,
+   "z": 42,
+   "w": 4,
+   "d": 2,
+   "use": "building",
+   "building": "tenb_building",
+   "facing": "south"
+  },
+  {
+   "id": "elm1_lot",
+   "x": 30,
+   "z": 34,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "elm1_building",
+   "facing": "south"
+  },
+  {
+   "id": "elm2_lot",
+   "x": 30,
+   "z": 42,
+   "w": 4,
+   "d": 2,
+   "use": "building",
+   "building": "elm2_building",
+   "facing": "south"
+  },
+  {
+   "id": "hill_lot",
+   "x": 30,
+   "z": 49,
+   "w": 4,
+   "d": 3,
+   "use": "building",
+   "building": "hill_building",
+   "facing": "west"
+  },
+  {
+   "id": "belt_north_1",
+   "x": 1,
+   "z": 1,
+   "w": 11,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_north_2",
+   "x": 17,
+   "z": 1,
+   "w": 8,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_north_3",
+   "x": 30,
+   "z": 1,
+   "w": 9,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_south_4",
+   "x": 1,
+   "z": 58,
+   "w": 11,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_south_5",
+   "x": 17,
+   "z": 58,
+   "w": 8,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_south_6",
+   "x": 30,
+   "z": 58,
+   "w": 9,
+   "d": 1,
+   "use": "park"
+  },
+  {
+   "id": "belt_west_7",
+   "x": 1,
+   "z": 2,
+   "w": 1,
+   "d": 56,
+   "use": "park"
+  },
+  {
+   "id": "belt_east_8",
+   "x": 38,
+   "z": 2,
+   "w": 1,
+   "d": 56,
+   "use": "park"
+  }
+ ],
+ "places": [
+  {
+   "id": "docks",
+   "name": "Pier Nine Docks",
+   "lot": "docks_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "warehouse",
+   "name": "River Warehouse",
+   "lot": "warehouse_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "railyard",
+   "name": "Union Rail Yard",
+   "lot": "railyard_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "ironworks",
+   "name": "Ironworks",
+   "lot": "ironworks_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "cityhall",
+   "name": "Palacio de Justicia",
+   "lot": "cityhall_lot",
+   "tags": [
+    "work",
+    "civic"
+   ]
+  },
+  {
+   "id": "bank",
+   "name": "First Savings Bank",
+   "lot": "bank_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "clarion",
+   "name": "Daily Clarion",
+   "lot": "clarion_lot",
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "precinct",
+   "name": "C\u00e1rcel Municipal",
+   "lot": "precinct_lot",
+   "tags": [
+    "work",
+    "jail"
+   ]
+  },
+  {
+   "id": "diner",
+   "name": "Lucky Star Diner",
+   "lot": "diner_lot",
+   "tags": [
+    "work",
+    "food"
+   ]
+  },
+  {
+   "id": "jazz",
+   "name": "Blue Note Club",
+   "lot": "jazz_lot",
+   "tags": [
+    "work",
+    "leisure"
+   ]
+  },
+  {
+   "id": "backroom",
+   "name": "Barber's Back Room",
+   "lot": "backroom_lot",
+   "tags": [
+    "work",
+    "leisure",
+    "speakeasy"
+   ]
+  },
+  {
+   "id": "church",
+   "name": "St. Brigid's",
+   "lot": "church_lot",
+   "tags": [
+    "work",
+    "leisure",
+    "faith"
+   ]
+  },
+  {
+   "id": "park",
+   "name": "Plaza de Armas",
+   "lot": "park_lot",
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "market",
+   "name": "Market Hall",
+   "lot": "market_lot",
+   "tags": [
+    "work",
+    "food",
+    "leisure"
+   ]
+  },
+  {
+   "id": "board1",
+   "name": "Canal St. Boarding House",
+   "lot": "board1_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "board2",
+   "name": "Water St. Boarding House",
+   "lot": "board2_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "tena",
+   "name": "Tenement Row East",
+   "lot": "tena_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "tenb",
+   "name": "Tenement Row West",
+   "lot": "tenb_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "elm1",
+   "name": "Elm Street Flats",
+   "lot": "elm1_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "elm2",
+   "name": "Elm Street Houses",
+   "lot": "elm2_lot",
+   "tags": [
+    "home"
+   ]
+  },
+  {
+   "id": "hill",
+   "name": "Residencia del General",
+   "lot": "hill_lot",
+   "tags": [
+    "home"
+   ]
+  }
+ ],
+ "walls": [
+  {
+   "id": "town_wall",
+   "kind": "perimeter",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     59
+    ],
+    [
+     39,
+     59
+    ],
+    [
+     39,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "height": 4.2,
+   "gates": [
+    {
+     "at": [
+      14,
+      0
+     ],
+     "width": 8
+    },
+    {
+     "at": [
+      39,
+      5
+     ],
+     "width": 3
+    }
+   ]
+  },
+  {
+   "id": "terrace_wall",
+   "kind": "retaining",
+   "points": [
+    [
+     15,
+     31
+    ],
+    [
+     21,
+     31
+    ]
+   ],
+   "height": 1.5
+  }
+ ],
+ "buildings": {
+  "warehouse_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "warehouse_building",
+   "name": "River Warehouse",
+   "seed": 1921,
+   "footprint": {
+    "w": 11.9,
+    "d": 6.9
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "clapboard",
+   "trim": "brown",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 4,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "RIVER WAREHOUSE",
+     "color": "brown",
+     "board": "cream"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "ironworks_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "ironworks_building",
+   "name": "Ironworks",
+   "seed": 1923,
+   "footprint": {
+    "w": 16.9,
+    "d": 19.4
+   },
+   "floors": 1,
+   "ground_height": 7,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "brown",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 5,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 3,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "cityhall_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "cityhall_building",
+   "name": "Palacio de Justicia",
+   "seed": 1924,
+   "footprint": {
+    "w": 16.9,
+    "d": 11.9
+   },
+   "floors": 3,
+   "ground_height": 5,
+   "floor_height": 3.2,
+   "wall": "stone",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 5,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "bracketed",
+    "door_side": "front",
+    "door_bay": 3,
+    "door_width": 1.8,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "PALACIO DE JUSTICIA",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "bank_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "bank_building",
+   "name": "First Savings Bank",
+   "seed": 1925,
+   "footprint": {
+    "w": 6.9,
+    "d": 9.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "stone",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 2,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 1,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "FIRST SAVINGS BANK",
+     "color": "gold",
+     "board": "navy"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "clarion_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "clarion_building",
+   "name": "Daily Clarion",
+   "seed": 1926,
+   "footprint": {
+    "w": 11.9,
+    "d": 9.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 4,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "DAILY CLARION",
+     "color": "cream",
+     "board": "forest"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "precinct_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "precinct_building",
+   "name": "C\u00e1rcel Municipal",
+   "seed": 1927,
+   "footprint": {
+    "w": 11.9,
+    "d": 6.9
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 4,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "C\u00c1RCEL MUNICIPAL",
+     "color": "gold",
+     "board": "navy"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "diner_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "diner_building",
+   "name": "Lucky Star Diner",
+   "seed": 1928,
+   "footprint": {
+    "w": 9.4,
+    "d": 6.9
+   },
+   "floors": 1,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "stucco",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": true,
+     "color": "oxblood",
+     "stripe": "cream",
+     "depth": 1.4
+    },
+    "sign": {
+     "text": "LUCKY STAR DINER",
+     "color": "cream",
+     "board": "oxblood"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "jazz_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "jazz_building",
+   "name": "Blue Note Club",
+   "seed": 1929,
+   "footprint": {
+    "w": 9.4,
+    "d": 6.9
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": true,
+     "color": "navy",
+     "stripe": "cream",
+     "depth": 1.4
+    },
+    "sign": {
+     "text": "BLUE NOTE CLUB",
+     "color": "gold",
+     "board": "navy"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "backroom_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "backroom_building",
+   "name": "Barber's Back Room",
+   "seed": 1930,
+   "footprint": {
+    "w": 9.4,
+    "d": 6.9
+   },
+   "floors": 1,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "clapboard",
+   "trim": "brown",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": true,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": true,
+     "color": "forest",
+     "stripe": "cream",
+     "depth": 1.4
+    },
+    "sign": {
+     "text": "BARBER'S BACK ROOM",
+     "color": "cream",
+     "board": "forest"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "church_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "church_building",
+   "name": "St. Brigid's",
+   "seed": 1931,
+   "footprint": {
+    "w": 9.4,
+    "d": 6.9
+   },
+   "floors": 1,
+   "ground_height": 8,
+   "floor_height": 3.2,
+   "wall": "stucco",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "board1_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "board1_building",
+   "name": "Canal St. Boarding House",
+   "seed": 1934,
+   "footprint": {
+    "w": 11.9,
+    "d": 6.9
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "clapboard",
+   "trim": "brown",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 4,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "board2_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "board2_building",
+   "name": "Water St. Boarding House",
+   "seed": 1935,
+   "footprint": {
+    "w": 11.9,
+    "d": 9.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "clapboard",
+   "trim": "brown",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 4,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "tena_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "tena_building",
+   "name": "Tenement Row East",
+   "seed": 1936,
+   "footprint": {
+    "w": 9.4,
+    "d": 4.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "tenb_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "tenb_building",
+   "name": "Tenement Row West",
+   "seed": 1937,
+   "footprint": {
+    "w": 9.4,
+    "d": 4.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "brick",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "elm1_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "elm1_building",
+   "name": "Elm Street Flats",
+   "seed": 1938,
+   "footprint": {
+    "w": 9.4,
+    "d": 6.9
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "stucco",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": true,
+     "color": "forest",
+     "stripe": "cream",
+     "depth": 1.4
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "elm2_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "elm2_building",
+   "name": "Elm Street Houses",
+   "seed": 1939,
+   "footprint": {
+    "w": 9.4,
+    "d": 4.4
+   },
+   "floors": 2,
+   "ground_height": 4,
+   "floor_height": 3.2,
+   "wall": "stucco",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "slate"
+   },
+   "facade": {
+    "bays": 3,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "simple",
+    "door_side": "front",
+    "door_bay": 2,
+    "door_width": 1.4,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  },
+  "hill_building": {
+   "kind": "building",
+   "version": 1,
+   "id": "hill_building",
+   "name": "Residencia del General",
+   "seed": 1940,
+   "footprint": {
+    "w": 6.9,
+    "d": 9.4
+   },
+   "floors": 2,
+   "ground_height": 5,
+   "floor_height": 3.2,
+   "wall": "stucco",
+   "trim": "cream",
+   "roof": {
+    "shape": "flat",
+    "pitch": 30,
+    "ridge": "across",
+    "parapet": 0.6,
+    "overhang": 0,
+    "color": "terracotta"
+   },
+   "facade": {
+    "bays": 2,
+    "side_bays": 0,
+    "back_windows": false,
+    "window_style": "sash",
+    "storefront": false,
+    "cornice": "bracketed",
+    "door_side": "front",
+    "door_bay": 1,
+    "door_width": 1.8,
+    "awning": {
+     "on": false,
+     "color": "navy",
+     "stripe": "navy",
+     "depth": 1.2
+    },
+    "sign": {
+     "text": "",
+     "color": "cream",
+     "board": "brown"
+    }
+   },
+   "interior": {
+    "kind": "none",
+    "variant": "none"
+   }
+  }
+ }
+}

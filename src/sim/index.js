@@ -4,7 +4,6 @@
 import DAY from '../../data/day.json' with { type: 'json' };
 import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
-import { walkable, findPath, seeThroughAt } from '../town/town_plan.js';
 import { SIM, mergeConfig } from './config.js';
 import { perimeterExit } from './perimeter.js';
 
@@ -67,7 +66,7 @@ function buildSim(opts, C) {
     }
     const target = isRoom(loc) ? T.room(loc).door : W(loc);
     if (p.room) p.room = null;
-    const pts = findPath(T.plan, { x: p.x, z: p.z }, target);
+    const pts = T.findPath({ x: p.x, z: p.z }, target);
     p.task = { kind: 'route', pts, i: 1, speed, anim, loc, onArrive };
   }
   function stepAlong(p, dt) {
@@ -100,7 +99,7 @@ function buildSim(opts, C) {
     if (p.room) p.room = null;
     const c = Math.cos(L.heading), s = Math.sin(L.heading), [ox, oz] = k.offset ?? [0, -1];
     const slot = { x: L.x + ox * c + oz * s, z: L.z - ox * s + oz * c };
-    const tgt = walkable(T.plan, slot.x, slot.z) ? slot : { x: L.x, z: L.z };
+    const tgt = T.walkable(slot.x, slot.z) ? slot : { x: L.x, z: L.z };
     if (dist(p, tgt) <= C.followSlack) { p.moving = null; p.heading = L.heading; return; }
     const lead = L.task?.speed === 'run' || S.combat ? C.speed.run : (C.speed[L.task?.speed] ?? C.speed.walk) * 1.25;
     goStraight(p, tgt, lead, dt);
@@ -109,7 +108,7 @@ function buildSim(opts, C) {
     const d = dist(p, tgt); if (d < 1e-6) return;
     const s = Math.min(d, speed * dt), nx = p.x + ((tgt.x - p.x) / d) * s, nz = p.z + ((tgt.z - p.z) / d) * s;
     p.heading = headingTo(p, tgt);
-    if (walkable(T.plan, nx, nz)) { p.x = nx; p.z = nz; } else { p.x = tgt.x; p.z = tgt.z; } // followers never get stuck on a corner
+    if (T.walkable(nx, nz)) { p.x = nx; p.z = nz; } else { p.x = tgt.x; p.z = tgt.z; } // followers never get stuck on a corner
     p.moving = speed > C.speed.walk * 1.3 ? 'run' : 'walk';
   }
 
@@ -148,7 +147,7 @@ function buildSim(opts, C) {
   // ---------------------------------------------------------------- seeing
   function lineClear(a, b) {
     const d = dist(a, b), n = Math.ceil(d / C.vision.losStep);
-    for (let i = 1; i < n; i++) { const t = i / n; if (!seeThroughAt(T.plan, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
+    for (let i = 1; i < n; i++) { const t = i / n; if (!T.seesThrough(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
     return true;
   }
   /** Can observer o see a thing at {x, z, room}? Returns the distance (Infinity if not). */
@@ -309,13 +308,13 @@ function buildSim(opts, C) {
     const sp = (player.carrying ? Math.min(g.speed, C.speed.playerCarrying) : g.speed) * dt;
     const nx = player.x + (dx / m) * sp, nz = player.z + (dz / m) * sp;
     player.heading = Math.atan2(dx, dz);
-    if (walkable(T.plan, nx, nz)) { player.x = nx; player.z = nz; }
-    else if (walkable(T.plan, nx, player.z)) player.x = nx;
-    else if (walkable(T.plan, player.x, nz)) player.z = nz;
+    if (T.walkable(nx, nz)) { player.x = nx; player.z = nz; }
+    else if (T.walkable(nx, player.z)) player.x = nx;
+    else if (T.walkable(player.x, nz)) player.z = nz;
     if (player.carrying) { const b = byId[player.carrying]; b.x = player.x; b.z = player.z; b.room = null; }
   }
   // where a dragged body lies: just behind the hero (as the renderer draws it), on walkable ground
-  const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return walkable(T.plan, x, z) ? { x, z } : { x: player.x, z: player.z }; };
+  const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return T.walkable(x, z) ? { x, z } : { x: player.x, z: player.z }; };
   const reachable = (p) => p.room === player.room && (player.room || dist(p, player) <= C.interact.reach);
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
@@ -476,12 +475,12 @@ function buildSim(opts, C) {
         if (i.kind === 'distraction') {
           player.items = player.items.filter((x) => x !== i.id); player.held = null; i.used = true;
           const at = { x: player.x + Math.sin(player.heading) * 6, z: player.z + Math.cos(player.heading) * 6 };
-          const spot = walkable(T.plan, at.x, at.z) ? at : { x: player.x, z: player.z };
+          const spot = T.walkable(at.x, at.z) ? at : { x: player.x, z: player.z };
           const pulled = people.filter((o) => active(o) && !o.vip && o.role !== 'bodyguard' && o.role !== 'prisoner' && !o.room && dist(o, spot) <= C.distraction.radius)
             .sort((a1, b1) => dist(a1, spot) - dist(b1, spot)).slice(0, C.distraction.pulls);
           for (const o of pulled) {
             o.override = 'investigate';
-            const pts = findPath(T.plan, { x: o.x, z: o.z }, spot);
+            const pts = T.findPath({ x: o.x, z: o.z }, spot);
             o.task = { kind: 'route', pts, i: 1, speed: 'walk', anim: 'idle', loc: null, onArrive: (q) => { q.task = { kind: 'wait', left: C.distraction.seconds, then: () => { q.override = null; q.beat = -1; } }; } };
           }
           say(pulled.length ? `BANG! ${pulled.map((o) => o.name).join(' and ')} go to look.` : 'BANG! Nobody comes.');
