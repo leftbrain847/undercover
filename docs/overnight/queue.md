@@ -107,3 +107,15 @@ J (01:50): new repos keep rebuilding what 3D_engine already has, because nothing
 - [x] #7 Walkable rooms: the sim tracks your position inside a room, walls stop you, and you exit through the door gap or ▶. People stand at their real spots. (#79)
 - [ ] E2: locomotion, the new moves (sim: crouch at half speed and 0.6× notice range, vault points on low walls, climb only at the entry point), skin range, the clothing fit. Done: locomotion (#56), crouch (#60), entry climb (#66), skin range (#65), clothing fit (#59). Waiting: vault points need E1 low walls / solid objects.
 - [x] E3: the engine pad with words and the side swap; camera above the pad; camera ranges; auto camera v2 fed by `state.focus`. Done: camera ranges (#55); dress comrade on the local pad + exit marker (#58). Done: re-vendor at engine b85e97d (#87); engine pad, side swap, camera above the pad, touch routing by where a touch starts (#88); auto camera v2 fed by `state.focus` (#89); final living copy (#90).
+
+## Undercover lane R: reuse drop-ins (J, 2026-12-21 12:38; starts after the E3 adoption and its living copy merge)
+Place engine pieces that already exist, indoors and outdoors where they make sense. No new gameplay; solid pieces go in the town spec so the walk grid blocks them. Settings in config objects.
+- [ ] Chimney smoke on a few roofs and dust in the jail (motes.js).
+- [ ] Wall lanterns around the town, lit at night (flame.js lantern).
+- [ ] A plaza fountain (liquid.js water).
+- [ ] Washing lines and flag ropes (whip_rope.js).
+- [ ] A stepping-stone garden path at the residence (stepping_stone.js).
+- [ ] Townsfolk in casual clothes on the streets (casual_outfit.js).
+- [ ] A startled face when someone turns suspicious (expressions.js, hooked to the sim's suspicion).
+- [ ] Vendor the street_1924 kit (phone copies): street props (barrels, crates, lamps, benches, trash cans, barrel stove), parked horse carts and horses, and the engine's convoy truck and jeep in place of the local low-poly ones.
+- [ ] Report the page size before and after, and the headless load time; one UAT for J to check load time on his phone. No size cap: J (12:36) says load time on his phone is the check.
