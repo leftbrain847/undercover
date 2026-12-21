@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.49.0",
-  "commit": "b48789a51a2b08cab54ad99c7aba0ee9728b48d3",
+  "commit": "7c11c69e97b1fe3fdadaffef042451d1d11451f7",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -13,7 +13,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "299e1d5ace2288fd69601538bcfd32ed37354e021ab84dd11d506cfdb82f0cb3",
+    "README.md": "ae6cc6f56e7b3372caf28a3ba4c23a3b6430c1e5e3f82f2e39277fc05da48856",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "beard_strands.js": "c44633d78c4df765f1bd6154383cc80cd1e75c2e77d0b7b519e0d711a7291738",
@@ -23,6 +23,8 @@
     "budget.js": "d56879f6aeb212c40455e82b407b8938528af3117f6b135dcbaa49dc3827e5d6",
     "buildings.js": "fe0c222b40d6b7b6b36052e459ebeab8bb025aa032b217c9c26b1d02d8ddf17d",
     "camera.js": "6acdda6bfa69f133028b895e3a4bb060b43ba4254a4d87056f5e08a75d09f8cd",
+    "camera_views.js": "805f03fee202e9e8fb9d397fe0b87ab78ee3acce779bb359bac299201186e203",
+    "camera_views_ui.js": "116b1fc5ebc0b3f0275fcf419fc2f628ac2761f496a25ddd1cf1236d347bc4a8",
     "casual_outfit.js": "3263da8212505c89d26c3b78afd44dcc0e13bf6ace45fd7181a2a9126690d301",
     "character_controls.js": "17c8dc456d868745f6df471afbf16a11ca9a08f0e3fdcfa52d861eba2eacac4d",
     "character_spec.js": "fb7a13a6c466dd2f1366715750b827886d562fe539cc14404157228eb85707e7",
@@ -33,6 +35,7 @@
     "content.js": "0029725812a815979c37ac7d24797f27d2440b8751990b8fa2ce1cbd210b1c0f",
     "core.js": "53a2ce2089da39df8a88502ba29708d32b7504c106ca08c6e8860a81cd50b3e2",
     "creature_parts.js": "103554bbe26c33308eb1ff339a603431c1449a076e54be728df7935cd4d23fbf",
+    "crowd.js": "5a5f8ba8eb4752920801e89debf85a24e1e9fd2e36847036bf446ac72f330868",
     "dentition.js": "0de3f1a9f3b60b5e7799bd6dd9428f2d8ea48f7b92b87718f1f98f237fd69b38",
     "dollhouse_camera.js": "9dcfa04c5ec34b549de99fcd962ab589d9dab1ecb5ec3ebcd0ac5d47204c7f10",
     "expressions.js": "127da5a7744c7bb821a159da1465062f99806084987fdb9598f97c7ee6c715ea",
@@ -60,7 +63,7 @@
     "gems.js": "f0f83b162678b9273b20a97f598ae7cdb8f9f05e29041c70e093b0ec30d76893",
     "gltf.js": "07d6110f2f0c8401565b426b1246b1e8288384045dfcc77bd3fa719c7acec993",
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
-    "index.js": "93fee6c50b42e0f2a77267fb6a7fda7b92f19795b323087602f5a92c8a62ff1f",
+    "index.js": "d16db9f12b7c7f621e939120654be90df395535422f9dcd56d0dd5d290627337",
     "interiors.js": "e693d61dc71af593e29d571334d161aa9792a363955f2e0b9647e30da8f871cb",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
     "kits/1924/index.js": "40dc0c6c6923b81d19b2bf4cacf1351d2086bd89e8395a0f7279152b8b2f8406",
@@ -171,11 +174,13 @@
     "stepping_stone.js": "271f4b7ecbf447c2770389883acc37aa0ae93c4a58a3353ac25709c021f79ffb",
     "stick.js": "907ec7713f8e3094bf70c9268c5b3e4655c0b734972b060f374e367f96447bd2",
     "tailored.js": "4bfb7a6c3fe0ec5a3a30e08eabcea3e53527ceecc7e97ae38b5c6f3fb52c7f51",
+    "takedowns.js": "ef90dce777325e1fc85c2563304bed6b72cf42835d8efd24371a2f150f998ed6",
     "tone.js": "2e6069e165a2282f8ac702d100af429154de60d3747b15af58e9f9e6cabb4232",
     "town_plan.js": "f11fb7032f6d3d077bb1ece3d46272531d80fd2fb6158ee2b226d5157b23446a",
     "towns.js": "b56cc4a1d080820280eae4979a155ebf51609104a951d2f89a28603f7f343125",
     "vehicles.js": "fab82b270204dddd8f22b28f96a1ac70ab955f6b5698a3e3564715b23c629b50",
     "verbs.js": "30d265d62f6ebbfb3ef01bbd3382c51d650eb6ece39c931cbda208249fa81245",
+    "wall_cam.js": "e49f7c704cea5a104890cf54b22e69c827b83ff178cfec4de433688d8cb9040e",
     "whip_rope.js": "8685d8d104be56f0b026ba636921756e3bf9eb225b8526351d9a0bebb44eb866"
   }
 }

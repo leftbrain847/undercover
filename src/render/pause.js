@@ -1,0 +1,69 @@
+// The pause sheet: one ❚❚ button opens it and the game stops (main.js stops calling sim.tick). Resume, the controls card
+// (the pad's four arms and the stick drawn exactly as in game, with their words) and the camera settings.
+import { CONTROLS } from './controls.js';
+import { drawPad, drawStick } from './pad_draw.js';
+
+export const PAUSE = {
+  title: 'Paused',
+  resume: 'Resume',
+  controlsTitle: 'Controls',
+  stickLine: 'Right thumb steers. Left thumb flicks anywhere off the stick.',
+  dragLine: 'Drag slowly off the stick to turn the camera.',
+  cameraTitle: 'Camera',
+  adjust: 'Adjust camera…',
+  turnLabel: 'Turn speed',
+  turnRange: [0.4, 2, 0.1],
+  cardWidthPx: 400, // the controls card's drawing is laid out this wide and scaled down to fit
+};
+
+const css = `
+#pause{position:fixed;inset:0;background:rgba(20,13,8,.78);display:none;align-items:center;justify-content:center;pointer-events:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;z-index:5}
+#pause .card{width:min(92vw,420px);max-height:92vh;overflow:auto;background:#3b2a1d;border:2px solid #c9a74a;border-radius:16px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);box-sizing:border-box}
+#pause h1{margin:0 0 10px;font:700 24px Georgia,serif;color:#f2d04a}
+#pause h2{margin:14px 0 6px;font:600 14px -apple-system,sans-serif;text-transform:uppercase;letter-spacing:1px;opacity:.85}
+#pause .resume{width:100%;padding:12px;border-radius:12px;border:0;background:#c9a74a;color:#2a1d14;font:700 16px -apple-system,sans-serif}
+#pause canvas{display:block;width:100%;height:170px;background:linear-gradient(#5b7a4a,#3d5232);border-radius:12px}
+#pause p{margin:6px 0 0;font-size:13px;opacity:.9}
+#pause .cams{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#pause .cams button{flex:1 1 30%;padding:9px 4px;border-radius:10px;border:1px solid #c9a74a;background:transparent;color:#f6ead0;font:600 13px -apple-system,sans-serif}
+#pause .cams button.on{background:#c9a74a;color:#2a1d14}
+#pause label{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}
+#pause input[type=range]{flex:1}
+`;
+
+/** Build the sheet. Returns { open(), close(), get open() }. */
+export function createPause(host, { onResume, controls, cams }, C = PAUSE) {
+  const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+  const root = Object.assign(document.createElement('div'), { id: 'pause', className: 'sheet' });
+  root.innerHTML = `<div class="card"><h1>${C.title}</h1><button class="resume">${C.resume}</button>
+    <h2>${C.controlsTitle}</h2><canvas></canvas><p>${C.stickLine}</p><p>${C.dragLine}</p>
+    <h2>${C.cameraTitle}</h2><div class="cams"></div><div class="cams"><button class="adjust">${C.adjust}</button></div>
+    <label>${C.turnLabel}<input type="range" min="${C.turnRange[0]}" max="${C.turnRange[1]}" step="${C.turnRange[2]}" value="${CONTROLS.turn.scale}"></label></div>`;
+  host.appendChild(root);
+  const card = root.querySelector('canvas'), camRow = root.querySelector('.cams');
+  let isOpen = false;
+  // the presets and every saved Custom view (3D_engine camera views, via main.js); the current one highlighted
+  const markCam = () => camRow.replaceChildren(...cams.list().map((c) => { const b = Object.assign(document.createElement('button'), { textContent: c.label, className: c.on ? 'on' : '' }); b.onclick = () => { cams.pick(c.id); markCam(); }; return b; }));
+  root.querySelector('.adjust').addEventListener('click', () => cams.adjust());
+  root.querySelector('input').addEventListener('input', (e) => { CONTROLS.turn.scale = Number(e.target.value); });
+  root.querySelector('.resume').addEventListener('click', () => api.close());
+  function drawCard() {
+    const dpr = Math.min(2, devicePixelRatio || 1), w = card.clientWidth, h = card.clientHeight;
+    card.width = Math.round(w * dpr); card.height = Math.round(h * dpr);
+    const x = card.getContext('2d'); if (!x) return;
+    const k = Math.min(1, w / C.cardWidthPx), lw = w / k, lh = h / k; // drawn at the game's size, shrunk to fit a narrow card
+    x.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    const ready = { up: true, down: true, left: true, right: true };
+    drawPad(x, { x: lw * 0.37, y: lh / 2 }, { ready, labels: true });
+    drawStick(x, { x: lw * 0.83, y: lh / 2 - 8 }, null, { label: 'Steer' });
+  }
+  const api = {
+    get isOpen() { return isOpen; },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; markCam(); drawCard(); },
+    close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
+    toggle() { isOpen ? api.close() : api.open(); },
+    /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */
+    hide() { root.style.display = 'none'; isOpen = false; },
+  };
+  return api;
+}

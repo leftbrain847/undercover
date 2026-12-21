@@ -36,7 +36,7 @@ export function interiorOf(room, C = INTERIORS) {
 /** Give the people in an interior its slots: role matches first (and the slot's own sim room), then any free slot. */
 export function seat(key, people, C = INTERIORS) {
   const R = C.rooms[key], o = originOf(key, C), free = R.slots.map((s, i) => i), out = [];
-  const take = (p, i) => { free.splice(free.indexOf(i), 1); const s = R.slots[i]; out.push({ ...p, x: o.x + s[0], z: o.z + s[1], heading: s[2], anim: p.anim === 'down' || !p.alive || !p.conscious ? 'down' : s[3] }); };
+  const take = (p, i) => { free.splice(free.indexOf(i), 1); const s = R.slots[i]; out.push({ ...p, x: o.x + s[0], z: o.z + s[1], heading: s[2], anim: p.anim === 'down' || !p.alive || !p.conscious ? 'down' : p.seized ? 'seized' : s[3] }); };
   const rest = [];
   for (const p of people) {
     const i = free.find((i) => R.slots[i][4]?.includes(p.role) && (!R.slots[i][5] || R.slots[i][5] === p.room));

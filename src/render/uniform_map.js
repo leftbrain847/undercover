@@ -1,3 +1,5 @@
+import { takedown } from '../../vendor/3d_engine/takedowns.js';
+
 // Which 3D_engine outfit each sim outfit key wears (docs/decisions/sim_interface.md): the 1924 kit's uniform cuts and
 // staff cuts, with J's rank colours. Pure data and lookups, no three.js, so tests can check every key.
 // Keys mapped to null keep the stand-in look (people3d.js) until the engine's own outfit for them lands.
@@ -28,17 +30,34 @@ export function engineOutfitOf(key, kit, M = UNIFORM_MAP) {
   return { cut, colors, rank };
 }
 
-/** The engine motion action for a sim person: { action, params }. */
-export function motionFor(p, C = MOTION_MAP) {
-  if (!p.alive || !p.conscious || p.anim === 'down' || p.anim === 'seized' || p.seized) return { action: C.down };
-  if (p.busy?.type === 'knockout' || p.busy?.type === 'eliminate') return { action: C.tackle };
+/**
+ * What the player's timed actions play (3D_engine takedowns.js): id -> { action, place? }. A tackle is the engine's
+ * paired takedown (from behind, or the front, by where you come from); the victim's part plays where he stands and the
+ * player is placed in the pair. Dragging: the player `drag`, the body `dragged`. Taking an outfit, hiding a body and
+ * freeing the prisoner play their short clips. me: the drawn player (busy, carrying); people: drawn people by id.
+ */
+export function scriptedActions(me, byId, td = takedown) {
+  const out = new Map(), b = me.busy, victim = b?.targetId ? byId.get(b.targetId) : null;
+  if (b && (b.type === 'knockout' || b.type === 'eliminate') && victim) {
+    const t = td(me, victim);
+    out.set(me.id, { action: t.a.action, place: t.a }); out.set(victim.id, { action: t.b.action, fall: t.b.action });
+  } else if (b && C_BUSY[b.type]) out.set(me.id, { action: C_BUSY[b.type] });
+  else if (me.carrying) { out.set(me.id, { action: 'drag' }); if (byId.has(me.carrying)) out.set(me.carrying, { action: 'dragged' }); }
+  return out;
+}
+const C_BUSY = { take_outfit: 'change_outfit', hide_body: 'hide_body', free: 'untie' };
+
+/** The engine motion action for a sim person: { action, params }. scripted: scriptedActions(); fell: the fall he played. */
+export function motionFor(p, scripted = null, fell = null, C = MOTION_MAP) {
+  const sc = scripted?.get(p.id); if (sc) return { action: sc.action };
+  if (!p.alive || !p.conscious || p.anim === 'down') return { action: fell ?? C.down };
+  if (p.seized || p.anim === 'seized') return { action: 'idle' }; // held: his takedown part comes from scriptedActions
   const speed = C.speed[p.anim];
   if (speed) return { action: 'run', params: { speed } };
   return { action: 'idle' };
 }
 
 export const MOTION_MAP = {
-  tackle: 'tk_behind', // football kit's paired tackle from behind; the engine's takedown set replaces it once merged
-  down: 'fall_forward', // the victim goes down on the belly
+  down: 'td_fall_forward', // someone found down with no takedown seen (loaded in on the ground): face down
   speed: { walk: 1.3, march: 1.4, drag: 0.9, run: 4.2 }, // m/s fed to the locomotion blend
 };

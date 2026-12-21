@@ -1,16 +1,21 @@
-// Touch and keyboard input for the player: a floating move stick (appears where the left thumb lands), a camera drag on
-// the right, one context button fed by sim.nearby(), an item slot, and a camera toggle. The pure parts (stick shaping,
-// camera-relative direction, camera placement) are exported for tests; the DOM part is bindControls().
+// Touch and keyboard input for the player, football_game's two thumbs: the steering stick bottom right, flicks anywhere
+// off it read by the flick pad bottom left (flick_pad.js, drawn by pad_draw.js), a slow drag turns the camera, a small
+// Cam icon and the pause button. The pure parts (stick shaping, camera-relative direction, camera placement) are
+// exported for tests; the DOM part is bindControls().
+import { PAD, PAD_ARMS, STICK, controlSpots, classifyFlick, armTargets, padLitAt, fireWord } from './flick_pad.js';
+import { drawPad, drawStick } from './pad_draw.js';
+
 export const CONTROLS = {
-  stick: { radius: 56, dead: 0.12, curve: 1.4, leftShare: 0.55 }, // px; stick lives on the left 55% of the screen
-  turn: { perPx: 0.008, keys: 2.2 }, // camera yaw: radians per dragged px, radians/s from keys
+  stick: { radius: 56, dead: 0.12, curve: 1.4 }, // px: the stick's shaping (keyboard and tests; the on-screen stick is flick_pad.js STICK)
+  turn: { perPx: 0.008, keys: 2.2, scale: 1 }, // scale: the pause sheet's camera turn speed // camera yaw: radians per dragged px, radians/s from keys
   cams: {
     shoulder: { back: 3.2, up: 1.9, side: 0.7, look: 1.55, lookAhead: 4 },
     raised: { back: 9, up: 8.5, side: 0, look: 1.0, lookAhead: 1.5 },
     overhead: { back: 2, up: 22, side: 0, look: 0, lookAhead: 0.5 },
   },
   camOrder: ['shoulder', 'raised', 'overhead'], // the Cam button cycles these
-  camLabels: { shoulder: 'Cam: Shoulder', raised: 'Cam: Raised', overhead: 'Cam: Overhead' },
+  camLabels: { shoulder: 'Shoulder', raised: 'Raised', overhead: 'Overhead' },
+  subjectLabel: 'Player', // the camera Adjust mode's subject slider
   camEase: 8,
 };
 
@@ -42,16 +47,16 @@ export function cameraFor(p, yaw, mode, C = CONTROLS.cams) {
 }
 
 const css = `
-#ctl-stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,244,220,.55);background:rgba(40,25,15,.18);display:none;pointer-events:none}
-#ctl-knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:rgba(255,244,220,.75)}
-.ctl-btn{position:fixed;border-radius:50%;border:2px solid rgba(255,244,220,.8);background:rgba(58,32,20,.72);color:#f6ead0;font:600 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;box-sizing:border-box;touch-action:none;pointer-events:auto}
-#ctl-act{right:calc(22px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:14px}
-#ctl-act.off{opacity:.35}
-#ctl-item{right:calc(128px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:11px}
-#ctl-cam{right:calc(22px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));min-width:50px;width:auto;padding:0 8px;height:50px;font-size:11px}
-#ctl-more{position:fixed;right:calc(124px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-#ctl-more button{border-radius:14px;border:1px solid rgba(255,244,220,.7);background:rgba(58,32,20,.78);color:#f6ead0;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 10px}
+#ctl-pad{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.ctl-btn{position:fixed;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;touch-action:none;pointer-events:auto;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.ctl-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ctl-cam{width:40px;height:40px}
+#ctl-pause{right:calc(12px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));width:40px;height:40px}
 `;
+const ICONS = {
+  cam: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></svg>',
+};
 
 /** The label a nearby() entry shows on the button. */
 export const LABELS = { knockout: 'Knock out', take_outfit: 'Take outfit', drag: 'Drag', hide_body: 'Hide body', pick_up: 'Pick up', use_item: 'Use', shoot: 'Shoot' };
@@ -64,54 +69,76 @@ export function actionOf(n) {
 }
 
 /**
- * Bind controls to the page. host: the HUD element. Returns { update(state, nearby), yaw, mode, move } where move is
- * the current camera-relative direction to send to the sim.
+ * Bind the controls: the steering stick bottom right, the flick pad bottom left (flicks anywhere off the stick: ▲ tackle,
+ * ▼ engage an item or body / release, ◀ take outfit, ▶ use), a slow drag off the stick turns the camera, a small Cam icon and the pause button.
+ * Returns { frame(dt), update(player, nearby, people, where), draw(now), yaw, mode, setMode, targets }.
  */
-export function bindControls(host, { onAct, onCam, yaw = 0 }) {
+export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
-  const stick = Object.assign(document.createElement('div'), { id: 'ctl-stick' }); stick.innerHTML = '<div id="ctl-knob"></div>';
-  const act = Object.assign(document.createElement('button'), { id: 'ctl-act', className: 'ctl-btn off', textContent: '—' });
-  const item = Object.assign(document.createElement('button'), { id: 'ctl-item', className: 'ctl-btn', textContent: 'No item' });
-  const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', textContent: CONTROLS.camLabels.shoulder });
-  const more = Object.assign(document.createElement('div'), { id: 'ctl-more' });
-  host.append(stick, act, item, cam, more);
-  const knob = stick.firstChild;
-  const S = { yaw, mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, keys: new Set(), options: [], item: null };
-  let stickId = null, turnId = null, ox = 0, oy = 0, lastX = 0;
+  const canvas = Object.assign(document.createElement('canvas'), { id: 'ctl-pad' });
+  const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
+  const pause = Object.assign(document.createElement('button'), { id: 'ctl-pause', className: 'ctl-btn', innerHTML: ICONS.pause, title: 'Pause' });
+  host.append(canvas, cam, pause);
+  const S = { yaw, mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
+  let stickId = null; const flicks = new Map(); // pointerId -> { samples, yaw0, lastX }
 
+  function layout() {
+    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (w === S.w && h === S.h) return;
+    S.w = w; S.h = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); S.dpr = dpr;
+    S.spots = controlSpots(w, h);
+    cam.style.left = `${S.spots.stick.x - 20}px`; cam.style.top = `${S.spots.stick.y - STICK.radiusPx - 56}px`;
+  }
+  layout(); addEventListener('resize', layout);
+  const blocked = (e) => e.target.closest?.('.ctl-btn, .hud-hit, .sheet');
   addEventListener('pointerdown', (e) => {
-    if (e.target.closest?.('.ctl-btn, #ctl-more, .hud-hit')) return;
-    if (e.clientX < innerWidth * CONTROLS.stick.leftShare && stickId === null) {
-      stickId = e.pointerId; ox = e.clientX; oy = e.clientY;
-      stick.style.left = `${ox}px`; stick.style.top = `${oy}px`; stick.style.display = 'block';
-    } else if (turnId === null) { turnId = e.pointerId; lastX = e.clientX; }
+    if (blocked(e)) return;
+    const st = S.spots.stick;
+    if (stickId === null && Math.hypot(e.clientX - st.x, e.clientY - st.y) <= STICK.radiusPx * 1.35) { stickId = e.pointerId; moveStick(e); return; }
+    flicks.set(e.pointerId, { samples: [{ x: e.clientX, y: e.clientY, at: e.timeStamp }], yaw0: S.yaw, lastX: e.clientX });
   });
+  function moveStick(e) {
+    const st = S.spots.stick, dx = e.clientX - st.x, dy = e.clientY - st.y, r = Math.min(1, STICK.radiusPx / Math.max(1, Math.hypot(dx, dy)));
+    S.knob = { x: dx * r, y: dy * r }; S.v = shapeStick(dx, dy, { radius: STICK.radiusPx, dead: STICK.dead, curve: STICK.curve });
+  }
   addEventListener('pointermove', (e) => {
-    if (e.pointerId === stickId) {
-      const dx = e.clientX - ox, dy = e.clientY - oy, r = Math.min(1, CONTROLS.stick.radius / Math.max(1, Math.hypot(dx, dy)));
-      knob.style.transform = `translate(${dx * r}px, ${dy * r}px)`;
-      S.v = shapeStick(dx, dy);
-    } else if (e.pointerId === turnId) { S.yaw -= (e.clientX - lastX) * CONTROLS.turn.perPx; lastX = e.clientX; }
+    if (e.pointerId === stickId) { moveStick(e); return; }
+    const f = flicks.get(e.pointerId); if (!f) return;
+    f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+    S.yaw -= (e.clientX - f.lastX) * CONTROLS.turn.perPx * CONTROLS.turn.scale; f.lastX = e.clientX; // a slow drag turns the camera
   });
   const up = (e) => {
-    if (e.pointerId === stickId) { stickId = null; stick.style.display = 'none'; knob.style.transform = ''; S.v = { x: 0, y: 0, m: 0 }; }
-    if (e.pointerId === turnId) turnId = null;
+    if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
+    const f = flicks.get(e.pointerId); if (!f) return; flicks.delete(e.pointerId);
+    f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+    const arm = classifyFlick(f.samples);
+    if (arm) { S.yaw = f.yaw0; fire(arm); } // a flick, not a camera turn
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  addEventListener('keydown', (e) => { S.keys.add(e.key.toLowerCase()); if (e.key === ' ' || e.key === 'e') fire(0); if (e.key === 'c') toggleCam(); if (e.key === 'q') useItem(); });
+  const KEYS = { ' ': 'up', e: 'up', f: 'down', r: 'left', g: 'right', enter: 'right' };
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase(); S.keys.add(k);
+    if (KEYS[k] && !e.repeat) fire(KEYS[k]);
+    if (k === 'c') toggleCam();
+    if (k === 'p' || k === 'escape') onPause?.();
+  });
   addEventListener('keyup', (e) => S.keys.delete(e.key.toLowerCase()));
 
-  const fire = (i) => { const n = S.options[i]; if (n && !n.disabled) onAct(actionOf(n)); };
-  const useItem = () => { if (S.item) onAct({ type: 'use_item', itemId: S.item }); };
-  const toggleCam = () => { S.mode = nextCam(S.mode); cam.textContent = CONTROLS.camLabels[S.mode]; onCam?.(S.mode); };
-  act.addEventListener('pointerdown', (e) => { e.preventDefault(); fire(0); });
-  item.addEventListener('pointerdown', (e) => { e.preventDefault(); useItem(); });
+  function fire(arm) {
+    const n = S.targets[arm]; if (!n) return;
+    S.last = { arm, at: performance.now() }; S.word = { text: fireWord(n, arm), at: S.last.at };
+    onAct(actionOf(n));
+  }
+  const toggleCam = () => { if (onCamNext) return onCamNext(); S.mode = nextCam(S.mode); onCam?.(S.mode); };
   cam.addEventListener('pointerdown', (e) => { e.preventDefault(); toggleCam(); });
+  pause.addEventListener('pointerdown', (e) => { e.preventDefault(); onPause?.(); });
 
-  let lastKey = '';
   return {
     get yaw() { return S.yaw; },
     get mode() { return S.mode; },
+    get targets() { return S.targets; },
+    setMode(m, notify = true) { S.mode = m; if (notify) onCam?.(m); },
+    fire,
     /** per frame: turn with keys, return the sim move */
     frame(dt) {
       const k = S.keys; let v = S.v;
@@ -123,15 +150,19 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
       if (k.has('j')) S.yaw += CONTROLS.turn.keys * dt; if (k.has('l')) S.yaw -= CONTROLS.turn.keys * dt;
       return stickToWorld(v, S.yaw);
     },
-    /** refresh the buttons from the sim's nearby() and the player's item */
-    update(player, nearby) {
-      S.options = [...(nearby ?? [])].sort((a, b) => !!a.disabled - !!b.disabled); S.item = player.item ?? null;
-      const key = S.options.map(labelOf).join('|') + '#' + S.item;
-      if (key === lastKey) return; lastKey = key;
-      act.textContent = S.options.length ? labelOf(S.options[0]) : '—';
-      act.classList.toggle('off', !S.options.length || !!S.options[0].disabled);
-      item.textContent = S.item ? String(S.item).replace(/_/g, ' ') : 'No item';
-      more.replaceChildren(...S.options.slice(1, 5).map((n, i) => { const b = document.createElement('button'); b.textContent = labelOf(n); b.disabled = !!n.disabled; b.style.opacity = n.disabled ? 0.45 : 1; b.onpointerdown = (e) => { e.preventDefault(); fire(i + 1); }; return b; }));
+    /** what each arm would do now, from the sim's nearby() (people: the drawn people; where: id -> drawn {x, z, heading}) */
+    update(player, nearby, people = [], where = null) { S.targets = armTargets(nearby ?? [], player, people, where); },
+    /** draw the pad and the stick for this frame (show: false hides them, e.g. paused or during the intro) */
+    draw(now, show = true) {
+      layout();
+      const x = canvas.getContext('2d'); if (!x) return;
+      x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); x.clearRect(0, 0, S.w, S.h);
+      cam.style.display = pause.style.display = show ? '' : 'none';
+      if (!show) return;
+      const ready = Object.fromEntries(PAD_ARMS.map((a) => [a.arm, !!S.targets[a.arm]]));
+      const word = S.word && now - S.word.at < PAD.wordMs ? S.word.text : null;
+      drawPad(x, S.spots.pad, { ready, lit: padLitAt(S.last, now), word });
+      drawStick(x, S.spots.stick, S.knob);
     },
   };
 }
