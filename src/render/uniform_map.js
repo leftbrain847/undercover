@@ -14,16 +14,16 @@ export const UNIFORM_MAP = {
   line_cook: { set: 'staff', cut: 'kitchen_hand', palette: 'kitchen_plain' },
   server: { set: 'staff', cut: 'waiter', palette: 'dining' },
   bus_boy: { set: 'staff', cut: 'runner', palette: 'dining_plain' },
-  // waiting on the engine's fatigues and prisoner outfits
-  hero: null,
-  prisoner: null,
-  underwear: null,
+  // the hero's fatigues and the prisoner's worn ones (3D_engine kits/1924 uniforms.fatigues, palettes fatigues / prisoner)
+  hero: { set: 'uniforms', group: 'fatigues', cut: 'fatigues', palette: 'fatigues' },
+  prisoner: { set: 'uniforms', group: 'fatigues', cut: 'prisoner', palette: 'prisoner' },
+  underwear: null, // drawn in the engine's underwearOutfit() (figures3d.js FIG3D.underwearKey)
 };
 
 /** The engine outfit inputs for a sim outfit key: { cut, colors, rank } from the kit's data, or null (stand-in). */
 export function engineOutfitOf(key, kit, M = UNIFORM_MAP) {
   const m = M[key]; if (!m) return null;
-  const set = kit[m.set]; const base = set?.cuts?.[m.cut]; if (!base) return null;
+  const set = kit[m.set]; const base = set?.[m.group ?? 'cuts']?.[m.cut]; if (!base) return null; // group: the set's cut table (cuts, or uniforms' fatigues)
   const cut = m.cutPatch ? { ...base, ...m.cutPatch } : base;
   const colors = m.colors ?? set.palettes[m.palette ?? cut.palette];
   const rank = m.rank ? set.ranks?.[m.rank] : undefined;
