@@ -134,7 +134,8 @@ export function buildRooms(C = ROOMS) {
       return fits.get(id);
     },
     /** where the player stands on entering: just inside the door, facing in */
-    player(key) { const o = originOf(key, C), d = built[key].door.inside; return { x: o.x + d.x, z: o.z + d.z, heading: Math.PI }; },
+    /** where the hero is drawn: the sim's spot in the room (`at`, room frame), else just inside the door */
+    player(key, at = null, heading = Math.PI) { const o = originOf(key, C), d = at ?? built[key].walk.door.inside; return { x: o.x + d.x, z: o.z + d.z, heading: at ? heading : Math.PI }; },
     /** people placed at the room's stations, in town coordinates */
     seat(key, people) { const o = originOf(key, C); return stations(key, people, built[key].spots, built[key].walk, C).map((p) => ({ ...p, x: o.x + p.x, z: o.z + p.z })); },
     /** the room's walls as see-through walls in town coordinates (the front wall is one id: it has a door gap) */

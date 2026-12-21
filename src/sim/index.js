@@ -1,6 +1,7 @@
 // The game's rules, headless: who walks where and when, who notices what, alerts, combat, objectives and score.
 // Pure (no three.js, no DOM). The renderer calls tick(dt) each frame, draws the state it returns, and sends the
 // player's input through act(). Everything tunable is in ./config.js or the data files.
+import { roomGeometry, roomOpen, doorInside, pastDoor, seats } from '../town/room_walk.js';
 import DAY from '../../data/day.json' with { type: 'json' };
 import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
@@ -52,7 +53,8 @@ function buildSim(opts, C) {
   const poisonable = (day.poisonable ?? []).map((d) => ({ ...d, poisoned: false }));
   const start = place(day.player.start);
   const player = { x: start.x, z: start.z, room: start.room, heading: Math.PI, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
-    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null };
+    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null, at: null };
+  if (player.room) player.at = doorInside(player.room);
 
   const down = (p) => !p.alive || !p.conscious;
   const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.seized; // seized: mid-takedown
@@ -302,7 +304,8 @@ function buildSim(opts, C) {
   function movePlayer(dt) {
     const { dx, dz } = player.input, m = Math.hypot(dx, dz);
     if (m < C.stick.deadzone || player.dead || player.busy) { player.gait = null; return; }
-    if (player.room) player.room = null;
+    if (player.room && roomGeometry(player.room)) { moveInRoom(dx / m, dz / m, m, dt); return; } // in a room the stick walks you round it
+    if (player.room) player.room = null; // the balcony has no floor plan: moving steps you off it
     const g = C.gaits.find((q) => m <= q.upTo) ?? C.gaits.at(-1);
     player.gait = player.carrying ? 'walk' : g.name; // dragging a body is always a slow haul
     const sp = (player.carrying ? Math.min(g.speed, C.speed.playerCarrying) : g.speed) * dt;
@@ -313,9 +316,24 @@ function buildSim(opts, C) {
     else if (T.walkable(player.x, nz)) player.z = nz;
     if (player.carrying) { const b = byId[player.carrying]; b.x = player.x; b.z = player.z; b.room = null; }
   }
+  /** Walk inside a room on the engine's interior grid: slide along walls and furniture, and leave by walking out through the door gap. */
+  function moveInRoom(ux, uz, m, dt) {
+    const g = C.gaits.find((q) => m <= q.upTo) ?? C.gaits.at(-1), at = player.at ??= doorInside(player.room) ?? { x: 0, z: 0 };
+    player.gait = player.carrying ? 'walk' : g.name;
+    const sp = Math.min(g.speed, C.rooms.speedCap) * dt, nx = at.x + ux * sp, nz = at.z + uz * sp;
+    player.heading = Math.atan2(ux, uz);
+    if (roomOpen(player.room, nx, nz)) { at.x = nx; at.z = nz; }
+    else if (roomOpen(player.room, nx, at.z)) at.x = nx;
+    else if (roomOpen(player.room, at.x, nz)) at.z = nz;
+    if (pastDoor(player.room, at.x, at.z)) leaveRoom();
+  }
+  /** Out of the room onto the street at its building's door. */
+  function leaveRoom() { player.room = null; player.at = null; }
   // where a dragged body lies: just behind the hero (as the renderer draws it), on walkable ground
   const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return T.walkable(x, z) ? { x, z } : { x: player.x, z: player.z }; };
-  const reachable = (p) => p.room === player.room && (player.room || dist(p, player) <= C.interact.reach);
+  /** Where people stand in the player's room (room frame), at their stations. */
+  const seatsHere = () => (player.room && C.rooms.roomReach != null ? seats(player.room, people) : null);
+  const reachable = (p, S0 = seatsHere()) => p.room === player.room && (player.room ? !S0 || !S0.has(p.id) || !player.at || Math.hypot(S0.get(p.id).x - player.at.x, S0.get(p.id).z - player.at.z) <= C.rooms.roomReach : dist(p, player) <= C.interact.reach);
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
 
@@ -522,8 +540,8 @@ function buildSim(opts, C) {
         }, 'The prisoner is escaping!');
         return true;
       }
-      case 'enter': { player.room = a.room; const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
-      case 'exit': player.room = null; return true;
+      case 'enter': { player.room = a.room; player.at = doorInside(a.room); const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
+      case 'exit': leaveRoom(); return true;
       case 'exfil': end('exfil'); return true;
     }
     return false;
@@ -615,7 +633,7 @@ function buildSim(opts, C) {
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
         anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
         suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
-      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait,
+      player: { x: player.x, z: player.z, at: player.at ? { ...player.at } : null, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
@@ -639,6 +657,7 @@ function buildSim(opts, C) {
   function teleport(to) {
     if (typeof to === 'string') { const at = place(to); player.x = at.x; player.z = at.z; player.room = at.room; }
     else { player.x = to.x; player.z = to.z; player.room = to.room ?? null; }
+    player.at = player.room ? doorInside(player.room) : null;
     return snapshot();
   }
   /** Debug/test hook: { outfit, items: [ids], invisible: bool }. */
