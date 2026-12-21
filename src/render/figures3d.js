@@ -21,6 +21,7 @@ import medium from '../../vendor/3d_engine/kits/football/assets/players/skin_med
 import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_normal.webp?bytes';
 import { casualOutfit } from '../../vendor/3d_engine/casual_outfit.js';
 import { TOWNSFOLK } from './townsfolk.js';
+import { startleFace } from './startle.js';
 import { engineOutfitOf, motionFor, scriptedActions, skinFor } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../vendor/3d_engine/crowd.js';
 import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
@@ -136,6 +137,8 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
           if (fresh && (m.action === C.downAction || m.action === r.fell)) r.motion.update(C.settleSeconds); // a body seen first on the ground stays down, no second fall
         }
         r.motion.update(dt);
+        const face = startleFace(p.suspicion), key = `${r.level}|${face ? JSON.stringify(face) : ''}`; // the level is in the key so a body that comes near gets its face
+        if (r.faceKey !== key && r.fig.setExpression) { r.fig.setExpression(face ?? {}); r.faceKey = key; } // near level only; others keep the key unset
         drawn.add(p.id);
       }
       stats.real = drawn.size;
