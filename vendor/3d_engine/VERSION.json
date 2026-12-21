@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "48363c6763e6e3c0772a5ccb1e4a2a349a9a96bf",
+  "commit": "c4195079ed8a60aa8d10ee145b0e7d02de2eb328",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,7 +14,7 @@
     "street_1924"
   ],
   "files": {
-    "README.md": "617a564f8e54e8481ab8371e540c2438e1f9eb8a03b2a0819c4e9d72145dfe8a",
+    "README.md": "0e29b311fdfe101e376b7c2cdd817aa8442b35719862a9ad0756e9488c84db85",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "beard_strands.js": "c44633d78c4df765f1bd6154383cc80cd1e75c2e77d0b7b519e0d711a7291738",
@@ -191,7 +191,7 @@
     "tailored.js": "bed0d58bddc0219f47bd578ee06f8cf7f78332b8e93a124337548d41322e0956",
     "takedowns.js": "4446629115659f585957e6d4a1bd65c4600565a5b307126b00796a1bc7c18556",
     "tone.js": "2e6069e165a2282f8ac702d100af429154de60d3747b15af58e9f9e6cabb4232",
-    "town_dress.js": "6b34747396bf39e3468b6a2b4a90416723f9aa7dc0b862996b716714acb18170",
+    "town_dress.js": "3f8c54882b8c782ad25690dcc72eb7e46f5e29b165e78ada0e302a18896e4e83",
     "town_plan.js": "8455f3eb62d7d5f4157bedee3813e836e7a4544b01cd1fba900da650fdacacc9",
     "town_walk.js": "ca507a6eef11d2f10f3ce208dcd208e84bf6f80e707d2e4c71c30427097c2ca7",
     "towns.js": "79e425ce0300af782cf30f5a4222bf52868d5fab114e89760f1afe93cb60847f",
