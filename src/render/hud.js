@@ -1,10 +1,16 @@
 // The HUD: clock (time until the truck leaves), alert state, objectives, log lines, health, and the end screen with
 // the score. Reads the sim's state only. Pure formatting helpers are exported for tests; createHud() is the DOM.
+import { PAD, controlSpots } from './flick_pad.js';
+
 export const HUD = {
   lengthMin: 20,
   logSeconds: 4, // how long a log line stays (it fades out over its last second)
-  logMax: 2, // lines at once, bottom centre
-  logChars: 60, // a longer line is cut with …
+  logFadeSeconds: 1,
+  logMax: 3, // lines at once
+  logChars: 160, // a line longer than this is cut with …; anything shorter wraps onto more lines
+  logGapPx: 14, // clear space between the top of the pad's ring and the lowest log line
+  logWidthFrac: 0.6, // widest the log gets, as a share of the screen width (stays left of the camera button)
+  logMarginPx: 8, // least distance from the screen's left edge
   goalSeconds: 4, // the current goal shows this long under the clock at the start and whenever an objective changes
   alerts: {
     calm: { label: 'Calm', color: '#7f9a4a' },
@@ -36,8 +42,17 @@ export function currentGoal(list) {
   const os = orderObjectives(list ?? []).filter((o) => o.status === 'open');
   return os.find((o) => o.primary) ?? os[0] ?? null;
 }
-/** A log line short enough for one line at the bottom centre. */
+/** A log line, cut only when absurdly long (the HUD wraps the rest). */
 export function shortLine(t, C = HUD) { const s = String(t ?? '').trim(); return s.length > C.logChars ? `${s.slice(0, C.logChars - 1).trimEnd()}…` : s; }
+/** Where the log sits for a w x h screen: above the flick pad (left aligned with its ring), never over the action. Px, CSS bottom/left. Pure. */
+export function logSpot(w, h, C = HUD, spots = controlSpots(w, h), P = PAD) {
+  const left = Math.max(C.logMarginPx, spots.pad.x - P.outerR);
+  return { left, bottom: Math.round(h - (spots.pad.y - P.outerR) + C.logGapPx), maxWidth: Math.round(Math.min(C.logWidthFrac * w, w - left - C.logMarginPx)) };
+}
+/** Which log entries ([{ at }] in ms) show at `now`, with their opacity: the newest logMax, each for logSeconds, fading over the last logFadeSeconds. Pure. */
+export function logVisible(entries, now, C = HUD) {
+  return entries.slice(-C.logMax).filter((e) => now - e.at <= C.logSeconds * 1000).map((e) => ({ ...e, opacity: now - e.at > (C.logSeconds - C.logFadeSeconds) * 1000 ? 0 : 1 }));
+}
 /** The alert pill shows only when the town is not calm (it is the warning). */
 export function alertShown(alert) { return !!alert && alert !== 'calm'; }
 /** Objective lines for the pause sheet: '✓ label', in mission order. */
@@ -50,7 +65,7 @@ export function scoreLines(score, C = HUD) {
 const text = (l) => (typeof l === 'string' ? l : l?.text ?? '');
 
 // Nothing over the middle of the screen: clock, alert and goal top centre; hearts top right under the pause button;
-// log lines bottom centre between the pad and the stick.
+// log lines bottom left, above the pad.
 const css = `
 #hud-top{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:52vw}
 .hud-pill{background:rgba(42,29,20,.5);border-radius:10px;padding:2px 8px}
@@ -58,8 +73,8 @@ const css = `
 #hud-alert{font-size:10px;text-transform:uppercase;letter-spacing:1px;display:none}
 #hud-goal{font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;opacity:0;transition:opacity .8s}
 #hud-hp{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));font-size:11px;letter-spacing:1px;color:#e96a5a;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
-#hud-log{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:42vw;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
-#hud-log div{transition:opacity .8s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+#hud-log{position:fixed;width:max-content;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:500 11px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#fff6e0;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+#hud-log div{transition:opacity .8s;white-space:normal;overflow-wrap:anywhere;text-align:left;background:rgba(42,29,20,.35);border-radius:6px;padding:1px 6px}
 #hud-end{position:fixed;inset:0;background:rgba(30,20,12,.88);display:none;align-items:center;justify-content:center;pointer-events:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f6ead0}
 #hud-end .card{width:min(88vw,380px);background:#3b2a1d;border:2px solid #c9a74a;border-radius:16px;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #hud-end h1{margin:0 0 2px;font:700 26px Georgia,"Times New Roman",serif;color:#f2d04a}
@@ -81,6 +96,8 @@ export function createHud(host, { onRestart } = {}, C = HUD) {
   const end = Object.assign(document.createElement('div'), { id: 'hud-end' });
   host.append(top, hp, log, end);
   const clock = top.querySelector('#hud-clock'), alert = top.querySelector('#hud-alert'), goal = top.querySelector('#hud-goal');
+  let lastW = 0, lastH = 0;
+  const placeLog = () => { const w = innerWidth, h = innerHeight; if (w === lastW && h === lastH) return; lastW = w; lastH = h; const p = logSpot(w, h, C); log.style.left = `${p.left}px`; log.style.bottom = `${p.bottom}px`; log.style.maxWidth = `${p.maxWidth}px`; };
   const lines = []; let lastObj = null, goalAt = -Infinity, lastClock = '', lastAlert = '', lastHp = -1, ended = false;
   return {
     update(s, now) {
@@ -92,9 +109,10 @@ export function createHud(host, { onRestart } = {}, C = HUD) {
       if (key !== lastObj) { const g = currentGoal(s.objectives); goal.textContent = g ? g.label : ''; lastObj = key; goalAt = now; } // shows again whenever an objective changes
       goal.style.opacity = goal.textContent && now - goalAt < C.goalSeconds * 1000 ? 1 : 0;
       for (const l of s.log ?? []) { const t = shortLine(text(l), C); if (!t) continue; const d = document.createElement('div'); d.textContent = t; log.appendChild(d); lines.push({ d, at: now }); }
-      while (lines.length > C.logMax) lines.shift().d.remove();
-      while (lines.length && now - lines[0].at > C.logSeconds * 1000) lines.shift().d.remove();
-      for (const l of lines) l.d.style.opacity = now - l.at > (C.logSeconds - 1) * 1000 ? 0 : 1;
+      const vis = logVisible(lines, now, C), keep = new Set(vis.map((v) => v.d));
+      for (let i = lines.length - 1; i >= 0; i--) if (!keep.has(lines[i].d)) lines.splice(i, 1)[0].d.remove();
+      for (const v of vis) v.d.style.opacity = v.opacity;
+      placeLog();
       if (s.over && !ended) {
         ended = true;
         const sc = s.over.score ?? {}, rows = scoreLines(sc, C).map(([k, v]) => `<tr><td>${k}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('');

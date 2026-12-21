@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { clockText, orderObjectives, scoreLines, currentGoal, shortLine, alertShown, objectiveLines } from '../src/render/hud.js';
+import { logSpot, logVisible, HUD, clockText, orderObjectives, scoreLines, currentGoal, shortLine, alertShown, objectiveLines } from '../src/render/hud.js';
 import { createSim } from '../src/sim/index.js';
 
 test('clock counts down the 20 minutes until the truck leaves', () => {
@@ -50,9 +50,30 @@ test('the HUD shows one goal: the first open primary objective in mission order'
 });
 
 test('log lines are cut short, the alert pill shows only when not calm, the pause sheet lists every objective', () => {
-  assert.equal(shortLine('x'.repeat(100)).length, 60); assert.ok(shortLine('x'.repeat(100)).endsWith('…'));
+  assert.equal(shortLine('x'.repeat(300)).length, HUD.logChars); assert.ok(shortLine('x'.repeat(300)).endsWith('…'));
+  assert.equal(shortLine('x'.repeat(100)).length, 100, 'a long line is kept whole and wrapped by the page, not cut');
   assert.equal(shortLine(' Halt! '), 'Halt!');
   assert.equal(alertShown('calm'), false); assert.equal(alertShown('suspicious'), true); assert.equal(alertShown('combat'), true);
   const sim = createSim({ seed: 1 }), os = sim.tick(0).objectives, lines = objectiveLines(os);
   assert.equal(lines.length, os.length); assert.ok(lines[0].text.startsWith('○ '));
+});
+
+test('log lines stay about 4 s, fade over the last second, and at most logMax show', () => {
+  const es = [{ at: 0 }, { at: 1000 }, { at: 2000 }, { at: 3000 }];
+  assert.equal(logVisible(es, 3500).length, HUD.logMax, 'only the newest few');
+  assert.deepEqual(logVisible([{ at: 0 }], 2900).map((e) => e.opacity), [1]);
+  assert.deepEqual(logVisible([{ at: 0 }], 3500).map((e) => e.opacity), [0], 'fading in the last second');
+  assert.deepEqual(logVisible([{ at: 0 }], 3999).length, 1, 'still there at ~4 s');
+  assert.equal(logVisible([{ at: 0 }], 4100).length, 0, 'gone after 4 s');
+});
+
+test('the log sits above the flick pad in portrait and landscape, left of the camera button, and wraps', async () => {
+  const { controlSpots, PAD } = await import('../src/render/flick_pad.js');
+  for (const [w, h] of [[430, 932], [932, 430]]) {
+    const p = logSpot(w, h), sp = controlSpots(w, h), padTop = h - (sp.pad.y - PAD.outerR);
+    assert.ok(p.bottom >= padTop + 8, `${w}x${h}: log bottom ${p.bottom} clears the pad ring top ${padTop}`);
+    assert.ok(p.left + p.maxWidth <= w - HUD.logMarginPx && p.left >= HUD.logMarginPx);
+  }
+  assert.ok(logSpot(430, 932).maxWidth < 430 * 0.7, 'narrow enough to leave the right side (camera button) clear');
+  assert.equal(shortLine('Halt! You there, stop right now and show your papers to the guard at the gate.').endsWith('…'), false);
 });
