@@ -181,7 +181,7 @@ renderer.setAnimationLoop((now) => {
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
   if (playing) controls.follow(dt, me.heading, moving); // the auto camera (the hero's heading before a room or balcony moves him)
   const sc = sceneOf(s, town3d.info.balconySpot, interiors);
-  if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
+  if (sc.interior) me = { ...me, ...interiors.player(sc.interior, s.player.at, s.player.heading), anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle' }; // walks round the room on the sim's spot
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
   town3d.group.visible = !sc.interior; interiors.show(sc.interior);
   scene.background.set(sc.interior ? RENDER.interiorBg : RENDER.sky); scene.fog.color.set(sc.interior ? RENDER.interiorBg : RENDER.fog.color);

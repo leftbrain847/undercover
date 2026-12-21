@@ -7,6 +7,9 @@ export const SIM = {
   // the player's gait by how far the stick is pushed (0 to 1): below deadzone you stand still, then the first tier whose
   // upTo covers the push. Carrying a body caps you at speed.playerCarrying.
   stick: { deadzone: 0.15 },
+  // inside a room you walk on the engine's interior walk grid (walls and furniture stop you, the door gap lets you out). `roomReach`:
+  // null = everyone in the room is in reach (as before); a number = only within that many metres of their station.
+  rooms: { roomReach: null, speedCap: 2.6 }, // m, m/s: a walk, rooms are small
   gaits: [{ name: 'crouch', upTo: 0.25, speed: 0.7 }, { name: 'walk', upTo: 0.45, speed: 1.4 }, { name: 'jog', upTo: 0.8, speed: 3.2 }, { name: 'sprint', upTo: Infinity, speed: 5.5 }], // m/s
   arriveAt: 0.35, // m: close enough to a route point
   followSlack: 0.6, // m: a follower stops when this close to its slot
