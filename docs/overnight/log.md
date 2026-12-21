@@ -20,3 +20,11 @@ One line per merge: time ET, repo #PR, what, test link. Each session ends with a
 - 02:24 undercover #50 (U1 #11): input log and sim.rewind(t), replays from the seed (10 min in ~80 ms)
 - 02:24 undercover #51 (U2 #20): camera ranges in config (zoom 0.5-2.5x, height -1.5 to +12 m, player 20-80%, default 33%)
 - 02:25 3D_engine #142 (lane E3 #20): camera views take fixed per-game ranges (`cameraViewsConfig({ ranges })`, `adjustRanges`); Undercover's 0.5–2.5x / −1.5..12 m / 20–80% are the sliders' whole travel, the same whichever camera starts. Test: tests/camera_ranges.test.mjs.
+
+## Summary: 3D Controls 0.0.06 (lane E3), 03:05
+- Merged: 3D_engine #142 (#20 fixed per-game camera ranges).
+- Built, held (red only from flaky checks, not from their code): #139 flick pad (#18: arm words, side swap saved per device, camera slot above the pad, double-▼ hide test); #146 auto camera v2 (#10: streets from planTown, ease 0.45 s, back 2 s after a touch, pull-back with speed, 90° crossroad snap on a quick swipe, focus blend).
+- Built, green, stacked on #139: #143 pad drawing; #148 player-placed controls (football_game's own cases pass against it, so football keeps working when it switches).
+- Blocked on J: two flaky 3D_engine CI checks (no_alloc retained heap, skin_age aging solve). #150 (diagnosis only) is held for J's OK. Details in questions_for_j.md.
+- Every capability is in docs/CATALOG.md in its own PR. Undercover U3 (E3 adoption) waits on these merges.
+- To resume: merge #139 → retarget #143 and #148 to main → merge #146, each on its own green CI.
