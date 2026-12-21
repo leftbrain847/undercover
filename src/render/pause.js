@@ -16,6 +16,7 @@ export const PAUSE = {
   adjust: 'Adjust camera…',
   turnLabel: 'Turn speed',
   autoLabel: 'Auto camera',
+  sideLabel: 'Stick on the left',
   turnRange: [0.4, 2, 0.1],
   speedTitle: 'Speed',
   speeds: [1, 2, 4], // game speed multipliers offered; 1 is normal
@@ -60,6 +61,7 @@ export function createPause(host, { onResume, controls, cams, objectives, speed,
     <h2>${C.speedTitle}</h2><div class="cams speeds"></div>
     ${rewind ? `<h2>${C.rewindTitle}</h2><div class="cams rewinds"></div><label class="scrub">${C.rewindScrub}<input type="range" min="0" max="0" step="1" value="0"><span class="at"></span></label>` : ''}
     <label class="auto"><input type="checkbox"> ${C.autoLabel}</label>
+    <label class="side"><input type="checkbox"> ${C.sideLabel}</label>
     <label>${C.turnLabel}<input type="range" min="${C.turnRange[0]}" max="${C.turnRange[1]}" step="${C.turnRange[2]}" value="${CONTROLS.turn.scale}"></label></div>`;
   host.appendChild(root);
   const card = root.querySelector('canvas'), camRow = root.querySelector('.cams');
@@ -83,6 +85,7 @@ export function createPause(host, { onResume, controls, cams, objectives, speed,
   root.querySelector('input[type=range]').addEventListener('input', (e) => { CONTROLS.turn.scale = Number(e.target.value); });
   root.querySelector('.resume').addEventListener('click', () => api.close());
   const auto = root.querySelector('.auto input'); auto.addEventListener('change', () => controls.setAutoCam(auto.checked));
+  const side = root.querySelector('.side input'); side.addEventListener('change', () => { controls.setSide(side.checked ? 'stickLeft' : 'stickRight'); drawCard(); });
   function drawCard() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = card.clientWidth, h = card.clientHeight;
     card.width = Math.round(w * dpr); card.height = Math.round(h * dpr);
@@ -95,7 +98,7 @@ export function createPause(host, { onResume, controls, cams, objectives, speed,
   }
   const api = {
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; markObjs(); markSpeed(); markScrub(); markCam(); drawCard(); },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; side.checked = controls.side === 'stickLeft'; markObjs(); markSpeed(); markScrub(); markCam(); drawCard(); },
     close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
     toggle() { isOpen ? api.close() : api.open(); },
     /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */
