@@ -15,7 +15,9 @@ export const TOWN3D = {
   wallTone: { stone: '#d8c9a8', brick: '#b46a50', brick2: '#a8684e', wood: '#a4815c', wood2: '#8d6c4c', plaster: null },
   trim: '#f4ead8', roof: '#b4553a', parapet: '#e9dcc4', window: '#34404a', shutter: '#3f6e5a', door: '#4a2e1e',
   windowEvery: 3.2, windowW: 1.1, windowH: 1.5,
-  perimeter: { color: '#d6b27a', cap: '#b99158', height: 4.2, thick: 0.9, merlonEvery: 2.4, towerColor: '#c9a56d' },
+  perimeter: { color: '#d6b27a', cap: '#b99158', height: 4.2, thick: 0.9, merlonEvery: 2.4, towerColor: '#c9a56d',
+    // the climb spot at the entry: a low stretch of wall (3D_engine's wall climbs are baked for 1.4 to 2.6 m; the wall is 4.2 m)
+    breach: { width: 3, height: 2.2, color: '#b8996a', wireClear: 1 } }, // m, m, colour, extra m of wire cleared each side
   retaining: { color: '#a89a82', cap: '#c9bca3', height: 1.9, thick: 0.7, capHeight: 0.18 },
   regime: { flag: '#2f6b3a', flag2: '#f2d04a', flag3: '#b3302c' },
   tree: { trunk: '#6b4a2e', crown: '#5f8a3e' },
@@ -174,7 +176,7 @@ function railyard(B, pl, C) {
 }
 
 /** The perimeter wall with merlons, corner towers and one gate with towers and a lintel. */
-function perimeter(B, town, C, signs) {
+function perimeter(B, town, C, signs, entry) {
   const U = town.U, W = town.data.wall, P = C.perimeter;
   const L = W.inset * U, x0 = L, z0 = L, x1 = town.world.land.w * U - L, z1 = town.world.land.h * U - L;
   const gx = W.gate.x * U, gw = W.gate.width * U;
@@ -185,14 +187,36 @@ function perimeter(B, town, C, signs) {
     const n = Math.floor(len / P.merlonEvery);
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; B.block(ax + (bx - ax) * t, P.height, az + (bz - az) * t, P.merlonEvery * 0.5, 0.7, P.thick + 0.1, P.cap, ry); }
   };
+  // the entry's wall: the nearest of the four; the climb spot is a low stretch of it, centred on the entry
+  const Q = P.breach, sides = entry ? [['north', Math.abs(entry.z - z0)], ['east', Math.abs(entry.x - x1)], ['south', Math.abs(entry.z - z1)], ['west', Math.abs(entry.x - x0)]].sort((p, q) => p[1] - q[1]) : null;
+  const bside = sides?.[0][0];
+  const low = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az) + Math.PI / 2; B.block((ax + bx) / 2, 0, (az + bz) / 2, len, Q.height, P.thick, Q.color, ry); };
+  let breach = null;
+  const side = (name, ax, az, bx, bz) => {
+    if (name !== bside) return seg(ax, az, bx, bz);
+    const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, t = Math.min(len - Q.width / 2, Math.max(Q.width / 2, (entry.x - ax) * ux + (entry.z - az) * uz));
+    const p1 = { x: ax + ux * (t - Q.width / 2), z: az + uz * (t - Q.width / 2) }, p2 = { x: ax + ux * (t + Q.width / 2), z: az + uz * (t + Q.width / 2) };
+    seg(ax, az, p1.x, p1.z); low(p1.x, p1.z, p2.x, p2.z); seg(p2.x, p2.z, bx, bz);
+    breach = { a: p1, b: p2, height: Q.height, top: Q.height, thick: P.thick, side: name };
+  };
   seg(x0, z0, gx - gw / 2, z0); seg(gx + gw / 2, z0, x1, z0);
-  seg(x1, z0, x1, z1); seg(x1, z1, x0, z1); seg(x0, z1, x0, z0);
+  side('east', x1, z0, x1, z1); side('south', x1, z1, x0, z1); side('west', x0, z1, x0, z0);
+  // (an entry on the gate wall gets no climb spot: info.breach is null and the opening falls back to the retaining wall)
   for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { B.block(x, 0, z, 3, P.height + 2, 3, P.towerColor); B.block(x, P.height + 2, z, 3.6, 0.6, 3.6, P.cap); }
   for (const s of [-1, 1]) { const x = gx + s * (gw / 2 + 1.4); B.block(x, 0, z0, 2.8, P.height + 3, 2.8, P.towerColor); B.block(x, P.height + 3, z0, 3.3, 0.6, 3.3, P.cap); flag(B, x, P.height + 3.6, z0, C, 3); }
   B.block(gx, P.height + 1.2, z0, gw + 0.4, 1.4, 1.6, P.cap);
   const sign = makeSign('¡VIVA EL GENERAL!', gw - 0.4, 1.0); sign.position.set(gx, P.height + 1.9, z0 + 0.82); signs.push(sign);
   const sb = sign.clone(); sb.position.z = z0 - 0.82; sb.rotation.y = Math.PI; signs.push(sb);
-  return { x0, z0, x1, z1, gate: { x: gx, z: z0, width: gw } };
+  return { x0, z0, x1, z1, gate: { x: gx, z: z0, width: gw }, breach };
+}
+
+/** Is this wire piece over the climb spot (so the wire is left off it)? Pure. */
+export function inBreach(br, w, C = TOWN3D) {
+  if (!br) return false;
+  const ex = C.perimeter.breach.wireClear + C.perimeter.thick, vertical = Math.abs(br.a.x - br.b.x) < Math.abs(br.a.z - br.b.z);
+  const lo = vertical ? Math.min(br.a.z, br.b.z) : Math.min(br.a.x, br.b.x), hi = vertical ? Math.max(br.a.z, br.b.z) : Math.max(br.a.x, br.b.x);
+  const along = vertical ? w.z : w.x, across = vertical ? Math.abs(w.x - br.a.x) : Math.abs(w.z - br.a.z);
+  return across <= ex + 2 && along >= lo - C.perimeter.breach.wireClear && along <= hi + C.perimeter.breach.wireClear;
 }
 
 function retaining(B, town, C) {
@@ -225,7 +249,7 @@ export function vehicle(B, kind, x, z, ry) {
  * Build the town into a THREE.Group. Returns { group, colliders, info }: info has the wall, gate, retaining wall,
  * balcony spot and the places by role, for the camera and later steps. Nothing here decides game rules.
  */
-export function buildTown3D(town, C = TOWN3D) {
+export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const r = rng(C.seed), plan = town.plan, B = createBuilder(), signs = [];
   B.raw = (g, color) => B.addGeo(g, color);
   const b = plan.bounds, rw = town.world.land.w * town.U;
@@ -271,7 +295,8 @@ export function buildTown3D(town, C = TOWN3D) {
     const alongX = s[2] - s[0] > s[3] - s[1];
     for (let t = 6; t < long - 6; t += 14) if (r() < 0.6) tree(B, alongX ? s[0] + t : (s[0] + s[2]) / 2, alongX ? (s[1] + s[3]) / 2 : s[1] + t, 0.8, C);
   }
-  info.wall = perimeter(B, town, C, signs);
+  info.wall = perimeter(B, town, C, signs, opts.entry);
+  info.breach = info.wall.breach;
   info.retaining = retaining(B, town, C);
   // body stashes in the open town: crates, bushes, closets (drawn as engine props with the occupied-town pieces below)
   info.stashes = [];
@@ -287,7 +312,7 @@ export function buildTown3D(town, C = TOWN3D) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   group.add(B.mesh(mat));
   // 3D_engine's occupied-town props (checkpoint, sentry boxes, sandbags, flagpole), the stashes, and wire on the wall top
-  group.add(mergedProps([...townObjects(town.data, town.U), ...wireRuns(town.data).map((w) => ({ kind: 'barbed_wire', ...w }))]));
+  group.add(mergedProps([...townObjects(town.data, town.U), ...wireRuns(town.data).filter((w) => !inBreach(info.breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   for (const s of signs) group.add(s);
   // each building: its own mesh and material (faded on its own), its signs with it; h: its top, for the camera's test
   info.buildings = own.map((b) => {

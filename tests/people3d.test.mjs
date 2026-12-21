@@ -139,7 +139,7 @@ test('the opening wall climb plays the engine climb clip for the retaining wall'
   const { motionFor } = await import('../src/render/uniform_map.js');
   const { moveActions } = await import('../vendor/3d_engine/moves.js');
   const { TOWN3D } = await import('../src/render/town3d.js');
-  const Q = TOWN3D.retaining, R = { a: { x: 20, z: 30 }, height: Q.height, top: Q.height + Q.capHeight, thick: Q.thick }; // as buildTown3D reports it
+  const Q = TOWN3D.retaining, R = { a: { x: 20, z: 30 }, b: { x: 34, z: 30 }, height: Q.height, top: Q.height + Q.capHeight, thick: Q.thick }; // as buildTown3D reports it
   const { introAt, INTRO } = await import('../src/render/intro.js');
   const at = introAt(INTRO.walkSeconds + 0.5, R, { x: R.a.x + 5, z: R.a.z + 2 });
   const m = motionFor({ alive: true, conscious: true, ...at });

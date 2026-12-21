@@ -55,6 +55,8 @@ export function autoYaw(yaw, heading, dt, C = CONTROLS.auto) {
 export function autoCamActive(on, moving, now, manualAt, C = CONTROLS.auto) { return !!on && !!moving && now - manualAt >= C.holdS * 1000; }
 
 /** The camera mode after `mode` on the Cam button. */
+/** Are the pad, stick and camera button on screen? From load (even during the opening, when they do nothing yet) until paused. Pure. */
+export function padVisible(ready, paused) { return !!ready && !paused; }
 export function nextCam(mode, C = CONTROLS) { const o = C.camOrder; return o[(o.indexOf(mode) + 1) % o.length]; }
 
 /** Where the camera wants to be for a player at p, yaw, mode: { eye, look }. */
