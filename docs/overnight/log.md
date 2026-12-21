@@ -73,3 +73,13 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - 03:59 undercover #78 (U3): vault over the terrace wall (sim action, engine climb clip)
 - 04:08 undercover #79 (U3, #7): walkable rooms: your spot on the engine interior walk grid
 - 04:13 undercover #80 (U3): re-vendor 3D_engine c419507 (trees solid)
+- 04:21 undercover #82 (perf): town.where/spot/placeSpot look named spots up once; the sim was scanning the walk grid 7,800 times per 600 ticks after #77: 10.5 ms/tick, now 0.05 (tests/town.test.mjs)
+
+## Summary: Undercover 0.0.06, lane U (written 04:30 ET)
+- **Done:** U1 (sim, 9 items: #31 to #50) and U2 (renderer, 8 items: #34 to #51); U3 adopted everything the engine merged: re-vendors #54, #59, #61, #66, #71, #80; camera ranges #55; locomotion #56; dress comrade + exit marker #58; crouch #60; skin range #65; wall climb #66; rooms #72; props and solid objects #73; the town as an engine town spec on planTown and the walk grid #77 (town_plan.js, local interiors and props3d deleted); vault #78; walkable rooms #79. J's UAT fix #74: the opening climbs the perimeter wall at state.entry (drawn hero never faster than 5.5 m/s, ends on the entry) and the pad, stick and camera button show from load. #82 fixed a real cost found in the final check: the sim went from 0.05 to 10.5 ms/tick after #77; now 0.05.
+- **Living copy:** refreshed three times (#52, #68, and the final one #83 after an independent review). snapshots/ was never touched.
+- **Tests:** 95 at the start, 188 now, all green; every merged PR had green CI.
+- **Blocked (needs J):** E3 adoption: the engine pad with words, side swap and camera slot (E3 #18) and auto camera v2 fed by state.focus (E3 #10) are not merged in 3D_engine; PR #139 is held on two flaky engine CI checks (no_alloc retained heap, skin_age solve budget) that need J's OK. Not built until then.
+- **Not done / limits:** sandbags can't be vaulted (the engine has no 0.6 to 1.4 m wall move); positional reach in rooms is off by default (about 60 test setups act on anyone in a room); the jeep and truck stay local low-poly (the engine's vehicle meshes are in the 16 MB street kit); no phone UAT tonight, every visual check was headless (SwiftShader), so fps numbers aren't phone numbers.
+- **Read first:** docs/overnight/questions_for_j.md (climb spot, town-spec and walkable-room defaults, vault limits, the flaky engine checks, the unlocked debug hooks).
+- **Page:** 5.0 MB (4.7 MB at the start; the growth is the engine's rooms, props and town spec).
