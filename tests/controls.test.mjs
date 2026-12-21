@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { shapeStick, stickToWorld, cameraFor, labelOf, CONTROLS } from '../src/render/controls.js';
+import { shapeStick, stickToWorld, cameraFor, labelOf, actionOf, CONTROLS } from '../src/render/controls.js';
 import { introAt, INTRO } from '../src/render/intro.js';
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
@@ -36,4 +36,19 @@ test('intro climbs over the retaining wall and ends where the sim\'s player stan
   assert.equal(mid.anim, 'climb'); assert.ok(mid.y > wall.height * 0.9);
   assert.ok(introAt(0, wall, start).z < wall.a.z, 'starts on the far side');
   const end = introAt(INTRO.seconds + 1, wall, start); assert.deepEqual([end.x, end.z, end.y], [41, 76, 0]);
+});
+
+test('a nearby() entry becomes the act() call with only its own target fields', () => {
+  assert.deepEqual(actionOf({ type: 'hide_body', stashId: 'crate_plaza', label: 'Hide' }), { type: 'hide_body', stashId: 'crate_plaza' });
+  assert.deepEqual(actionOf({ type: 'enter', room: 'kitchen', label: 'Go in' }), { type: 'enter', room: 'kitchen' });
+});
+
+test('drawn people: only those in the player\'s room (or outdoors with them); a carried body trails the player', async () => {
+  const { visiblePeople } = await import('../src/render/view_state.js');
+  const s = { player: { x: 0, z: 0, heading: 0, room: null, carrying: 'b' }, people: [
+    { id: 'a', x: 5, z: 5, room: null }, { id: 'k', x: 1, z: 1, room: 'kitchen' }, { id: 'g', x: 0, z: 0, room: null, boarded: true }, { id: 'b', x: 9, z: 9, room: null }] };
+  const v = visiblePeople(s);
+  assert.deepEqual(v.map((p) => p.id), ['a', 'b']);
+  assert.ok(Math.hypot(v[1].x, v[1].z) < 1.5);
+  assert.deepEqual(visiblePeople({ ...s, player: { ...s.player, room: 'kitchen' } }).map((p) => p.id), ['k']);
 });

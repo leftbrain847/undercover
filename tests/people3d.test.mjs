@@ -41,3 +41,8 @@ test('crowd: makes and frees figures by id; distant people skip animation and fa
   assert.equal(crowd.figs.size, 1);
   assert.equal(scene.children.length, 1);
 });
+
+test('every outfit the sim uses has a look', async () => {
+  const { default: SIM_OUTFITS } = await import('../data/outfits.json', { with: { type: 'json' } });
+  for (const k of Object.keys(SIM_OUTFITS).filter((k) => !k.startsWith('$'))) assert.ok(OUTFITS[k], k);
+});

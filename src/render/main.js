@@ -2,13 +2,14 @@
 // the controls. Game rules live in the sim; this file only reads its state and sends it the player's actions.
 import * as THREE from 'three';
 import { RENDER } from './config.js';
-import { createSim } from './sim_stub.js';
+import { createSim } from '../sim/index.js';
 import { makeTown } from '../town/world.js';
 import { cameraClamp } from '../town/town_plan.js';
 import { buildTown3D } from './town3d.js';
 import { createCrowd, makePerson, pose, OUTFITS } from './people3d.js';
 import { bindControls, cameraFor, CONTROLS } from './controls.js';
 import { introAt, INTRO } from './intro.js';
+import { visiblePeople } from './view_state.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -27,7 +28,7 @@ scene.add(town3d.group);
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
 
-const sim = createSim({ seed: RENDER.seed });
+const sim = createSim({ seed: RENDER.seed, town });
 const crowd = createCrowd(scene);
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -51,9 +52,9 @@ renderer.setAnimationLoop((now) => {
   const s = sim.tick(playing ? dt : 0);
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: s.player.heading, anim: moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: true, conscious: true };
+  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: s.player.heading, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
   if (!playing) { intro.t += dt; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
-  crowd.sync([...s.people, me], camera.position, dt, now / 1000);
+  crowd.sync([...visiblePeople(s), me], camera.position, dt, now / 1000);
   controls.update(s.player, playing ? sim.nearby() : []);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
