@@ -6,8 +6,8 @@
   "knownBy": null,
   "recognizeAt": 0,
   "suspicious": true,
-  "label": "Your own clothes",
-  "look": "1920s suit and hat"
+  "label": "Your fatigues",
+  "look": "light green t-shirt and jungle fatigues: the privates' fatigue cut with light brown and black camo patches"
  },
  "prisoner": {
   "chain": null,
@@ -15,8 +15,8 @@
   "knownBy": null,
   "recognizeAt": 0,
   "suspicious": true,
-  "label": "Prisoner's clothes",
-  "look": "prisoner"
+  "label": "Prisoner's fatigues",
+  "look": "the same light green t-shirt and camo fatigues as the hero, worn and torn, with a bandaged arm in a sling (he's injured)"
  },
  "underwear": {
   "chain": null,
