@@ -12,11 +12,13 @@ import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildInteriors } from './interiors.js';
 import { createHud } from './hud.js';
+import { createGovernor } from './perf.js';
 import { itemPickup, animatePickup } from './props3d.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, RENDER.maxPixelRatio));
+const governor = createGovernor(Math.min(devicePixelRatio, RENDER.maxPixelRatio));
+renderer.setPixelRatio(governor.ratio);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(RENDER.sky);
 scene.fog = new THREE.Fog(RENDER.fog.color, RENDER.fog.near, RENDER.fog.far);
@@ -54,6 +56,9 @@ function syncItems(s, t) {
 }
 
 const hud = document.getElementById('hud');
+// #stats: fps, draw calls, triangles, how many people animate this frame
+const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: Object.assign(document.createElement('div'), { id: 'hud-stats', style: 'position:fixed;left:8px;bottom:8px;font:11px monospace;color:#fff;background:#0008;padding:3px 6px' }), n: 0, at: 0 } : null;
+if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
 const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw });
 const W = town3d.info.wall, R = town3d.info.retaining, PH = TOWN3D.perimeter.height;
@@ -71,7 +76,8 @@ addEventListener('resize', resize); resize();
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
+  const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
   const playing = intro.t >= INTRO.seconds;
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
   sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
@@ -106,4 +112,5 @@ renderer.setAnimationLoop((now) => {
     camera.position.copy(eye); camera.lookAt(look); first = false;
   }
   renderer.render(scene, camera);
+  if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · x${renderer.getPixelRatio()}`; stats.n = 0; stats.at = now; } }
 });

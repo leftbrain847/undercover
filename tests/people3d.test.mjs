@@ -58,3 +58,13 @@ test('suspicious people get a "!" over the head that reddens with suspicion', as
   crowd.sync([{ ...p, suspicion: 0 }], { x: 0, z: 0 }, 0.1, 0.1);
   assert.equal(crowd.figs.get('w').wary.visible, false);
 });
+
+test('perf: a person is at most 12 draw calls, and people in the same outfit share geometry', () => {
+  for (const k of ['general', 'private', 'waiter', 'executioner']) {
+    let meshes = 0; makePerson(k, 0).traverse((o) => { if (o.isMesh) meshes++; });
+    assert.ok(meshes <= 12, `${k}: ${meshes} meshes`);
+  }
+  const geoOf = (p) => { const g = []; p.traverse((o) => o.isMesh && g.push(o.geometry)); return g; };
+  const a = geoOf(makePerson('private', 3)), b = geoOf(makePerson('private', 3 + PEOPLE.skin.length));
+  assert.ok(a.every((g, i) => g === b[i]));
+});

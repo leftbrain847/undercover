@@ -1,6 +1,7 @@
 // The cast: cartoon low-poly people in one style, built from shared boxes/spheres/capsules (no textures, no assets)
 // and animated procedurally from the sim's `anim`. Pompous 1920s regime: big caps, gold braid, medals, moustaches.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const PEOPLE = {
   skin: ['#e9b48c', '#c98d64', '#a86b47', '#f0c49e', '#8d5a3b'],
@@ -65,8 +66,46 @@ function part(parent, geo, color, x, y, z, sx, sy, sz) {
 /** a pivot group (joint) at x, y, z */
 function joint(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
 
+const PERSON_MAT = { m: null };
+const MERGED = new Map(); // outfit|skin -> merged geometry per joint, in traversal order
+
+/**
+ * Merge each joint's own parts into one vertex-coloured mesh: ~11 draw calls a person instead of ~35. Geometry is
+ * shared by everyone wearing the same outfit with the same skin.
+ */
+function mergeJoints(root, key) {
+  const joints = []; root.traverse((o) => { if (o.isGroup) joints.push(o); });
+  const cached = MERGED.get(key), made = [];
+  PERSON_MAT.m ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+  joints.forEach((j, i) => {
+    const parts = j.children.filter((c) => c.isMesh);
+    if (!parts.length) { made.push(null); return; }
+    let geo = cached?.[i];
+    if (!geo) {
+      const geos = parts.map((m) => {
+        m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix); g.deleteAttribute('uv');
+        const c = m.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+        for (let k = 0; k < n; k++) { col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        return g.index ? g.toNonIndexed() : g;
+      });
+      geo = mergeGeometries(geos, false); geo.computeBoundingSphere();
+    }
+    made.push(geo);
+    for (const m of parts) j.remove(m);
+    const mesh = new THREE.Mesh(geo, PERSON_MAT.m); mesh.name = 'body'; j.add(mesh);
+  });
+  if (!cached) MERGED.set(key, made);
+}
+
 /** Build one person. Returns { root, j (joints), outfit }. Faces +z. Feet at y = 0. */
 export function makePerson(outfitKey, seed = 0) {
+  const skinIx = seed % PEOPLE.skin.length, root = buildPerson(outfitKey, skinIx);
+  mergeJoints(root, `${outfitKey}|${skinIx}`);
+  return root;
+}
+
+function buildPerson(outfitKey, seed) {
   const O = OUTFITS[outfitKey] ?? OUTFITS.suit, g = geos(), skin = PEOPLE.skin[seed % PEOPLE.skin.length];
   const root = new THREE.Group(), body = joint(root, 0, 0, 0), b = O.belly ?? 1;
   const hips = joint(body, 0, 0.95, 0);
