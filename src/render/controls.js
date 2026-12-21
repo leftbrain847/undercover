@@ -17,6 +17,10 @@ export const CONTROLS = {
   camLabels: { shoulder: 'Shoulder', raised: 'Raised', overhead: 'Overhead' },
   subjectLabel: 'Player', // the camera Adjust mode's subject slider
   camEase: 8,
+  // the auto camera (J, 2026-12-21): while the hero moves and nobody turns the camera, it eases round behind the
+  // hero's facing; a manual turn takes over for holdS. backOff: how much it still follows when the hero runs toward the
+  // camera (cos of the gap; at -backOff it stops), so it never swings round while you back up.
+  auto: { on: true, settleS: 1.5, holdS: 3, backOff: 0.6, storageKey: 'undercover.autoCam' },
 };
 
 /** Shape a raw stick offset (px) into a value: x right, y down, length 0..1 after the dead zone and response curve. */
@@ -33,6 +37,22 @@ export function stickToWorld(v, yaw) {
   const rx = Math.cos(yaw), rz = -Math.sin(yaw); // right
   return { dx: rx * v.x - fx * v.y, dz: rz * v.x - fz * v.y };
 }
+
+/** The angle a - b wrapped to -π..π. */
+export function angleGap(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); }
+
+/**
+ * One frame of the auto camera: yaw eased toward behind the hero's facing (heading 0 = +z; the camera behind looks the
+ * same way at yaw = heading + π), settling in about settleS, gentler the more the hero faces the camera and still when
+ * he runs straight at it. Pure.
+ */
+export function autoYaw(yaw, heading, dt, C = CONTROLS.auto) {
+  const gap = angleGap(heading + Math.PI, yaw), w = Math.min(1, Math.max(0, (Math.cos(gap) + C.backOff) / (1 + C.backOff)));
+  return yaw + gap * w * (1 - Math.exp((-4.6 / C.settleS) * Math.max(0, dt))); // 4.6: e^-4.6 = 1% left after settleS
+}
+
+/** Does the auto camera turn now? Only when it's on, the hero moves, and the last manual turn is holdS old. Pure. */
+export function autoCamActive(on, moving, now, manualAt, C = CONTROLS.auto) { return !!on && !!moving && now - manualAt >= C.holdS * 1000; }
 
 /** The camera mode after `mode` on the Cam button. */
 export function nextCam(mode, C = CONTROLS) { const o = C.camOrder; return o[(o.indexOf(mode) + 1) % o.length]; }
@@ -79,7 +99,9 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
   const pause = Object.assign(document.createElement('button'), { id: 'ctl-pause', className: 'ctl-btn', innerHTML: ICONS.pause, title: 'Pause' });
   host.append(canvas, cam, pause);
-  const S = { yaw, mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
+  const store = typeof localStorage !== 'undefined' ? localStorage : null;
+  const saved = store?.getItem(CONTROLS.auto.storageKey);
+  const S = { yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
   let stickId = null; const flicks = new Map(); // pointerId -> { samples, yaw0, lastX }
 
   function layout() {
@@ -95,7 +117,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     if (blocked(e)) return;
     const st = S.spots.stick;
     if (stickId === null && Math.hypot(e.clientX - st.x, e.clientY - st.y) <= STICK.radiusPx * 1.35) { stickId = e.pointerId; moveStick(e); return; }
-    flicks.set(e.pointerId, { samples: [{ x: e.clientX, y: e.clientY, at: e.timeStamp }], yaw0: S.yaw, lastX: e.clientX });
+    flicks.set(e.pointerId, { samples: [{ x: e.clientX, y: e.clientY, at: e.timeStamp }], yaw0: S.yaw, manual0: S.manualAt, lastX: e.clientX });
   });
   function moveStick(e) {
     const st = S.spots.stick, dx = e.clientX - st.x, dy = e.clientY - st.y, r = Math.min(1, STICK.radiusPx / Math.max(1, Math.hypot(dx, dy)));
@@ -105,19 +127,19 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     if (e.pointerId === stickId) { moveStick(e); return; }
     const f = flicks.get(e.pointerId); if (!f) return;
     f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
-    S.yaw -= (e.clientX - f.lastX) * CONTROLS.turn.perPx * CONTROLS.turn.scale; f.lastX = e.clientX; // a slow drag turns the camera
+    if (e.clientX !== f.lastX) S.manualAt = performance.now(); S.yaw -= (e.clientX - f.lastX) * CONTROLS.turn.perPx * CONTROLS.turn.scale; f.lastX = e.clientX; // a slow drag turns the camera (and holds the auto camera off)
   });
   const up = (e) => {
     if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
     const f = flicks.get(e.pointerId); if (!f) return; flicks.delete(e.pointerId);
     f.samples.push({ x: e.clientX, y: e.clientY, at: e.timeStamp });
     const arm = classifyFlick(f.samples);
-    if (arm) { S.yaw = f.yaw0; fire(arm); } // a flick, not a camera turn
+    if (arm) { S.yaw = f.yaw0; S.manualAt = f.manual0; fire(arm); } // a flick, not a camera turn
   };
   addEventListener('pointerup', up);
   addEventListener('pointercancel', (e) => { // a cancelled touch (a system swipe) never fires an arm
     if (e.pointerId === stickId) { stickId = null; S.knob = null; S.v = { x: 0, y: 0, m: 0 }; }
-    const f = flicks.get(e.pointerId); if (f) { flicks.delete(e.pointerId); S.yaw = f.yaw0; }
+    const f = flicks.get(e.pointerId); if (f) { flicks.delete(e.pointerId); S.yaw = f.yaw0; S.manualAt = f.manual0; }
   });
   const KEYS = { ' ': 'up', e: 'up', f: 'down', r: 'left', g: 'right', enter: 'right' };
   addEventListener('keydown', (e) => {
@@ -142,6 +164,11 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
     get yaw() { return S.yaw; },
     get mode() { return S.mode; },
     get targets() { return S.targets; },
+    get autoCam() { return S.auto; },
+    /** the pause sheet's Auto camera switch, saved on this device */
+    setAutoCam(on) { S.auto = !!on; try { store?.setItem(CONTROLS.auto.storageKey, on ? '1' : '0'); } catch { /* private mode: this session only */ } },
+    /** per frame, after the hero is placed: the auto camera eases round behind his facing while he moves */
+    follow(dt, heading, moving) { if (autoCamActive(S.auto, moving, performance.now(), S.manualAt)) S.yaw = autoYaw(S.yaw, heading, dt); },
     setMode(m, notify = true) { S.mode = m; if (notify) onCam?.(m); },
     fire,
     /** per frame: turn with keys, return the sim move */
@@ -153,6 +180,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
         const m = Math.hypot(x, y); v = m ? { x: x / m, y: y / m, m: 1 } : { x: 0, y: 0, m: 0 };
       }
       if (k.has('j')) S.yaw += CONTROLS.turn.keys * dt; if (k.has('l')) S.yaw -= CONTROLS.turn.keys * dt;
+      if (k.has('j') || k.has('l')) S.manualAt = performance.now();
       return stickToWorld(v, S.yaw);
     },
     /** what each arm would do now, from the sim's nearby() (people: the drawn people; where: id -> drawn {x, z, heading}) */

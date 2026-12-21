@@ -170,6 +170,7 @@ renderer.setAnimationLoop((now) => {
   if (moving) intro.moved = true;
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : INTRO.yaw - Math.PI, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : moving ? (Math.hypot(mv.dx, mv.dz) > 0.85 ? 'run' : 'walk') : 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
+  if (playing) controls.follow(dt, me.heading, moving); // the auto camera (the hero's heading before a room or balcony moves him)
   const sc = sceneOf(s, town3d.info.balconySpot);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior), anim: 'idle' };
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
