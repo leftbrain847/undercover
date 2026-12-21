@@ -53,7 +53,7 @@ export function createSim(opts = {}) {
   const poisonable = (day.poisonable ?? []).map((d) => ({ ...d, poisoned: false }));
   const start = place(day.player.start);
   const player = { x: start.x, z: start.z, room: start.room, heading: Math.PI, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
-    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null };
+    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null };
 
   const down = (p) => !p.alive || !p.conscious;
   const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.seized; // seized: mid-takedown
@@ -193,6 +193,7 @@ export function createSim(opts = {}) {
       if (sameChain && mine.rank > fit.rank && d <= sus.questionAt) add(sus.questioned, 'questioned'); // a higher rank stops you
       if (sub.carrying) add(sus.carrying, 'carrying');
       if (sub.gun && !S.combat) add(sus.holdingGun, 'gun');
+      if (sub.sprint) add(sus.sprinting, 'sprint');
     }
     return { rate, reason, d };
   }
@@ -205,7 +206,7 @@ export function createSim(opts = {}) {
     const comrade = comradeAbout();
     for (const o of people) {
       if (!active(o) || o.role === 'prisoner' || player.dead) continue;
-      let best = problem(o, { at: player, outfit: player.outfit, carrying: !!player.carrying, gun: holdingGun() }, sus);
+      let best = problem(o, { at: player, outfit: player.outfit, carrying: !!player.carrying, gun: holdingGun(), sprint: player.gait === 'sprint' }, sus);
       if (comrade) { const c = problem(o, { at: comrade, outfit: comrade.outfit, comrade: true }, sus); if (c.rate > best.rate) best = c; }
       const { rate, reason, d } = best;
       if (rate > 0) {
@@ -301,9 +302,11 @@ export function createSim(opts = {}) {
   // ---------------------------------------------------------------- the player
   function movePlayer(dt) {
     const { dx, dz } = player.input, m = Math.hypot(dx, dz);
-    if (m < 0.15 || player.dead || player.busy) return;
+    if (m < C.stick.deadzone || player.dead || player.busy) { player.gait = null; return; }
     if (player.room) player.room = null;
-    const sp = (player.carrying ? C.speed.playerCarrying : C.speed.player) * Math.min(1, m) * dt;
+    const g = C.gaits.find((q) => m <= q.upTo) ?? C.gaits.at(-1);
+    player.gait = player.carrying ? 'walk' : g.name; // dragging a body is always a slow haul
+    const sp = (player.carrying ? Math.min(g.speed, C.speed.playerCarrying) : g.speed) * dt;
     const nx = player.x + (dx / m) * sp, nz = player.z + (dz / m) * sp;
     player.heading = Math.atan2(dx, dz);
     if (walkable(T.plan, nx, nz)) { player.x = nx; player.z = nz; }
@@ -566,7 +569,7 @@ export function createSim(opts = {}) {
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
         anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
         suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
-      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead,
+      player: { x: player.x, z: player.z, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
