@@ -1,13 +1,15 @@
 // The walled town in 3D, from 3D_engine's town builder: the engine draws the ground, roads, sidewalks, park, market,
 // river and the perimeter and terrace walls (buildTown), and each building (buildBuilding), which is built on its own
 // materials so the camera can fade one building at a time (see_through.js). What is Undercover's alone is drawn here:
-// the gate (towers, flags, the regime's sign), the general's balcony, the execution post, the jeep and truck, and the
+// the gate (towers, flags, the regime's sign), the general's balcony, the execution post, the truck and tourer (the engine's street-kit vehicles), and the
 // door signs. The engine's town sits `town.off` metres from the game's origin (src/town/world.js), so its group is moved
 // back by that. Props and wire come from props.js. Nothing here decides game rules.
 import * as THREE from 'three';
 import { buildTown } from '../../vendor/3d_engine/towns.js';
 import { buildBuilding } from '../../vendor/3d_engine/buildings.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBuilder } from './geo.js';
+import { buildVehicles } from './street_kit.js';
 import { mergedProps } from './props.js';
 import { townObjects, wireRuns } from '../town/objects.js';
 import { SURFACES, groundUvMetres } from './surfaces.js';
@@ -73,21 +75,6 @@ const flag = (B, x, y0, z, C, pole = 6) => {
   B.cyl(x, y0, z, 0.08, 0.06, pole, C.regime.pole, 6);
   [C.regime.flag, C.regime.flag2, C.regime.flag3].forEach((c, i) => B.block(x + 1.1, y0 + pole - 0.5 - i * 0.45, z, 2.0, 0.45, 0.05, c));
 };
-
-/** A jeep and an armoured truck, low-poly, facing +z (into town) by default. (The engine's vehicle meshes are in its 16 MB street kit.) */
-export function vehicle(B, kind, x, z, ry) {
-  const put = (lx, y, lz, w, h, d, c) => { const c0 = Math.cos(ry), s0 = Math.sin(ry); B.block(x + lx * c0 + lz * s0, y, z - lx * s0 + lz * c0, w, h, d, c, ry); };
-  const wheel = (lx, lz, r) => { const c0 = Math.cos(ry), s0 = Math.sin(ry); const g = new THREE.CylinderGeometry(r, r, 0.3, 10); g.rotateZ(Math.PI / 2); g.rotateY(ry); g.translate(x + lx * c0 + lz * s0, r, z - lx * s0 + lz * c0); B.addGeo(g, '#1f1f1f'); };
-  if (kind === 'jeep') {
-    put(0, 0.45, 0, 1.7, 0.7, 3.4, '#5b6b3a'); put(0, 1.15, 0.7, 1.6, 0.06, 0.06, '#3a3a3a'); put(0, 1.15, 0.7, 1.5, 0.5, 0.05, '#9fb2b8');
-    put(0, 0.95, -0.7, 1.5, 0.35, 1.2, '#4a5730');
-    for (const [lx, lz] of [[-0.85, 1.1], [0.85, 1.1], [-0.85, -1.1], [0.85, -1.1]]) wheel(lx, lz, 0.38);
-  } else {
-    put(0, 0.6, 0, 2.4, 1.0, 6.2, '#4e5a36'); put(0, 1.6, -0.9, 2.3, 1.7, 4.2, '#56623c'); put(0, 1.6, 2.0, 2.1, 1.2, 1.6, '#4e5a36');
-    put(0, 2.25, 2.82, 1.6, 0.4, 0.05, '#2a2a2a'); put(0, 3.35, -0.4, 0.8, 0.4, 0.8, '#3f4a2c'); put(0, 3.55, 0.3, 0.12, 0.12, 1.4, '#2a2a2a');
-    for (const lz of [-2.2, -0.9, 2.0]) for (const lx of [-1.2, 1.2]) wheel(lx, lz, 0.55);
-  }
-}
 
 /** The balcony over a building's door: slab, balustrade, French doors, in a group at the building's origin. */
 function balcony(built, C) {
@@ -174,10 +161,10 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   B.cyl(post.x, 0, post.z, 0.16, 0.14, C.post.height, C.post.color, 6);
   B.flat(line.x - 3, line.z - 0.08, line.x + 3, line.z + 0.08, 0.05, '#f4f0e6');
   const truck = town.where('truck'), stop = town.where('convoy_stop');
-  vehicle(B, 'truck', truck.x + 3.2, truck.z + 2, 0);
-  vehicle(B, 'jeep', stop.x - 3.4, stop.z + 1.5, 0.15);
+  const spots = [{ kind: 'truck', x: truck.x + 3.2, z: truck.z + 2, ry: 0 }, { kind: 'jeep', x: stop.x - 3.4, z: stop.z + 1.5, ry: 0.15 }]; // the engine's 1924 truck and tourer (street kit, procedural)
+  for (const v of buildVehicles(THREE, { THREE, mergeGeometries }, spots.map((q) => ({ ...q, kind: q.kind === 'jeep' ? 'car' : q.kind, y: town.surfaceY(q.x, q.z) })))) group.add(v.group);
   info.gate = { towers: [gx - (gw / 2 + 1.4), gx + (gw / 2 + 1.4)], z: z0, height: W + C.gate.towerExtra }; // the gate's two flag-pole towers (x), the wall's z
-  info.vehicles = [{ kind: 'truck', x: truck.x + 3.2, z: truck.z + 2 }, { kind: 'jeep', x: stop.x - 3.4, z: stop.z + 1.5 }];
+  info.vehicles = spots.map(({ kind, x, z }) => ({ kind, x, z }));
   group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   if (typeof document !== 'undefined') {
     const sign = makeSign(C.gate.sign, gw - 0.4, 1.0); sign.position.set(gx, W + 1.9, z0 + 0.82); group.add(sign);

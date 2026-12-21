@@ -12,7 +12,8 @@ const { group, info } = buildTown3D(town);
 
 test('the town is the engine\'s ground and walls, one mesh of gate dress, and each building on its own materials', () => {
   const dress = group.children.filter((c) => c.isMesh && c.material.vertexColors);
-  assert.ok(dress.length >= 1 && dress.some((m) => m.geometry.attributes.position.count > 1000), 'gate towers, post, vehicles');
+  assert.ok(dress.length >= 1 && dress.some((m) => m.geometry.attributes.position.count > 500), 'gate towers, flags, post');
+  assert.ok(group.children.some((c) => c.name === 'street_truck') && group.children.some((c) => c.name === 'street_car'), 'the engine\'s truck and tourer stand at the gate');
   assert.equal(info.buildings.length, 17);
   const seen = new Map(); // a building's materials belong to it alone, so it can fade alone
   for (const b of info.buildings) b.group.traverse((o) => { if (o.material && !Array.isArray(o.material)) { assert.ok((seen.get(o.material) ?? b.key) === b.key, `${b.key} shares a material`); seen.set(o.material, b.key); } });

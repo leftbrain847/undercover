@@ -3,6 +3,12 @@
 // The walk grid blocks the solid ones by footprint; the renderer draws the same list, so what you walk round is what
 // you see. When the town moves onto the engine's planTown these go into the spec's `objects` unchanged.
 import { PROPS, PROP_SOLID } from '../../vendor/3d_engine/kits/1924/props.js';
+import { STREET_PROPS } from '../../vendor/3d_engine/kits/street_1924/props.js';
+
+/** The street kit props the game places: object kind -> the kit's prop name (src/render/street_kit.js draws them; the footprints are the kit's). */
+export const STREET_KINDS = { st_lamp: 'street_lamp', st_bench: 'bench', st_trash: 'trash_can', st_crate: 'crate', st_drum: 'drum', st_stove: 'barrel_stove' };
+export const STREET_CART = { footprint: [1.9, 4.6], height: 1.7 }; // a parked cart with its horse in the shafts (m)
+const streetKinds = () => Object.fromEntries(Object.entries(STREET_KINDS).map(([k, n]) => { const P = STREET_PROPS.props[n]; return [k, { own: true, footprint: [P.size[0], P.size[2]], height: P.size[1], solid: P.solid }]; }));
 
 export const OBJECTS = {
   stash: { crate: { kind: 'stash_crate_big' }, bushes: { kind: 'bushes' }, closet: { kind: 'closet' } }, // outdoor stash kinds -> object kind
@@ -10,6 +16,8 @@ export const OBJECTS = {
   custom: {
     stash_crate_big: { prop: 'stash_crate', scale: 1.5, footprint: [1.2, 1.2], height: 1.2, solid: true },
     line_post: { own: true, footprint: [0.3, 0.3], height: 2.5, solid: true }, // a washing-line post (src/render/town_fx.js draws the post, the rope and the washing)
+    ...streetKinds(),
+    st_cart: { own: true, ...STREET_CART, solid: true }, // a parked horse cart
     fountain: { own: true, footprint: [3, 3], height: 0.9, solid: true }, // the plaza fountain: drawn by src/render/town_fx.js (stone basin and water), not an engine prop; solid, so the walk grid goes round it, and low enough to see over
   },
   wire: { run: 2.0 }, // barbed_wire is a 2 m run

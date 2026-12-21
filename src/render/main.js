@@ -30,6 +30,10 @@ import { updateFlames } from '../../vendor/3d_engine/flame.js';
 import { updateMotes } from '../../vendor/3d_engine/motes.js';
 import { createGroundFollower } from './ground_y.js';
 import { updateLiquids } from '../../vendor/3d_engine/liquid.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createStreetKit } from './street_kit.js';
+import { STREET_BYTES } from './street_bytes.js';
 import { buildChimneys, buildFountain, buildLanterns, buildLines, buildPath, jailDust, TOWN_FX } from './town_fx.js';
 
 const canvas = document.getElementById('game');
@@ -57,6 +61,7 @@ town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke o
 town3d.group.add(buildLanterns(town3d.info.doors).group); // wall lanterns by the street doors
 town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
 town3d.group.add(buildLines(onGround(town.objects), town3d.info.gate).group); // washing lines in the yards, bunting over the gate (whip_rope.js)
+const streetKit = createStreetKit(THREE, { THREE, SkeletonUtils, mergeGeometries, mergeVertices }, STREET_BYTES, onGround(town.objects)); town3d.group.add(streetKit.group); // lamps, benches, bins, crates, drums, stoves and parked horse carts (street kit); they decode after the first frame
 town3d.group.add(buildPath(town3d.info.doors, town.surfaceY).group); // the residence's stepping-stone garden path (stepping_stone.js)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -253,7 +258,7 @@ renderer.setAnimationLoop((now) => {
     camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false;
   }
   const T4 = performance.now();
-  updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000);
+  updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
   renderer.render(scene, camera);
   const T5 = performance.now();
   if (stats) { const P = stats.p ??= { sim: 0, crowd: 0, real: 0, rest: 0, draw: 0 }; P.sim += T1 - T0; P.crowd += T2 - T1; P.real += T3 - T2; P.rest += T4 - T3; P.draw += T5 - T4; }
