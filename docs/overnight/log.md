@@ -64,3 +64,4 @@ All four E2 items merged on green CI, each with its CATALOG.md entry in the same
 - **For U3 (Undercover):** re-vendor with `--kits=1924,football` (add `street_1924` if Undercover wants the Poly Haven props, surfaces and sky, ~16 MB). The town's walk grid now blocks stalls, monument, fences and spec objects; rooms come with `room.walk` and a camera fit.
 - **Not done in E1:** a seated-rider pose (the saddle has a seat anchor); lighting beyond the rooms' own fixtures (use the new lantern flames).
 - **Queue file:** I can't tick items in queue.md (this session may only PR log.md and questions_for_j.md); the PR numbers above are the ticks.
+- 03:33 3D_engine #150 (J's OK, review PASS WITH NITS): a failing no_alloc retained-heap check now names the heap space that grew (diagnosis only; retained reads ~5 KB higher, limit unchanged). Lane E3 watches CI for the next flake; #139, #143, #146, #148 wait.
