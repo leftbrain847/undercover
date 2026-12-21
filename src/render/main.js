@@ -13,7 +13,7 @@ import { introAt, INTRO } from './intro.js';
 import { sceneOf } from './view_state.js';
 import { buildInteriors, roomWalls } from './interiors.js';
 import { createHud } from './hud.js';
-import { createPause } from './pause.js';
+import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
 import { cameraViewsConfig, viewAdjust, pickedView, overrideCamera, subjectProjectionShift, nextView, pickCustomView, pickStandardView, saveCustomView } from '../../vendor/3d_engine/camera_views.js';
 import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdjust } from '../../vendor/3d_engine/camera_views_ui.js';
@@ -89,7 +89,7 @@ const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: O
 if (stats) hud.appendChild(stats.el);
 const hudView = createHud(hud, { onRestart: () => location.reload() });
 const minimap = createMinimap(hud, town.plan);
-let paused = false;
+let paused = false, speed = 1; // speed: the pause sheet's 1x / 2x / 4x, applied to the time fed to the sim
 // Camera views (3D_engine camera_views.js): the three presets, Custom 1-3 saved on this phone, and the Adjust mode
 const CAMS = cameraViewsConfig({ id: 'undercover', presets: CONTROLS.camLabels, subjectLabel: CONTROLS.subjectLabel });
 const store = (() => { try { return localStorage; } catch { return null; } })();
@@ -107,7 +107,8 @@ const camView = {
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
 const controls = bindControls(hud, { onAct: (a) => sim.act(a), yaw: INTRO.yaw, onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
-const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, onResume: () => { paused = false; } });
+const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
+  rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
 const adjustUi = mountCameraAdjust(hud, {
   views: () => views,
@@ -163,7 +164,7 @@ renderer.setAnimationLoop((now) => {
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
   if (!paused) sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
   const T0 = performance.now();
-  const s = paused ? sim.state : sim.tick(playing ? dt : 0); // paused: the sim isn't ticked
+  const s = paused ? sim.state : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
   const T1 = performance.now();
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
