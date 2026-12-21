@@ -50,6 +50,12 @@ const css = `
 /** The label a nearby() entry shows on the button. */
 export const LABELS = { knockout: 'Knock out', take_outfit: 'Take outfit', drag: 'Drag', hide_body: 'Hide body', pick_up: 'Pick up', use_item: 'Use', shoot: 'Shoot' };
 export function labelOf(n) { return n.label ?? LABELS[n.type] ?? n.type; }
+/** The act() call for a nearby() entry: its type and whichever target fields it carries. */
+export function actionOf(n) {
+  const a = { type: n.type };
+  for (const k of ['targetId', 'itemId', 'stashId', 'room']) if (n[k] != null) a[k] = n[k];
+  return a;
+}
 
 /**
  * Bind controls to the page. host: the HUD element. Returns { update(state, nearby), yaw, mode, move } where move is
@@ -89,7 +95,7 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
   addEventListener('keydown', (e) => { S.keys.add(e.key.toLowerCase()); if (e.key === ' ' || e.key === 'e') fire(0); if (e.key === 'c') toggleCam(); if (e.key === 'q') useItem(); });
   addEventListener('keyup', (e) => S.keys.delete(e.key.toLowerCase()));
 
-  const fire = (i) => { const n = S.options[i]; if (n) onAct({ type: n.type, targetId: n.targetId, itemId: n.itemId }); };
+  const fire = (i) => { const n = S.options[i]; if (n && !n.disabled) onAct(actionOf(n)); };
   const useItem = () => { if (S.item) onAct({ type: 'use_item', itemId: S.item }); };
   const toggleCam = () => { S.mode = S.mode === 'shoulder' ? 'raised' : 'shoulder'; cam.textContent = S.mode === 'shoulder' ? 'Cam' : 'Cam ↑'; onCam?.(S.mode); };
   act.addEventListener('pointerdown', (e) => { e.preventDefault(); fire(0); });
@@ -113,13 +119,13 @@ export function bindControls(host, { onAct, onCam, yaw = 0 }) {
     },
     /** refresh the buttons from the sim's nearby() and the player's item */
     update(player, nearby) {
-      S.options = nearby ?? []; S.item = player.item ?? null;
+      S.options = [...(nearby ?? [])].sort((a, b) => !!a.disabled - !!b.disabled); S.item = player.item ?? null;
       const key = S.options.map(labelOf).join('|') + '#' + S.item;
       if (key === lastKey) return; lastKey = key;
       act.textContent = S.options.length ? labelOf(S.options[0]) : '—';
-      act.classList.toggle('off', !S.options.length);
+      act.classList.toggle('off', !S.options.length || !!S.options[0].disabled);
       item.textContent = S.item ? String(S.item).replace(/_/g, ' ') : 'No item';
-      more.replaceChildren(...S.options.slice(1, 4).map((n, i) => { const b = document.createElement('button'); b.textContent = labelOf(n); b.onpointerdown = (e) => { e.preventDefault(); fire(i + 1); }; return b; }));
+      more.replaceChildren(...S.options.slice(1, 5).map((n, i) => { const b = document.createElement('button'); b.textContent = labelOf(n); b.disabled = !!n.disabled; b.style.opacity = n.disabled ? 0.45 : 1; b.onpointerdown = (e) => { e.preventDefault(); fire(i + 1); }; return b; }));
     },
   };
 }

@@ -25,8 +25,13 @@ export const OUTFITS = {
   cook: { coat: '#f4f1ea', trousers: '#3a3a3a', boots: '#222', hat: 'toque', hatColor: '#ffffff', apron: '#ffffff', moustache: true, belly: 1.2 },
   waiter: { coat: '#f4f1ea', vest: '#1e1f24', trousers: '#1e1f24', boots: '#111', hat: 'none', bowtie: true, tray: true, hair: '#2a1d14' },
   clerk: { coat: '#6b5a44', trousers: '#4f4334', boots: '#2a1d14', hat: 'none', glasses: true, hair: '#3a2a1c' },
+  sergeant: null, // set below: the executioner's look
+  civilian: { coat: '#6b5a48', trousers: '#4f4538', boots: '#2a1d14', hat: 'fedora', hatColor: '#8a7356', band: '#3a2a1c', shirt: '#efe6d2', tie: '#2f6b3a' },
+  underwear: { coat: '#f4f1ea', trousers: '#e9e1cf', boots: '#e9b48c', hat: 'none', hair: '#2a1d14', bareArms: true },
   suit: { coat: '#5b6470', trousers: '#4a525c', boots: '#1d1a17', hat: 'fedora', hatColor: '#3a3f46', band: '#1e1f24', shirt: '#e9e3d6', tie: '#8a2b2b' },
 };
+
+OUTFITS.sergeant = OUTFITS.executioner;
 
 const G = {}; // shared geometries
 function geos() {
