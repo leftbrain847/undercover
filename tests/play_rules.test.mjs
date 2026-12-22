@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { createSim } from '../src/sim/index.js';
+import { armTargets } from '../src/render/flick_pad.js';
 import { PLAY, mergeConfig } from '../src/sim/config.js';
 import { makeTown } from '../src/town/world.js';
 import { roomGeometry, roomOpen } from '../src/town/room_walk.js';
@@ -102,5 +103,20 @@ test('the end report has your path and the challenges; another way in starts you
 
 test('hearts come back once nobody has seen you for a while', () => {
   const sim = play({ combat: { accuracy: 1 } }); armed(sim); sim.debug({ invisible: false }); sim.act({ type: 'fire', ray: { o: { x: 0, y: 1, z: 0 }, d: { x: 0, y: 1, z: 0 } }, targets: [] });
-  let s = sim.state; for (let t = 0; t < 30 && s.player.hp === 4; t += 0.2) s = sim.tick(0.2); assert.ok(s.player.hp < 4, 'hit'); if (s.player.dead) return; sim.debug({ invisible: true }); sim.teleport({ x: 85, z: 140 }); const hp = s.player.hp; s = step(sim, 20).s; assert.ok(s.player.hp > hp || s.over);
+  let s = sim.state; for (let t = 0; t < 30 && s.player.hp === 4; t += 0.2) s = sim.tick(0.2); assert.ok(s.player.hp < 4 && !s.player.dead, 'hit once'); sim.debug({ invisible: true }); sim.teleport({ x: 85, z: 140 }); const hp = s.player.hp; s = step(sim, 20).s; assert.ok(!s.over); assert.ok(s.player.hp > hp);
+});
+
+test('indoors a gun can be put away and drawn with the pad; the street door is only offered beside it', () => {
+  const sim = play(); armed(sim); sim.debug({ invisible: true }); const right = () => armTargets(sim.nearby(), sim.state.player, sim.state.people).right?.type; const G = roomGeometry('dining_room'), spot = { x: 2.2, z: 2.4 };
+  sim.teleport({ x: 0, z: 0, room: 'dining_room', inside: spot }); assert.deepEqual({ ...sim.state.player.at }, spot, G.key); assert.ok(sim.state.player.gun.drawn); assert.equal(right(), 'holster'); sim.act({ type: 'holster' }); step(sim, 0.4);
+  sim.teleport({ x: 0, z: 0, room: 'tribunal_room', inside: { x: 0, z: 1.2 } }); assert.ok(!sim.nearby().some((n) => n.type === 'exit')); assert.equal(right(), 'draw'); sim.teleport({ x: 0, z: 0, room: 'tribunal_room' }); assert.equal(right(), 'exit');
+});
+test('a held stick does not drop you off the balcony', () => {
+  const sim = play(); sim.debug({ invisible: true }); sim.teleport({ x: 0, z: 0, room: 'balcony' }); sim.act({ type: 'move', dx: 1, dz: 0 }); step(sim, 1); assert.equal(sim.state.player.room, 'balcony'); assert.ok(sim.nearby().some((n) => n.type === 'pass'));
+});
+test('hiding in front of a guard is no use; hidden in a lockdown, they look for you', () => {
+  const sim = play({ hide: { checkChance: 0 } }); sim.debug({ invisible: false }); sim.tick(0.2); const g = who(sim, 'gate_guard_1'); const st = sim.state.stashes.find((q) => q.id === 'crate_gate'); void g; sim.teleport({ x: st.x, z: st.z + 1.3 }); sim.debug({ outfit: 'underwear' });
+  let seen = false; for (let t = 0; t < 12 && !seen; t += 0.2) { sim.tick(0.2); seen = sim.state.people.some((p) => p.alarmed); } const n = sim.nearby().find((q) => q.type === 'hide_self' && q.stashId === 'crate_gate'); if (seen && n) { sim.act(n); let out = false; for (let t = 0; t < 20 && !out; t += 0.2) { sim.tick(0.2); out = !sim.state.player.hiding; } assert.ok(out, 'pulled out'); } else assert.fail(`not set up: seen ${seen}, crate ${!!n}`);
+  const caught = [1, 2, 3, 4, 5, 6].filter((seed) => { const b = createSim({ seed, config: { ...PLAY, hide: { ...PLAY.hide, checkChance: 1 } } }); b.debug({ invisible: true }); b.tick(0.2); behind(b, 'patrol_1'); b.act(offer(b, 'knockout')); step(b, 2); b.act(offer(b, 'take_gun')); step(b, 2); const c = b.state.stashes.find((q) => q.id === 'crate_plaza'); b.teleport({ x: c.x - 1.2, z: c.z }); b.debug({ invisible: false }); b.act({ type: 'fire', ray: { o: { x: 0, y: 1, z: 0 }, d: { x: 0, y: 1, z: 0 } }, targets: [] }); b.act({ type: 'holster' }); step(b, 0.5); const h = b.nearby().find((q) => q.type === 'hide_self'); if (!h) return false; b.act(h); for (let t = 0; t < 90; t += 0.2) { b.tick(0.2); if (!b.state.player.hiding) return true; } return false; });
+  assert.ok(caught.length >= 3, `found in ${caught.length} of 6 lockdowns`);
 });

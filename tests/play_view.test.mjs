@@ -62,3 +62,6 @@ test('nothing hangs across a window', () => {
 test('on the balcony people stand along the rail, not in the wall, whichever way the house faces', () => {
   for (const heading of [0, -Math.PI / 2, Math.PI]) { const b = { x: 5, z: 6, y: 5, heading }, me = sceneOf({ player: { x: 0, z: 0, room: 'balcony' }, people: [] }, b, rooms).me, out = (me.x - 5) * Math.sin(heading) + (me.z - 6) * Math.cos(heading); assert.ok(Math.abs(out) < 1e-9 && Math.hypot(me.x - 5, me.z - 6) > 1, `${heading}`); }
 });
+test('a tap that misses the stick is not a shot', () => {
+  let shots = 0; const R = createTouchRouter({ places: () => placesNow(430, 932, 'stickLeft'), screen: () => ({ w: 430, h: 932 }), hooks: { viewTap: () => shots++ } }), k = placesNow(430, 932, 'stickLeft').stick; R.down(1, k.x + 66, k.y, 0); R.up(1, k.x + 66, k.y, 80); assert.equal(shots, 0); R.down(2, k.x + 66, k.y - 200, 0); R.up(2, k.x + 66, k.y - 200, 80); assert.equal(shots, 1);
+});

@@ -23,6 +23,9 @@ export const PLACES = {
 /** A tap on the view: how far (px) and how long (ms) a finger may stray and still be a tap. */
 export const TAP = { px: 12, ms: 320 };
 
+/** Is p in the stick's corner (its half of the screen, from a little above it down)? A tap there missed the stick: it is not a shot. Pure. */
+export function nearStick(p, places, scr, gap = 14, C = PLACES) { const k = places.stick; if (!k || !scr?.w) return false; const left = k.x < scr.w / 2; return (left ? p.x < scr.w / 2 : p.x > scr.w / 2) && p.y > k.y - (C.radiusPx.stick ?? 56) - gap; }
+
 export const PAD_ZONE = { belowCameraGapPx: 6, midlineFrac: 0.5 };
 
 /** The zone as a rect { minX, maxX, minY, maxY } (px) for the current places and screen, or null without a screen size. Pure. */
@@ -78,7 +81,7 @@ export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK, scree
       const o = owners.get(id); if (!o) return; owners.delete(id);
       if (o.owner === 'stick') { stickId = null; hooks.stick?.({ x: 0, y: 0, m: 0 }, null); }
       else if (o.owner === 'pad') { o.samples.push({ x, y, at: t }); const arm = classifyFlick(o.samples); if (arm) hooks.flick?.(arm); }
-      else if (o.owner === 'view') { hooks.viewEnd?.(x - o.x0, t - o.t0); if (Math.hypot(x - o.x0, y - o.y0) <= TAP.px && t - o.t0 <= TAP.ms) hooks.viewTap?.(x, y); }
+      else if (o.owner === 'view') { hooks.viewEnd?.(x - o.x0, t - o.t0); if (Math.hypot(x - o.x0, y - o.y0) <= TAP.px && t - o.t0 <= TAP.ms && !nearStick({ x: o.x0, y: o.y0 }, places(), screen())) hooks.viewTap?.(x, y); }
     },
     /** a cancelled touch (a system swipe): the stick lets go, a flick never fires, the camera keeps what it turned */
     cancel(id) {

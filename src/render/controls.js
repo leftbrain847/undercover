@@ -118,8 +118,7 @@ export function bindControls(host, { onAct, onTap, onCam, onCamNext, onPause, ya
   const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
   const pause = Object.assign(document.createElement('button'), { id: 'ctl-pause', className: 'ctl-btn', innerHTML: ICONS.pause, title: 'Pause' });
   host.append(canvas, cam, pause);
-  const store = typeof localStorage !== 'undefined' ? localStorage : null;
-  const saved = store?.getItem(CONTROLS.auto.storageKey);
+  let store = null, saved = null; try { store = globalThis.localStorage ?? null; saved = store?.getItem(CONTROLS.auto.storageKey) ?? null; } catch { store = null; } // storage can be blocked: play on without it
   const S = { pitch: 0, yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
   S.cam = createAutoCam({ yaw, config: { ...AUTO_CAM, pull: { ...AUTO_CAM.pull, maxExtra: Math.min(AUTO_CAM.pull.maxExtra, CAMERA.autoV2.pullMax - 1) } } }); // 3D_engine's auto camera v2: follows the street, pulls back with speed, snaps at crossroads, leans to the focus
   S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID), START_SIDE); // J, 2026-12-22: the stick starts on the left, the pad and camera on the right

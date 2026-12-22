@@ -85,7 +85,7 @@ document.body.appendChild(loading);
 let realCrowd = null, ready = false;
 const noReal = new URLSearchParams(location.hash.slice(1)).has('standins'); // debug: compare without the real bodies
 // then the cast is built under the same screen (3D_engine crowd preload, a slice a frame so the text can paint)
-const finishLoading = () => { ready = true; loading.remove(); };
+const finishLoading = () => { stage.warm(); ready = true; loading.remove(); };
 setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   .then((kit) => {
     if (!kit) return finishLoading();
@@ -105,7 +105,7 @@ renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands
 const interiors = buildRooms(); interiors.texture(surfaces);
 for (const g of Object.values(interiors.groups)) scene.add(g);
 interiors.groups[TOWN_FX.jailDust.room]?.add(jailDust()); // dust in the cell block
-const stage = createStage({ scene, renderer, sun, hemi, town, town3d, interiors, sim }); // dusk, lamps, shadows, roofs, cones, marks, talk, shots (stage.js)
+const stage = createStage({ scene, camera, renderer, sun, hemi, town, town3d, interiors, sim }); // dusk, lamps, shadows, roofs, cones, marks, talk, shots (stage.js)
 const ground = createGroundFollower(); // people, the hero and dropped items stand on the ground's height (ground_y.js)
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
@@ -214,7 +214,7 @@ function shootAt(x, y) {
   const s = sim.state, g = s.player.gun; if (!g?.drawn || paused || intro.t < INTRO.seconds) return;
   const r = tapRay(camera, toNdc(x, y, canvas.getBoundingClientRect())), room = lastRoom; let ray = r, targets = lastPeople.filter((p) => p.role && p.alive).map((p) => ({ id: p.id, x: p.x, y: p.y ?? 0, z: p.z }));
   // from behind the hero the tap picks the spot, and the bullet leaves from him
-  if (!firstPerson(s)) { const h = { x: s.player.x, y: 1.45, z: s.player.z }, w = room ? interiors.toWorld(room, s.player.at ?? { x: 0, z: 0 }) : h; const t = aimPoint(r, targets); const o = { x: w.x, y: (room ? interiors.frame(room).y : town.surfaceY(h.x, h.z)) + 1.45, z: w.z }, d = { x: t.x - o.x, y: t.y - o.y, z: t.z - o.z }, L = Math.hypot(d.x, d.y, d.z) || 1; ray = { o, d: { x: d.x / L, y: d.y / L, z: d.z / L } }; }
+  if (!firstPerson(s)) { const h = { x: s.player.x, y: 1.45, z: s.player.z }, up = s.player.room === 'balcony' ? town3d.info.balconySpot : null, w = room ? interiors.toWorld(room, s.player.at ?? { x: 0, z: 0 }) : up ?? h; const t = aimPoint(r, targets); const o = { x: w.x, y: (room ? interiors.frame(room).y : up ? up.y : town.surfaceY(h.x, h.z)) + 1.45, z: w.z }, d = { x: t.x - o.x, y: t.y - o.y, z: t.z - o.z }, L = Math.hypot(d.x, d.y, d.z) || 1; ray = { o, d: { x: d.x / L, y: d.y / L, z: d.z / L } }; }
   if (room) { const f = interiors.frame(room), o = interiors.toRoom(room, ray.o), q = interiors.toRoom(room, { x: ray.o.x + ray.d.x, z: ray.o.z + ray.d.z }); ray = { o: { x: o.x, y: ray.o.y - f.y, z: o.z }, d: { x: q.x - o.x, y: ray.d.y, z: q.z - o.z } }; targets = targets.map((t) => { const p = interiors.toRoom(room, t); return { id: t.id, x: p.x, y: 0, z: p.z }; }); }
   if (sim.act({ type: 'fire', ray, targets })) { gun.recoil = kickRecoil(gun.recoil); gun.firedAt = performance.now(); gun.shots++; }
 }
@@ -234,7 +234,7 @@ renderer.setAnimationLoop((now) => {
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
   { const k = lastRoom ? interiors.frame(lastRoom).turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
   const T0 = performance.now();
-  const s = paused ? sim.state : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
+  const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
   const T1 = performance.now();
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
