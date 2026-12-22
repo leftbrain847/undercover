@@ -101,7 +101,7 @@ test('a guard who has caught up with you stands off and faces you, never inside 
   const sim = game(), g = faced(sim, 'patrol_2'); sim.act(offer(sim, 'knockout', g.id)); let near = Infinity; step(sim, 1.9); step(sim, 2, (s) => { near = Math.min(near, dist(s.player, s.people.find((p) => p.id === g.id))); }); assert.ok(near > 1, `${near}`);
 });
 
-test('wrestling a leader who is running for the truck does not stop him for good, whichever came first', () => {
+test('wrestling a leader who is running for the truck does not stop him for good', () => {
   const bang = (sim) => { armed(sim); assert.ok(sim.act({ type: 'fire', ray: { o: { x: 0, y: 1.5, z: 0 }, d: { x: 0, y: 1, z: 0 } }, targets: [] })); assert.equal(sim.state.stage, 'lockdown'); };
   const wrestle = (sim) => { for (let i = 0; i < 200; i++) { const g = who(sim, 'general'); if (!g.room && g.suspicion >= 0.5) { sim.teleport({ x: g.x + Math.sin(g.heading), z: g.z + Math.cos(g.heading) }); const o = offer(sim, 'knockout', 'general'); if (o && sim.act(o) && sim.state.player.busy.type === 'struggle') return true; } sim.teleport({ x: g.x + Math.sin(g.heading) * 1.2, z: g.z + Math.cos(g.heading) * 1.2 }); sim.tick(0.1); } return false; };
   const sim = game({ combat: { accuracy: 0 } }); sim.tick(0.2); bang(sim); sim.debug({ invisible: false }); assert.ok(wrestle(sim)); step(sim, 2); assert.equal(who(sim, 'general').override, 'evac'); sim.teleport({ x: 85, z: 140 }); step(sim, 120, () => {}, 0.2); assert.ok(who(sim, 'general').boarded || sim.state.over, 'he makes it to the truck');
@@ -114,3 +114,13 @@ test('with the comrade in the room, everyone is drawn where the game has them', 
 });
 
 test('close behind you he is within reach, so a body at your feet can dress him', () => { const C = game().config; assert.ok(C.freedPrisoner.gap < C.interact.reach); });
+
+test('you climb the terrace wall, he goes round it: never through it, never standing in it', () => {
+  const W = town.vaultWalls[0], z = W.a.z, half = W.thick / 2, sim = freed(); let climbs = 0;
+  for (const x of [36, 38, 40, 42, 44, 46]) for (const side of [-1, 1]) {
+    sim.teleport({ x, z: z + side * 5 }); step(sim, 20); sim.act({ type: 'move', dx: 0, dz: -side * 0.6 }); step(sim, 5, () => {}, 0.05); sim.act({ type: 'move', dx: 0, dz: 0 }); step(sim, 2);
+    const v = offer(sim, 'vault'); if (!v || !sim.act(v)) continue; climbs++;
+    step(sim, 8, (s) => { const p = s.people.find((q) => q.id === 'prisoner'); assert.ok(Math.abs(p.z - z) >= half || p.x <= W.a.x + 0.05 || p.x >= W.b.x - 0.05, `in the wall at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`); }, 0.05);
+  }
+  assert.ok(climbs >= 6, `${climbs} climbs`);
+});
