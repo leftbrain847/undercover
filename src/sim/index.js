@@ -281,8 +281,10 @@ function buildSim(opts, C) {
     S.combat = true; S.searchLeft = 0;
     mark('lockdown'); for (const o of people) if (o.weapon) o.fireIn = Math.max(o.fireIn, C.aimSeconds);
     say('Shots and shouting: the leadership is being rushed to the truck!'); cause('combat', C.recap.combat);
-    for (const p of people) if (p.vip && active(p)) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
+    for (const p of people) if (p.vip && active(p)) toTruck(p);
   }
+  /** The leadership in a lockdown: run for the truck and get on. */
+  function toTruck(p) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
 
   /** How much does observer o dislike what he sees of this subject (the player, or the freed comrade)? */
   function problem(o, sub, sus) {
@@ -495,7 +497,7 @@ function buildSim(opts, C) {
       player.heading = Math.atan2(-u.x, -u.z); if (!player.room) p.heading = Math.atan2(u.x, u.z);
     }
     p.seized = true; p.hold = true; p.task = null; p.moving = null; p.challenge = null; p.anim = 'idle';
-    startBusy('struggle', p.id, true, () => { p.seized = false; p.hold = false; p.beat = -1; say(`${p.name} throws you off!`); alarm(p, 'Get off me! Guards!', 'attacked'); }, 'He attacked him!');
+    startBusy('struggle', p.id, true, () => { p.seized = false; p.hold = false; p.beat = -1; say(`${p.name} throws you off!`); if (S.combat && p.vip) toTruck(p); alarm(p, 'Get off me! Guards!', 'attacked'); }, 'He attacked him!');
     player.busy.reel = reel; player.busy.during = (k) => { if (along) { const q = along(R.apart + brokenReel(k) * (reel / R.reel)); me.x = q.x; me.z = q.z; } };
     return true;
   }
