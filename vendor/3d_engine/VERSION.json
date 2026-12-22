@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "bc70f2815ddec13b1bed278cf6b754f2949a6657",
+  "commit": "dc22fc79adb50cf60c615e01b665b0425653011d",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,7 +14,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "14855d0ea5ff25e0950ec69be85ad6dc177eacdffadbe28f27ff52143f2dea3d",
+    "README.md": "7a39f64fa7c6f1a0302e0df416cd7a02f1948a6c2c03a8bf12ec457a5319cc96",
     "alert_stages.js": "14e753167df65d67e403d4c2dd48962c621e6bae519834e6160668f77d745d50",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
@@ -431,7 +431,7 @@
     "room_camera.js": "5fc7e95382c1ce843c7dc01052cd9bf0909feba6e35a41876ad86d995d238925",
     "room_dressing.js": "fe44f21c33699a9fe70566ef49c2d6dd047ff43844796b005c5d298b5f32375f",
     "scene_pass.js": "d0ee199aa9854e9a74d43e1a581f5ee346c4476e6b05c7f29f490783e6af89dc",
-    "shooter.js": "56a2a4e4130906b8b38f08602519c63926a2199757d0a56454c33cc4c8f3963f",
+    "shooter.js": "2760ab537a489685c62986ac743390291358ab9ab0a24fa7ba47d2906f02999b",
     "shot_fx.js": "0c2d657863f4aa92dac3176c4ae1d25fa7d2ad3b61baf21d846bfc378e69777c",
     "sight.js": "48ec422dd107447e1f775f34d5379505f2e83ecee7c9cdb5f40ad463e673e0ec",
     "skin_age.js": "05ec451f7b5c84ae3803bcf537831df3647d33e6bf85b83635d8899511989df7",
