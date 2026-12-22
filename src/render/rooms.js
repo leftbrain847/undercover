@@ -10,6 +10,9 @@ import { interiors as kit1924Interiors } from '../../vendor/3d_engine/kits/1924/
 import { roomCameraFit } from '../../vendor/3d_engine/room_camera.js';
 import { buildProp } from '../../vendor/3d_engine/kits/1924/props.js';
 import { townWalkable } from '../../vendor/3d_engine/town_walk.js';
+import { dressRoom, wallThings } from '../../vendor/3d_engine/room_dressing.js';
+import { texturedRoom } from '../../vendor/3d_engine/box_uv.js';
+import { placeRoomAt, roomToWorld, worldToRoom } from '../../vendor/3d_engine/roof_lift.js';
 
 /**
  * rooms: one entry per drawn room. kind: the engine's interior kind; size: metres (the game's sizes, which the engine's
@@ -21,21 +24,29 @@ export const ROOMS = {
   origin: { x: -400, z: -400 }, spacing: 40, height: 3.4, seed: 11,
   fit: { fovDeg: 55, pitchDeg: [38, 62], margin: 0.04 }, // roomCameraFit options; aspect comes from the screen
   fadeOpacity: 0.18, // the wall between the camera and the room
-  materials: { wood: '#6b4a2e', metal: '#5a5a5a', fabric: '#7a2a2a', glass: '#b8cdd6', goods: '#c9a47a', ceiling: '#e8dcc4', lamp: '#fff0d0', roughness: 0.85 },
+  materials: { wood: '#6b4a2e', metal: '#5a5a5a', fabric: '#7a2a2a', glass: '#b8cdd6', goods: '#c9a47a', ceiling: '#e8dcc4', lamp: '#e8b87a', roughness: 0.85 },
   rooms: {
     tribunal: { kind: 'tribunal', size: [12, 9], rooms: ['tribunal_room'], palette: { wall: '#e9dcc4', floor: '#9b6a4a', trim: '#5a3d24' },
+      dress: { panel: { h: 1.0, color: '#4e3320', edge: '#6e4a2c' }, rail: '#6e4a2c', curtains: '#6b1f22', rugs: [{ x: 0, z: 1.4, w: 1.9, d: 4.6, color: '#7a2323' }], pictures: [{ wall: 'back', u: 0, y: 2.1, kind: 'portrait', w: 1.0, h: 1.3 }, { wall: 'left', u: 0, kind: 'landscape', w: 1.2, h: 0.8 }, { wall: 'right', u: 0, kind: 'notice', w: 0.7, h: 0.95 }], sconces: [{ wall: 'back', u: -2.2 }, { wall: 'back', u: 2.2 }], chandeliers: [{ x: 0, z: 0.4, r: 0.7 }] },
       stations: [{ roles: ['target'], spots: ['judge', 'witness', 'accused'], anim: 'sit' }, { roles: ['clerk'], spots: ['clerk'] }, { roles: ['guard', 'escort', 'executioner', 'bodyguard'], spots: ['bailiff', 'accused', 'witness'] }],
       extra: ['accused', 'witness', 'bailiff', 'gallery_0_l_0', 'gallery_0_r_0', 'gallery_0_l_5', 'gallery_0_r_5'] },
     jail: { kind: 'jail_cell', size: [10, 8], rooms: ['jail_office', 'holding_cell'], palette: { wall: '#c7b08a', floor: '#8f8f86', trim: '#4a4a4a' },
+      dress: { panel: { h: 1.15, color: '#6d7a6a', edge: '#56624f' }, skirting: '#4c4f48', pictures: [{ wall: 'front', u: -2.6, kind: 'notice', w: 0.5, h: 0.7 }, { wall: 'front', u: -3.4, kind: 'notice', w: 0.45, h: 0.6, y: 1.65 }, { wall: 'front', u: 2.6, kind: 'map', w: 1.2, h: 0.85 }], sconces: [{ wall: 'front', u: 1.4 }], brass: '#5a5a5a' },
       stations: [{ roles: ['prisoner'], spots: ['cell_0', 'cell_1', 'cell_2'], anim: 'sit', sim: 'holding_cell' }, { roles: ['jailer'], spots: ['warden'] }, { roles: ['executioner', 'escort', 'guard'], spots: ['guard', 'cell_1', 'cell_2'] }],
       extra: ['guard', 'cell_2'] },
     dining: { kind: 'dining', size: [10, 7], rooms: ['dining_room'], palette: { wall: '#f2c3c9', floor: '#6b3f2a', trim: '#c9a74a' },
+      dress: { panel: { h: 0.85, color: '#e9d6c2', edge: '#c9a74a' }, rail: '#c9a74a', curtains: '#7d2230', rugs: [{ x: 0, z: 0, w: 6.6, d: 3.6, color: '#6e1f2a' }], pictures: [{ wall: 'back', u: 0, kind: 'portrait', w: 1.1, h: 1.35, y: 1.9 }, { wall: 'back', u: -2.6, kind: 'landscape', w: 1.3, h: 0.85 }, { wall: 'back', u: 2.6, kind: 'landscape', w: 1.3, h: 0.85 }, { wall: 'right', u: 0, kind: 'landscape', w: 1.0, h: 0.7 }], sconces: [{ wall: 'back', u: -1.4 }, { wall: 'back', u: 1.4 }, { wall: 'right', u: -1.8 }, { wall: 'right', u: 1.8 }], chandeliers: [{ x: -1.5, z: 0 }, { x: 1.5, z: 0 }] },
       stations: [{ roles: ['target'], spots: ['seat_head', 'seat_l_0', 'seat_r_0', 'seat_l_1', 'seat_r_1'], anim: 'sit' }, { outfits: ['server', 'bus_boy'], spots: ['server'] }, { roles: ['bodyguard'], spots: ['seat_foot', 'seat_l_2', 'seat_r_2'], anim: 'idle' }],
       extra: ['server', 'seat_foot'] },
     kitchen: { kind: 'kitchen', size: [8, 6], rooms: ['kitchen'], palette: { wall: '#f4efe2', floor: '#d9cbb0', trim: '#6aa0b5' },
+      dress: { panel: { h: 1.3, color: '#dfe9e6', edge: '#6aa0b5' }, rail: '#6aa0b5', curtains: '#d8c9a0', pictures: [{ wall: 'front', u: 2.4, kind: 'notice', w: 0.45, h: 0.6 }], sconces: [{ wall: 'left', u: 0 }] },
       stations: [{ outfits: ['chef'], spots: ['cook'] }, { outfits: ['line_cook'], spots: ['counter'] }, { outfits: ['bus_boy', 'server'], spots: ['sink'] }],
       extra: ['cook', 'counter', 'sink'] },
   },
+  // the street kit's surfaces indoors (surfaces.js binds them once decoded): slot -> { tex, metres, gain }; a room's own `tex` wins
+  tex: { wall: { tex: 'painted_plaster_wall', metres: 3, gain: 1.35 }, floor: { tex: 'worn_planks', metres: 2.2, gain: 2.1 }, wood: { tex: 'worn_planks', metres: 1.6, gain: 2.4 }, ceiling: { tex: 'painted_plaster_wall', metres: 3.5, gain: 1.3 } },
+  cut: 0.24, // how far (m) inside a room's outer edge the cutaway starts, when the camera is out past a wall
+  hangAt: 0.6, // a wall fainter than this hides what hangs on it
   pan: { room: 'kitchen', spot: 'counter', y: 0.92, dx: -0.3, itemId: 'frying_pan' }, // the frying pan you can pick up, on the counter
   sit: new Set(['sit']), // spot verbs drawn seated
 };
@@ -60,7 +71,7 @@ function materialsFor(R, C) {
   const M = { ...C.materials, ...R.palette }, out = {};
   for (const slot of ['wall', 'floor', 'ceiling', 'trim', 'wood', 'metal', 'fabric', 'goods']) out[slot] = new THREE.MeshStandardMaterial({ color: M[slot], roughness: M.roughness });
   out.glass = new THREE.MeshStandardMaterial({ color: M.glass, roughness: 0.2, transparent: true, opacity: 0.35 });
-  out.lamp = new THREE.MeshStandardMaterial({ color: M.lamp, emissive: M.lamp, emissiveIntensity: 1.2 });
+  out.lamp = new THREE.MeshStandardMaterial({ color: M.lamp, emissive: M.lamp, emissiveIntensity: 0.75 });
   return out;
 }
 
@@ -108,7 +119,9 @@ export function stations(key, people, spots, walk, C = ROOMS) {
 
 /** Build every room (hidden). Returns { groups, rooms, show(key|null), camera(key, aspect), player(key), seat(key, people), walls(key) }. */
 export function buildRooms(C = ROOMS) {
-  const groups = {}, built = {}, fits = new Map();
+  const groups = {}, built = {}, fits = new Map(), at = {}; // at: where each room stands (originOf until placeAt moves it to its building's door)
+  const cutX = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6), cutZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e6); // the cutaway (view)
+  const frame = (key) => (at[key] ??= { ...originOf(key, C), turn: 0, y: 0 });
   for (const [k, R] of Object.entries(C.rooms)) {
     const { room } = makeRoom(k, C), g = room.group, o = originOf(k, C);
     g.userData.walls = {};
@@ -116,16 +129,41 @@ export function buildRooms(C = ROOMS) {
       const m = g.getObjectByName(`wall_${side}`); if (!m) continue;
       m.material = m.material.clone(); g.userData.walls[`${k}:${side}`] = m; // each wall fades on its own
     }
-    const ceil = g.getObjectByName('ceiling'); if (ceil) ceil.visible = false; // the camera looks down into the room
+    g.getObjectByName('ceiling').visible = false; // the camera looks down into the room; view() shows it when the camera is under it
+    dressRoom(room, R.dress ?? {}); if (R.dress?.chandeliers) for (const o of [...g.children]) if (o.name.startsWith('kit_lamp')) o.removeFromParent(); // chandeliers instead of the plain bulbs
     g.position.set(o.x, 0, o.z); g.visible = false;
     if (k === C.pan.room) {
       const spot = room.spots.find((s) => s.name === C.pan.spot), pan = buildProp(THREE, 'frying_pan');
       pan.position.set(spot.x + C.pan.dx, C.pan.y, spot.z); pan.userData.itemId = C.pan.itemId; g.add(pan); g.userData.pan = pan;
     }
+    g.traverse((o) => { if (o.isMesh) o.material.clippingPlanes = [cutX, cutZ]; });
     groups[k] = g; built[k] = room;
   }
   return {
-    groups, rooms: built,
+    groups, rooms: built, frame, size: (key) => C.rooms[key].size,
+    /** Stand a room in its building: its door meets the building's (door: { x, z, heading outward }), its floor at y. */
+    placeAt(key, door, y = 0) {
+      const f = { ...placeRoomAt({ door, size: { w: C.rooms[key].size[0], d: C.rooms[key].size[1] } }), y }; at[key] = f; fits.clear();
+      groups[key].position.set(f.x, y, f.z); groups[key].rotation.y = f.turn; groups[key].updateMatrixWorld(true);
+    },
+    toRoom: (key, p) => worldToRoom(frame(key), p), toWorld: (key, p) => roomToWorld(frame(key), p),
+    /** the camera's height above a room's floor: under the ceiling it is a room with a ceiling, over it the ceiling, its lamps and chandeliers go; faded walls drop their pictures */
+    view(key, eye) {
+      const g = groups[key]; if (!g) return; const f = frame(key), under = eye.y - (f.y ?? 0) < C.height - 0.15;
+      // a camera outside a wall: everything from that wall outward is cut away, so nothing stands between it and the room
+      const e = worldToRoom(f, eye), [w, d] = C.rooms[key].size, a = roomToWorld({ ...f, x: 0, z: 0 }, { x: 1, z: 0 }), b = roomToWorld({ ...f, x: 0, z: 0 }, { x: 0, z: 1 });
+      const plane = (p, n, off, half) => { const s = Math.sign(off), out = Math.abs(off) > half - C.cut; p.normal.set(-n.x * s, 0, -n.z * s); p.constant = out ? half - C.cut + (n.x * f.x + n.z * f.z) * s : 1e6; };
+      plane(cutX, a, e.x || 1, w / 2); plane(cutZ, b, e.z || 1, d / 2);
+      for (const o of g.children) if (o.name === 'ceiling' || o.name.startsWith('dressing_ceiling') || o.name.startsWith('kit_lamp')) o.visible = under;
+      wallThings(g, (w) => !w.material.transparent || w.material.opacity > C.hangAt);
+    },
+    /** give the rooms their textures: surfaces: surfaces.js createSurfaces() */
+    texture(surfaces) {
+      for (const [k, g] of Object.entries(groups)) {
+        const T = { ...C.tex, ...C.rooms[k].tex }, seen = new Set(); texturedRoom(g, Object.fromEntries(Object.entries(T).map(([s, t]) => [s, t.metres])));
+        g.traverse((o) => { if (!o.isMesh || o.name.startsWith('dressing')) return; const slot = o.name.startsWith('wall_') ? 'wall' : o.name.startsWith('kit_') ? o.name.split('_').at(-1) : o.name, t = T[slot]; if (t && !seen.has(o.material)) { seen.add(o.material); surfaces.bind(o.material, t.tex, { tint: `#${o.material.color.getHexString()}`, gain: t.gain }); } });
+      }
+    },
     show(key) { for (const [k, g] of Object.entries(groups)) g.visible = k === key; },
     /** the engine's fit for a screen shape: { eye, look, yaw, nearWall } in town coordinates (the whole room on screen) */
     camera(key, aspect = 9 / 19.5) {
@@ -135,13 +173,13 @@ export function buildRooms(C = ROOMS) {
     },
     /** where the player stands on entering: just inside the door, facing in */
     /** where the hero is drawn: the sim's spot in the room (`at`, room frame), else just inside the door */
-    player(key, at = null, heading = Math.PI) { const o = originOf(key, C), d = at ?? built[key].walk.door.inside; return { x: o.x + d.x, z: o.z + d.z, heading: at ? heading : Math.PI }; },
+    player(key, spot = null, heading = Math.PI) { const f = frame(key), w = roomToWorld(f, spot ?? built[key].walk.door.inside); return { x: w.x, z: w.z, heading: (spot ? heading : Math.PI) + f.turn }; },
     /** people placed at the room's stations, in town coordinates */
-    seat(key, people) { const o = originOf(key, C); return stations(key, people, built[key].spots, built[key].walk, C).map((p) => ({ ...p, x: o.x + p.x, z: o.z + p.z })); },
+    seat(key, people) { const f = frame(key); return stations(key, people, built[key].spots, built[key].walk, C).map((p) => ({ ...p, ...roomToWorld(f, p), heading: p.heading + f.turn, ...(f.y ? { y: f.y } : {}) })); },
     /** the room's walls as see-through walls in town coordinates (the front wall is one id: it has a door gap) */
     walls(key) {
-      const o = originOf(key, C), h = C.height;
-      return built[key].walk.walls.map((s) => ({ id: `${key}:${s.id.startsWith('front') ? 'front' : s.id}`, x0: o.x + s.x0, z0: o.z + s.z0, x1: o.x + s.x1, z1: o.z + s.z1, h, base: 0 }));
+      const f = frame(key), h = C.height;
+      return built[key].walk.walls.map((s) => { const a = roomToWorld(f, { x: s.x0, z: s.z0 }), b = roomToWorld(f, { x: s.x1, z: s.z1 }); return { id: `${key}:${s.id.startsWith('front') ? 'front' : s.id}`, x0: a.x, z0: a.z, x1: b.x, z1: b.z, h, base: f.y ?? 0 }; });
     },
   };
 }

@@ -3,12 +3,17 @@
 import * as THREE from 'three';
 import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
+import { PLAY } from '../sim/config.js';
+import { createStage } from './stage.js';
+import { tapRay, restRecoil, kickRecoil, stepRecoil } from '../../vendor/3d_engine/shooter.js';
+import { toNdc } from '../../vendor/3d_engine/pick.js';
+import { createReport, startChoice } from './report.js';
 import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createTownsfolk } from './townsfolk.js';
 import { createSurfaces } from './surfaces.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
-import { createCrowd, makePerson, pose, OUTFITS, hashId } from './people3d.js';
+import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
@@ -41,15 +46,15 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 const governor = createGovernor(Math.min(devicePixelRatio, RENDER.maxPixelRatio));
 renderer.setPixelRatio(governor.ratio);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(RENDER.sky);
 scene.fog = new THREE.Fog(RENDER.fog.color, RENDER.fog.near, RENDER.fog.far);
 const camera = new THREE.PerspectiveCamera(RENDER.fov, 1, RENDER.near, RENDER.far);
 const sun = new THREE.DirectionalLight(RENDER.sun.color, RENDER.sun.intensity);
 sun.position.set(...RENDER.sun.pos);
-scene.add(sun, new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RENDER.hemi.intensity));
+const hemi = new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RENDER.hemi.intensity);
+scene.add(sun, hemi);
 
 const town = makeTown();
-const sim = createSim({ seed: RENDER.seed, town }); // first: the town's climb spot is built where the sim puts the entry
+const sim = createSim({ seed: RENDER.seed, town, config: PLAY, start: startChoice() }); // first: the town's climb spot is built where the sim puts the entry
 const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textures decode after the first frame and swap in (surfaces.js)
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);
@@ -58,7 +63,7 @@ const townsfolk = createTownsfolk(town); // casual-dressed walkers on the sidewa
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
-town3d.group.add(buildLanterns(town3d.info.doors).group); // wall lanterns by the street doors
+const doorLanterns = buildLanterns(town3d.info.doors).group; town3d.group.add(doorLanterns); // wall lanterns by the street doors
 town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
 town3d.group.add(buildLines(onGround(town.objects), town3d.info.gate).group); // washing lines in the yards, bunting over the gate (whip_rope.js)
 const streetKit = createStreetKit(THREE, { THREE, SkeletonUtils, mergeGeometries, mergeVertices }, STREET_BYTES, onGround(town.objects)); town3d.group.add(streetKit.group); // lamps, benches, bins, crates, drums, stoves and parked horse carts (street kit); they decode after the first frame
@@ -69,8 +74,8 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
-const crowd = createCrowd(scene);
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get renderer() { return renderer; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
+const crowd = createCrowd(scene, { ...PEOPLE, wary: { ...PEOPLE.wary, on: false } }); // the marks over heads are the stage's
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
 // the real bodies load behind a loading screen; the stand-ins stay if they fail
@@ -95,9 +100,12 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   })
   .catch((e) => { console.warn('real bodies failed, keeping stand-ins', e); finishLoading(); }), 30);
 
-const interiors = buildRooms();
+const streetOnly = [doorLanterns]; town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
+renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands behind (rooms.js view)
+const interiors = buildRooms(); interiors.texture(surfaces);
 for (const g of Object.values(interiors.groups)) scene.add(g);
 interiors.groups[TOWN_FX.jailDust.room]?.add(jailDust()); // dust in the cell block
+const stage = createStage({ scene, renderer, sun, hemi, town, town3d, interiors, sim }); // dusk, lamps, shadows, roofs, cones, marks, talk, shots (stage.js)
 const ground = createGroundFollower(); // people, the hero and dropped items stand on the ground's height (ground_y.js)
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
@@ -116,7 +124,7 @@ const hud = document.getElementById('hud');
 // #stats: fps, draw calls, triangles, how many people animate this frame
 const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: Object.assign(document.createElement('div'), { id: 'hud-stats', style: 'position:fixed;left:8px;bottom:8px;font:11px monospace;color:#fff;background:#0008;padding:3px 6px' }), n: 0, at: 0 } : null;
 if (stats) hud.appendChild(stats.el);
-const hudView = createHud(hud, { onRestart: () => location.reload() });
+const hudView = createHud(hud, { onRestart: () => location.reload() }); const report = createReport(hud, { town });
 const minimap = createMinimap(hud, town.view);
 const flowSound = createFlowSound();
 let paused = false, speed = 1; // speed: the pause sheet's 1x / 2x / 4x, applied to the time fed to the sim
@@ -133,12 +141,12 @@ const camView = {
     if (m) { views = pickCustomView(views, +m[1]); controls.setMode(views.slots[+m[1]].preset, false); } else { views = pickStandardView(views); controls.setMode(id, false); }
     keepViews();
   },
-  next() { const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
+  next() { if (sim.state.player.gun?.drawn && gun.first) { gun.first = false; return; } if (sim.state.player.gun?.drawn && controls.mode === CONTROLS.camOrder.at(-1)) { gun.first = true; return; } const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
 const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
-const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) sim.act(a); }, yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
-const pauseSheet = createPause(hud, { controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
+const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) { if (a.type === 'pass' || a.type === 'enter') enterYaw = true; sim.act(a); } }, onTap: (x, y) => shootAt(x, y), yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
+const pauseSheet = createPause(hud, { info: () => sim.state, controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
   rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
 const adjustUi = mountCameraAdjust(hud, {
@@ -177,6 +185,15 @@ const fadeIn = Object.assign(document.createElement('div'), { id: 'fade-in' }); 
 let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town's streets, once
 const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };
 
+/** What a person of the sim holds, for the crowd: at the shoulder when he aims, across the chest on alert, else slung. */
+const npcShots = new Map();
+function withGun(p, s, now) {
+  for (const q of s.shots ?? []) if (q.by === p.id) npcShots.set(p.id, { at: now, n: (npcShots.get(p.id)?.n ?? 0) + 1 });
+  const kind = p.weapon ?? p.sidearm, shot = npcShots.get(p.id); if (!kind || !p.role) return { ...p, standing: p.alive && p.conscious };
+  const alert = p.weapon && (s.stage === 'hunting' || s.stage === 'lockdown' || p.override === 'search' || p.anim === 'ready'), up = p.alive && p.conscious;
+  return { ...p, standing: up, anim: p.anim === 'ready' ? 'idle' : p.anim, gun: { kind, state: !up || !alert && p.anim !== 'aim' ? 'stow' : shot && now - shot.at < 60 ? 'fire' : p.anim === 'aim' ? 'aim' : 'ready', shotAt: shot?.n ?? 0 } };
+}
+
 /** the auto camera's pull-back: the eye moves out from the look point by its distance scale */
 const followed = (v) => (camV && camV.distanceScale !== 1 ? { eye: { x: v.look.x + (v.eye.x - v.look.x) * camV.distanceScale, y: v.look.y + (v.eye.y - v.look.y) * camV.distanceScale, z: v.look.z + (v.eye.z - v.look.z) * camV.distanceScale }, look: v.look } : v);
 
@@ -191,6 +208,23 @@ visualViewport?.addEventListener('resize', resize);
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
 resize();
 
+// a gun in hand: first person by default (the camera button still offers the other views), tap the view to shoot
+const gun = { first: true, had: false, recoil: restRecoil(), firedAt: -Infinity, shots: 0 }; let enterYaw = false, lastPeople = [];
+function shootAt(x, y) {
+  const s = sim.state, g = s.player.gun; if (!g?.drawn || paused || intro.t < INTRO.seconds) return;
+  const r = tapRay(camera, toNdc(x, y, canvas.getBoundingClientRect())), room = lastRoom; let ray = r, targets = lastPeople.filter((p) => p.role && p.alive).map((p) => ({ id: p.id, x: p.x, y: p.y ?? 0, z: p.z }));
+  // from behind the hero the tap picks the spot, and the bullet leaves from him
+  if (!firstPerson(s)) { const h = { x: s.player.x, y: 1.45, z: s.player.z }, w = room ? interiors.toWorld(room, s.player.at ?? { x: 0, z: 0 }) : h; const t = aimPoint(r, targets); const o = { x: w.x, y: (room ? interiors.frame(room).y : town.surfaceY(h.x, h.z)) + 1.45, z: w.z }, d = { x: t.x - o.x, y: t.y - o.y, z: t.z - o.z }, L = Math.hypot(d.x, d.y, d.z) || 1; ray = { o, d: { x: d.x / L, y: d.y / L, z: d.z / L } }; }
+  if (room) { const f = interiors.frame(room), o = interiors.toRoom(room, ray.o), q = interiors.toRoom(room, { x: ray.o.x + ray.d.x, z: ray.o.z + ray.d.z }); ray = { o: { x: o.x, y: ray.o.y - f.y, z: o.z }, d: { x: q.x - o.x, y: ray.d.y, z: q.z - o.z } }; targets = targets.map((t) => { const p = interiors.toRoom(room, t); return { id: t.id, x: p.x, y: 0, z: p.z }; }); }
+  if (sim.act({ type: 'fire', ray, targets })) { gun.recoil = kickRecoil(gun.recoil); gun.firedAt = performance.now(); gun.shots++; }
+}
+/** Where a tap from behind the hero points: the person under it, else the ground, else far off. */
+function aimPoint(r, targets) {
+  let best = null; for (const t of targets) { const k = (t.x - r.o.x) * r.d.x + (t.y + 1.1 - r.o.y) * r.d.y + (t.z - r.o.z) * r.d.z; if (k < 0) continue; const q = { x: r.o.x + r.d.x * k, y: r.o.y + r.d.y * k, z: r.o.z + r.d.z * k }, off = Math.hypot(q.x - t.x, q.z - t.z); if (off < 0.6 && q.y > t.y - 0.2 && q.y < t.y + 2.1 && (!best || k < best.k)) best = { k, x: t.x, y: Math.max(t.y + 0.3, Math.min(t.y + 1.7, q.y)), z: t.z }; }
+  if (best) return best; const k = r.d.y < -0.02 ? Math.min(60, -r.o.y / r.d.y) : 60; return { x: r.o.x + r.d.x * k, y: r.o.y + r.d.y * k, z: r.o.z + r.d.z * k };
+}
+const firstPerson = (s) => gun.first && !!s.player.gun?.drawn && !s.player.dead && !s.player.busy && !s.player.carrying && !s.player.hiding && s.player.room !== 'balcony' && !view;
+let lastRoom = null;
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
@@ -198,7 +232,7 @@ renderer.setAnimationLoop((now) => {
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
   const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
   const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
-  if (!paused) sim.act({ type: 'move', dx: mv.dx, dz: mv.dz });
+  { const k = lastRoom ? interiors.frame(lastRoom).turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
   const T0 = performance.now();
   const s = paused ? sim.state : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
   const T1 = performance.now();
@@ -211,21 +245,26 @@ renderer.setAnimationLoop((now) => {
   // the auto camera (3D_engine v2), in the engine town's frame: the hero's velocity from his sim spot, focus from state.focus
   const off = town.off, hv = prevHero && dt > 0 ? { vx: (s.player.x - prevHero.x) / dt, vz: (s.player.z - prevHero.z) / dt } : { vx: 0, vz: 0 }; prevHero = { x: s.player.x, z: s.player.z };
   if (!started) camV = null; // paused keeps the last view
-  if (playing && !s.player.room) {
-    const c = controls.follow(dt, now, { x: s.player.x + off, z: s.player.z + off, ...hv, heading: moving ? Math.atan2(mv.dx, mv.dz) : s.player.heading }, roads, s.focus ? { x: s.focus.x + off, z: s.focus.z + off } : null);
+  const fp = started && firstPerson(s); if (!!s.player.gun?.drawn !== gun.had) { gun.had = !!s.player.gun?.drawn; gun.first = true; controls.setPitch(0); if (gun.had) controls.setYaw(me.heading + Math.PI + (lastRoom ? interiors.frame(lastRoom).turn : 0)); }
+  if (playing && !fp) {
+    const c = controls.follow(dt, now, { x: s.player.x + off, z: s.player.z + off, ...(s.player.room ? { vx: moving ? mv.dx * 2 : 0, vz: moving ? mv.dz * 2 : 0 } : hv), heading: moving ? Math.atan2(mv.dx, mv.dz) : s.player.heading }, roads, s.focus ? { x: s.focus.x + off, z: s.focus.z + off } : null);
     if (c) camV = { distanceScale: c.distanceScale, look: { x: c.look.x - off, z: c.look.z - off } };
   }
   const sc = sceneOf(s, town3d.info.balconySpot, interiors);
   if (sc.interior) me = { ...me, ...interiors.player(sc.interior, s.player.at, s.player.heading), anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle' }; // walks round the room on the sim's spot
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
-  town3d.group.visible = !sc.interior; interiors.show(sc.interior);
-  scene.background.set(sc.interior ? RENDER.interiorBg : RENDER.sky); scene.fog.color.set(sc.interior ? RENDER.interiorBg : RENDER.fog.color);
-  for (const g of pickups.values()) g.visible = !sc.interior;
+  if (sc.interior) me.y = interiors.frame(sc.interior).y;
+  if (sc.interior !== lastRoom || enterYaw) { if (sc.interior) controls.setYaw(me.heading + Math.PI); lastRoom = sc.interior; enterYaw = false; } // walking in: the camera comes round behind you
+  if (fp) me.heading = controls.yaw + Math.PI;
+  if (s.player.hiding) me.hidden = true;
+  me.gun = s.player.gun ? { kind: s.player.gun.gun, state: !s.player.gun.drawn ? 'stow' : now - gun.firedAt < 60 ? 'fire' : fp || now - gun.firedAt < 1800 ? 'aim' : 'ready', shotAt: gun.shots, pitch: fp ? controls.pitch : 0 } : null; me.noHead = fp;
+  interiors.show(sc.interior); // the room stands in its building; the roof lifts off it (stage.js)
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
-  const stand = (p) => (sc.interior || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
-  const folk = sc.interior || sc.me ? [] : townsfolk.people(now / 1000, me).map(stand); // outdoors only
-  const everyone = [...sc.people.map(stand), ...folk, stand(me)];
+  const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
+  const folk = townsfolk.people(now / 1000, sc.interior ? null : me).map(stand);
+  const mine = stand(me);
+  const everyone = [...sc.people.map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {
@@ -235,28 +274,35 @@ renderer.setAnimationLoop((now) => {
   const T3 = performance.now();
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
-  exitMarker.update(s.entry, now / 1000, !sc.interior, camera.position);
+  exitMarker.update(s.entry, now / 1000, !sc.interior && !fp, camera.position);
   const flow = flowCount(s); if (playing) flowSound.onFlow(flow);
-  controls.draw(now, padVisible(ready, paused), flowWarmth(flow)); // the pad, stick and camera button show from load; the pad does nothing until the opening ends
-  hudView.update(s, now); minimap.update(s, started ? controls.yaw : intro.yawAt());
+  controls.draw(now, padVisible(ready, paused || !!s.over), flowWarmth(flow)); // the pad, stick and camera button show from load; the pad does nothing until the opening ends
+  hudView.update(s, now, { side: controls.side, first: fp }); minimap.update(s, started ? controls.yaw : intro.yawAt()); report.update(s);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
   else {
-    const where0 = sc.interior ?? 'town'; if (where0 !== see.at) first = true; // a new place: no glide across the map
-    const fit = sc.interior ? interiors.camera(sc.interior, camera.aspect) : null; // a room: the engine's phone framing, the whole room on screen
-    if (fit && started) controls.setYaw(fit.yaw);
+    const where0 = sc.interior ?? 'town', fit = null; if (view || at) first ||= where0 !== see.at;
     const yaw = started ? controls.yaw : intro.yawAt();
-    const view0 = fit ? { eye: fit.eye, look: fit.look } : followed(cameraFor(camV ? { ...me, x: camV.look.x, z: camV.look.z } : me, yaw, started ? controls.mode : 'raised')), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
+    const view0 = fit ? { eye: fit.eye, look: fit.look } : followed(cameraFor(camV && !sc.interior ? { ...me, x: camV.look.x, z: camV.look.z } : me, yaw, !started ? 'raised' : sc.interior ? `in_${controls.mode}` : controls.mode)), adj = started && !fit ? (liveAdjust ?? viewAdjust(pickedView(views), CAMS)) : null;
     const want = adj ? { eye: overrideCamera(view0.eye, view0.look, adj, CAMS), look: view0.look } : view0;
     camera.updateProjectionMatrix(); if (adj) camera.projectionMatrix.elements[9] += subjectProjectionShift(adj.subjectPct, CAMS) - subjectProjectionShift(CAMS.adjust.subject.default, CAMS); // the presets frame at the default; the slider moves the player from there
     const k = first ? 1 : Math.min(1, dt * CONTROLS.camEase);
     eye.lerp(new THREE.Vector3(want.eye.x, want.eye.y, want.eye.z), k); look.lerp(new THREE.Vector3(want.look.x, want.look.y, want.look.z), k);
     const head = { x: me.x, y: (me.y ?? 0) + SEE_THROUGH.headY, z: me.z };
     const pos = seeThrough(where0, { x: eye.x, y: eye.y, z: eye.z }, head, dt, started && !me.y && !sc.interior); // first: settle at once
-    camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false;
+    gun.recoil = stepRecoil(gun.recoil, dt);
+    if (fp) { // your own eyes: the hero's body stays, without its head, so the arms and the gun are his
+      const h = { x: me.x, y: (mine.y ?? 0) + CONTROLS.first.eye * (s.player.gait === 'crouch' ? 0.8 : 1), z: me.z }, yw = controls.yaw + gun.recoil.yaw, pt = controls.pitch + gun.recoil.pitch, bob = s.player.gait ? Math.sin(now / 1000 * (s.player.gait === 'walk' ? 7 : 11)) * 0.018 : 0;
+      const F = CONTROLS.first; camera.position.set(h.x - Math.sin(yw) * F.ahead + Math.cos(yw) * F.right, h.y + bob, h.z - Math.cos(yw) * F.ahead - Math.sin(yw) * F.right); camera.lookAt(camera.position.x - Math.sin(yw) * Math.cos(pt), camera.position.y + Math.sin(pt), camera.position.z - Math.cos(yw) * Math.cos(pt)); first = true;
+    } else { camera.position.set(pos.x, pos.y, pos.z); camera.lookAt(look); first = false; }
+    const dbg = globalThis.undercoverDebug?.look; if (dbg) { camera.position.set(...dbg.pos); camera.lookAt(...dbg.at); } // screenshots only
+    if (stage.shake > 0.001) { camera.position.x += (Math.random() - 0.5) * stage.shake; camera.position.y += (Math.random() - 0.5) * stage.shake; }
   }
+  if (sc.interior) interiors.view(sc.interior, camera.position);
+  for (const o of streetOnly) o.visible = !sc.interior; // fences and door lanterns would stand in the doorway
+  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
   renderer.render(scene, camera);

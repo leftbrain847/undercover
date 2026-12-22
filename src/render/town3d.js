@@ -52,7 +52,7 @@ function groundMaterials(C, surf = null) {
   const out = {};
   for (const [slot, color] of Object.entries(C.colors)) {
     out[slot] = new THREE.MeshStandardMaterial({ color, roughness: slot === 'water' ? 0.2 : C.roughness });
-    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint }); // a textured ground slot (surfaces.js)
+    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint, gain: g.gain }); // a textured ground slot (surfaces.js)
   }
   return out;
 }
@@ -64,7 +64,7 @@ function buildingMaterials(C, surf = null) {
   const m = {};
   for (const slot of C.slots) m[slot] = std(colors[slot]);
   m.glass.transparent = true; m.glass.opacity = 0.85;
-  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint });
+  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain });
   for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle() }); return x; };
   m.sign = (c) => new THREE.MeshBasicMaterial({ color: c });
   return m;
@@ -172,7 +172,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   }
   // props: checkpoint, sentry boxes, sandbags, flagpole, the stashes, wire on the wall top (3D_engine 1924 props)
   for (const o of town.objects) if (town.data.stashes?.[o.id]) info.stashes.push({ id: o.id, kind: town.data.stashes[o.id].kind, x: o.x, z: o.z });
-  group.add(mergedProps([...townObjects(town.data, town.U).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
+  group.add(mergedProps([...townObjects(town.data, town.U).filter((o) => !['bushes', 'sandbag_wall'].includes(o.kind)).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   group.userData.info = info;
   return { group, info, ground };
 }

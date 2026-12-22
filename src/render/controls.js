@@ -2,7 +2,7 @@
 // start on the flick pad bottom left (3D_engine's pad, drawn by pad_draw.js), a drag that starts on no control turns the camera, a small
 // Cam icon and the pause button; touch_route.js decides who owns each touch. The pure parts (stick shaping, camera-relative direction, camera placement) are
 // exported for tests; the DOM part is bindControls().
-import { PAD, PAD_ARMS, armTargets, padLitAt, fireWord, armWords, loadControlsSide, saveControlsSide, controlsSideKey, SIDE_GAME_ID } from './flick_pad.js';
+import { PAD, PAD_ARMS, armTargets, padLitAt, fireWord, armWords, loadControlsSide, saveControlsSide, controlsSideKey, SIDE_GAME_ID, START_SIDE } from './flick_pad.js';
 import { createTouchRouter, placesNow } from './touch_route.js';
 import { createAutoCam, streetAlong, AUTO_CAM } from '../../vendor/3d_engine/auto_cam.js';
 import { CAMERA } from './config.js';
@@ -15,9 +15,13 @@ export const CONTROLS = {
     shoulder: { back: 6.4, up: 3.2, side: 0, look: 1.2, lookAhead: 3 }, // behind him, centred, the hero about a quarter of the screen's height (J, 2026-12-21)
     raised: { back: 9, up: 8.5, side: 0, look: 1.0, lookAhead: 1.5 },
     overhead: { back: 2, up: 22, side: 0, look: 0, lookAhead: 0.5 },
+    // inside a building the camera comes in close behind you, under the ceiling (the roof is off for the higher two); one per outdoor preset
+    in_shoulder: { back: 3.3, up: 2.45, side: 0, look: 1.05, lookAhead: 1.6 }, in_raised: { back: 4.2, up: 6.4, side: 0, look: 0.6, lookAhead: 0.9 }, in_overhead: { back: 1.2, up: 11, side: 0, look: 0, lookAhead: 0.4 },
   },
   camOrder: ['shoulder', 'raised', 'overhead'], // the Cam button cycles these
   camLabels: { shoulder: 'Shoulder', raised: 'Raised', overhead: 'Overhead' },
+  first: { eye: 1.66, ahead: 0.06, right: 0.13, // m the eye sits right of the middle, over the gun
+     pitch: [-0.6, 0.6], perPx: 0.005 }, // first person, while a gun is out: eye height (m), how far you can look down and up (radians)
   subjectLabel: 'Player', // the camera Adjust mode's subject slider
   camEase: 8,
   // the auto camera (J, 2026-12-21): while the hero moves and nobody turns the camera, it eases round behind the
@@ -108,7 +112,7 @@ export function actionOf(n) {
  * ▼ engage an item or body / release, ◀ take outfit, ▶ use), a drag that starts off every control turns the camera, a small Cam icon and the pause button.
  * Returns { frame(dt), update(player, nearby, people, where), draw(now), yaw, mode, setMode, targets }.
  */
-export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }) {
+export function bindControls(host, { onAct, onTap, onCam, onCamNext, onPause, yaw = 0 }) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const canvas = Object.assign(document.createElement('canvas'), { id: 'ctl-pad' });
   const cam = Object.assign(document.createElement('button'), { id: 'ctl-cam', className: 'ctl-btn', innerHTML: ICONS.cam, title: 'Camera' });
@@ -116,9 +120,9 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   host.append(canvas, cam, pause);
   const store = typeof localStorage !== 'undefined' ? localStorage : null;
   const saved = store?.getItem(CONTROLS.auto.storageKey);
-  const S = { yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
+  const S = { pitch: 0, yaw, manualAt: -Infinity, auto: saved == null ? CONTROLS.auto.on : saved === '1', mode: 'shoulder', v: { x: 0, y: 0, m: 0 }, knob: null, keys: new Set(), targets: {}, last: null, word: null, spots: null, w: 0, h: 0 };
   S.cam = createAutoCam({ yaw, config: { ...AUTO_CAM, pull: { ...AUTO_CAM.pull, maxExtra: Math.min(AUTO_CAM.pull.maxExtra, CAMERA.autoV2.pullMax - 1) } } }); // 3D_engine's auto camera v2: follows the street, pulls back with speed, snaps at crossroads, leans to the focus
-  S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID));
+  S.side = loadControlsSide(store, controlsSideKey(SIDE_GAME_ID), START_SIDE); // J, 2026-12-22: the stick starts on the left, the pad and camera on the right
   S.places = null;
   // every touch has one owner, decided where it starts (touch_route.js): the pad, the stick, the camera button, pause, or the camera view
   const router = createTouchRouter({
@@ -131,6 +135,8 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
       pause: () => onPause?.(),
       viewDown: () => { S.manualAt = performance.now(); S.cam.touch(S.manualAt); S.yawAtDown = S.yaw; },
       viewTurn: (dx) => { S.manualAt = performance.now(); S.yaw -= dx * CONTROLS.turn.perPx * CONTROLS.turn.scale; }, // a drag off every control turns the camera (and holds the auto camera off)
+      viewTilt: (dy) => { const F = CONTROLS.first; S.pitch = Math.max(F.pitch[0], Math.min(F.pitch[1], S.pitch - dy * F.perPx * CONTROLS.turn.scale)); },
+      viewTap: (x, y) => onTap?.(x, y),
       viewEnd: (dx, ms) => { if (CAMERA.autoV2.enabled && S.hero && S.axes) { S.cam.yaw = S.yaw; S.cam.swipe(dx, ms, S.hero, S.axes, performance.now(), S.yawAtDown ?? S.yaw); } }, // a quick swipe at a crossroads snaps to the side street (engine auto camera)
     },
   });
@@ -146,6 +152,7 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   }
   layout(); addEventListener('resize', layout);
   const blocked = (e) => e.target.closest?.('.hud-hit, .sheet'); // other UI (the HUD's tap targets, the pause sheet) keeps its own touches
+  addEventListener('mousedown', (e) => { if (e.button === 2) e.preventDefault(); });
   addEventListener('pointerdown', (e) => { if (blocked(e)) return; layout(); router.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); });
   addEventListener('pointermove', (e) => router.move(e.pointerId, e.clientX, e.clientY, e.timeStamp));
   addEventListener('pointerup', (e) => router.up(e.pointerId, e.clientX, e.clientY, e.timeStamp));
@@ -170,6 +177,8 @@ export function bindControls(host, { onAct, onCam, onCamNext, onPause, yaw = 0 }
   return {
     get yaw() { return S.yaw; },
     get mode() { return S.mode; },
+    get pitch() { return S.pitch; }, setPitch(v) { S.pitch = v; },
+    get turning() { return performance.now() - S.manualAt < 400; },
     get targets() { return S.targets; },
     get autoCam() { return S.auto; },
     get side() { return S.side; },

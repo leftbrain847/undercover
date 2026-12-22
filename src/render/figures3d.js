@@ -45,7 +45,7 @@ export const FIG3D = {
   forceLevel: null, // debug (#lod=k): every real body at one detail level
   downAction: 'td_fall_forward', settleSeconds: 3,
   // hair for the heads no hat covers, by outfit; which style and shade comes from the person's id
-  hair: { outfits: ['hero', 'prisoner', 'server', 'bus_boy', 'line_cook', 'underwear', 'private', 'sergeant', 'colonel', 'general'], underCap: 'crop', capped: ['private', 'sergeant', 'colonel', 'general'], fixed: { player: 'side', prisoner: 'wave' }, shades: ['#2a1d14', '#1b1512', '#3a2618', '#4a3020'] },
+  hair: { outfits: ['hero', 'prisoner', 'server', 'bus_boy', 'line_cook', 'underwear', 'private', 'sergeant', 'colonel', 'general'], bare: 'crop', underCap: { style: 'crop', below: 0.075 }, capped: ['private', 'sergeant', 'colonel', 'general'], fixed: { cook_1: 'bun', waiter_2: 'bob' }, shades: ['#2a1d14', '#1b1512', '#3a2618', '#4a3020'] },
 };
 
 const FILES = {
@@ -111,8 +111,8 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   /** Hair for an uncovered head; a cap gets the short crop under it. */
   function comb(r, p) {
     const H = C.hair; if (!kit.dressed || !H.outfits.includes(p.outfit)) { if (r.hair) r.hair.visible = false; return; }
-    const capped = H.capped.includes(p.outfit), n = hashOf(p.id), style = capped ? H.underCap : H.fixed[p.id] ?? HAIR_STYLES[n % HAIR_STYLES.length];
-    if (r.hairStyle !== style) { r.hair?.remove(); r.hair = wearHair(r.fig, kit.dressed, style, { color: H.shades[(n >> 3) % H.shades.length] }); r.hairStyle = style; }
+    const capped = H.capped.includes(p.outfit), n = hashOf(p.id), style = capped ? H.underCap.style : H.fixed[p.id] ?? H.bare, key = `${style}|${capped}`;
+    if (r.hairStyle !== key) { r.hair?.remove(); r.hair = wearHair(r.fig, kit.dressed, style, { color: H.shades[(n >> 3) % H.shades.length], below: capped ? H.underCap.below : null }); r.hairStyle = key; }
     r.hair.visible = true;
   }
   /** The gun he has, in his hands or stowed. p.gun: { kind, state: 'stow' | 'ready' | 'aim' | 'fire', pitch? } or null. */

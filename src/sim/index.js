@@ -431,7 +431,7 @@ function buildSim(opts, C) {
     if (pastDoor(player.room, at.x, at.z)) leaveRoom();
   }
   /** Out of the room onto the street at its building's door. */
-  function leaveRoom() { player.room = null; player.at = null; }
+  function leaveRoom() { const d = T.door(rooms[player.room]?.place); if (d) player.heading = d.heading; player.room = null; player.at = null; }
   // where a dragged body lies: just behind the hero (as the renderer draws it), on walkable ground
   const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return T.walkable(x, z) ? { x, z } : { x: player.x, z: player.z }; };
   /** Where people stand in the player's room (room frame), at their stations. */
@@ -636,7 +636,7 @@ function buildSim(opts, C) {
       case 'draw': player.drawn = true; return true;
       case 'hide_self': player.hiding = a.stashId; player.hidAt = S.t; player.gait = null; player.input = { dx: 0, dz: 0 }; { const st = stashes[a.stashId]; if (!st.room) { const w = T.where(a.stashId); player.heading = headingTo(player, w); } } say('You keep very still.'); return true;
       case 'come_out': player.hiding = null; return true;
-      case 'pass': { player.room = a.room; const back = (T.data.passages ?? []).find((q) => q.from === a.room && q.to !== a.room && q.back === true) ?? (T.data.passages ?? []).find((q) => q.from === a.room); player.at = back ? stepIn(a.room, back.at) : doorInside(a.room); return true; }
+      case 'pass': { player.room = a.room; const back = (T.data.passages ?? []).find((q) => q.from === a.room && q.to !== a.room && q.back === true) ?? (T.data.passages ?? []).find((q) => q.from === a.room); player.at = back ? stepIn(a.room, back.at) : doorInside(a.room); player.heading = headingTo(player.at, { x: 0, z: 0 }); return true; }
       case 'sabotage': { const q = day.accidents.find((x) => x.id === a.itemId); startBusy('sabotage', null, true, () => { S.sabotaged.add(q.id); say(q.done); }, 'What are you doing to that?'); return true; }
       case 'drag': player.carrying = p.id; p.room = null; return true;
       case 'drop': { const b = byId[player.carrying], at = behindPlayer(); b.x = at.x; b.z = at.z; player.carrying = null; return true; } // where it was drawn, not thrown
@@ -695,7 +695,7 @@ function buildSim(opts, C) {
         }, 'The prisoner is escaping!');
         return true;
       }
-      case 'enter': { player.room = a.room; player.at = doorInside(a.room); const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
+      case 'enter': { player.room = a.room; player.heading = Math.PI; /* room frame: facing in from the door */ player.at = doorInside(a.room); const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
       case 'exit': leaveRoom(); return true;
       case 'exfil': end('exfil'); return true;
     }

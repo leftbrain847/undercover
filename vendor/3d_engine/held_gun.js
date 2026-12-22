@@ -2,7 +2,7 @@
 // motion has posed it. Aimed, it points where the body faces (plus a pitch); at the ready it lies along the line between
 // the hands; stowed it rides a bone.
 //
-//   const gun = createHeldGun(kit1924.firearms.build(THREE, 'rifle'));   // userData.gun: { hold, grip, fore, muzzle } (metres)
+//   const gun = createHeldGun(kit.firearms.build(THREE, 'rifle'));   // userData.gun: { hold, grip, fore, muzzle } (metres)
 //   gun.stow(fig);                 // on the back (long) or at the hip (hand)
 //   gun.hold(fig, { aim: true, pitch: 0.1 });   // each frame after motion.update()
 //   gun.muzzle(v)                  // the muzzle's world place, for the flash and the tracer
