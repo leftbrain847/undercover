@@ -34,35 +34,68 @@
  "events": [
   {
    "at": 0.5,
-   "id": "convoy_arrives"
+   "id": "convoy_arrives",
+   "label": "Convoy arrives"
   },
   {
    "at": 3.0,
-   "id": "tribunal_opens"
+   "id": "tribunal_opens",
+   "label": "Tribunal opens",
+   "tone": "help"
   },
   {
    "at": 5.5,
-   "id": "verdict"
+   "id": "verdict",
+   "label": "Verdict",
+   "tone": "help"
+  },
+  {
+   "at": 8.4,
+   "id": "cannon_salute",
+   "label": "Cannon salute",
+   "loudSeconds": 12
   },
   {
    "at": 9.5,
-   "id": "execution"
+   "id": "execution",
+   "label": "Execution",
+   "tone": "help"
   },
   {
    "at": 11.0,
-   "id": "taste_soup"
+   "id": "taste_soup",
+   "label": "Ruffo tastes the soup",
+   "tone": "target"
   },
   {
    "at": 13.0,
-   "id": "toast"
+   "id": "toast",
+   "label": "The toast at dinner",
+   "tone": "target"
+  },
+  {
+   "at": 13.6,
+   "id": "fireworks",
+   "label": "Fireworks",
+   "loudSeconds": 75
   },
   {
    "at": 16.0,
-   "id": "cigar"
+   "id": "cigar",
+   "label": "The general's cigar",
+   "tone": "target"
+  },
+  {
+   "at": 17.0,
+   "id": "lean",
+   "label": "He leans on the railing",
+   "tone": "target"
   },
   {
    "at": 20.0,
-   "id": "truck_departs"
+   "id": "truck_departs",
+   "label": "Truck leaves",
+   "tone": "end"
   }
  ],
  "people": [
@@ -174,7 +207,7 @@
    "role": "bodyguard",
    "outfit": "sergeant",
    "rank": 1,
-   "armed": "rifle",
+   "armed": "pistol",
    "start": "convoy_stop",
    "schedule": [
     {
@@ -196,7 +229,7 @@
    "role": "bodyguard",
    "outfit": "sergeant",
    "rank": 1,
-   "armed": "rifle",
+   "armed": "pistol",
    "start": "convoy_stop",
    "schedule": [
     {
@@ -555,6 +588,73 @@
    "victims": [
     "general"
    ]
+  }
+ ],
+ "known": [
+  "convoy_arrives",
+  "execution",
+  "truck_departs"
+ ],
+ "starts": [
+  {
+   "id": "wall",
+   "label": "Over the east wall",
+   "at": "entry",
+   "need": 0
+  },
+  {
+   "id": "market",
+   "label": "Market crates, dressed as a private",
+   "at": "crates_market",
+   "outfit": "private",
+   "need": 2
+  },
+  {
+   "id": "kitchen",
+   "label": "Kitchen, dressed as a line cook",
+   "at": "kitchen",
+   "outfit": "line_cook",
+   "need": 4
+  }
+ ],
+ "accidents": [
+  {
+   "id": "balcony_rail",
+   "room": "balcony",
+   "event": "lean",
+   "victims": [
+    "general"
+   ],
+   "label": "Loosen the balcony railing",
+   "done": "Two screws left in the railing. It will hold a cat.",
+   "text": "{who} leans on the railing with his cigar. The railing does not agree. A terrible accident."
+  },
+  {
+   "id": "chandelier",
+   "room": "dining_room",
+   "spot": [3.9, 1.6],
+   "event": "toast",
+   "victims": [
+    "general"
+   ],
+   "label": "Loosen the chandelier's rope",
+   "done": "The chandelier hangs by a thread, right over the head of the table.",
+   "text": "{who} raises his glass to himself, and the chandelier comes down. A terrible accident."
+  },
+  {
+   "id": "cannon",
+   "at": "cannon",
+   "radius": 9,
+   "reach": 2.8,
+   "event": "cannon_salute",
+   "victims": [
+    "general",
+    "colonel"
+   ],
+   "label": "Stuff the salute cannon",
+   "done": "The cannon is packed with two charges and somebody's hat.",
+   "text": "The salute cannon goes off sideways. {who} was standing far too close.",
+   "miss": "The salute cannon blows itself up. Nobody was near it."
   }
  ]
 }

@@ -46,7 +46,7 @@ export const SIM = {
       civilian: 'your clothes did not fit in', seen_through: 'he saw through your disguise', trespass: 'you were somewhere your outfit does not belong',
       questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', sprint: 'you were running', gun: 'you had a gun drawn',
       knockout: 'you were seen tackling someone', eliminate: 'you were seen killing someone', take_outfit: 'you were seen undressing someone',
-      poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', dress_comrade: 'you were seen undressing someone', comrade: 'your comrade was seen in prisoner rags', hide_body: 'you were seen hiding a body',
+      poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', dress_comrade: 'you were seen undressing someone', comrade: 'your comrade was seen in prisoner rags', hide_body: 'you were seen hiding a body', sabotage: 'you were seen tampering with something',
       attacked: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',
     },
     spotted: '{who} spotted you: {why}.', alarm: 'The alarm went up.', combat: 'Shooting started and the leadership ran for the truck.',
@@ -63,7 +63,7 @@ export const SIM = {
   vault: { reach: 1.4, landing: 0.7, wallHeight: 1.5 },
   // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
   // illegal one while it plays raises the alarm
-  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5, vault: 2.2 },
+  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5, vault: 2.2, sabotage: 2.4 },
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next
@@ -79,11 +79,41 @@ export const SIM = {
     take_general: 5000, free_prisoner: 3000, take_pompa: 1500, take_ruffo: 1500,
     nonTargetKilled: -1000, nonTargetKnockedOut: -250, alarm: -200, bodyFound: -500, shotFired: -150, accident: 500,
   },
+  // --- 0.0.07 (J's picks, 2026-12-22). Each is off or neutral here and switched on by PLAY below, the settings the game runs on.
+  // guns: officers carry pistols, privates rifles. `fire` is a shot along a ray (tap to shoot); a gun taken off a body has `rounds`
+  guns: {
+    rifle: { label: 'Rifle', hold: 'long', rounds: 5, range: 70, cooldown: 1.1, noise: 90 }, pistol: { label: 'Pistol', hold: 'hand', rounds: 7, range: 40, cooldown: 0.45, noise: 75 },
+    sidearm: { general: 'pistol', colonel: 'pistol' }, // officers who carry one but run rather than fight
+    coveredNoise: 9, // m a shot carries while something louder is going on (fireworks, the cannon salute)
+    legs: 'down', // a leg shot puts him down alive; body and head kill
+  },
+  aimSeconds: 0, // s an armed guard takes to bring his gun up before his first shot
+  pursue: false, // armed guards run to where you were last seen
+  regen: { after: 0, every: 0 }, // s unseen before a heart comes back, s per heart (0: never)
+  joined: [], // sim rooms that are one room to stand in (the jail's office and its cell)
+  hide: { on: false, reach: 2.4, checkChance: 0.35, freshSeconds: 20 }, // hiding yourself: m to a hiding place; how likely a searcher who gets there finds you while the trail is fresh
+  noise: { on: false, every: 0.5, sprint: 9, jog: 4, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look
+  staged: { on: false, toLockdown: 5, searchers: 4, lookSeconds: 3, wakeSeconds: 6 }, // alarm -> hunting (guards converge) -> lockdown (shots, the leadership runs) after this many seconds of being seen; a found man is woken
+  talk: { on: false, reach: 11, lineSeconds: 3.4 }, // overheard talk: m, s per line
+  path: { every: 2 }, // s between the marks of your path (the end report)
   debug: { invisiblePlayer: false }, // tests and dev: nobody can see the player
   ratings: [
     { min: 9000, label: 'Phantom' }, { min: 6000, label: 'Professional' }, { min: 3000, label: 'Hired gun' },
     { min: 0, label: 'Tourist' }, { min: -Infinity, label: 'Disaster' },
   ],
+};
+
+/**
+ * The settings the game runs on, over SIM (main.js: createSim({ config: PLAY })). SIM alone is the base rule set the older
+ * tests pin; tests/play_*.test.mjs run on PLAY.
+ */
+export const PLAY = {
+  actions: [...SIM.actions, 'take_gun', 'fire', 'holster', 'draw', 'hide_self', 'come_out', 'sabotage', 'pass'],
+  rooms: { roomReach: 1.7 },
+  joined: [['holding_cell', 'jail_office']],
+  aimSeconds: 0.9, pursue: true, regen: { after: 9, every: 5 },
+  hide: { on: true }, noise: { on: true }, staged: { on: true }, talk: { on: true },
+  combat: { accuracy: 0.42 }, // before distance and your speed take their share (3D_engine shooter.js hitChance)
 };
 
 export function mergeConfig(base, over) {

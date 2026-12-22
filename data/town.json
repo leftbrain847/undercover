@@ -332,6 +332,10 @@
   "execution_watch": [
    18,
    30.6
+  ],
+  "cannon": [
+   19.2,
+   29.0
   ]
  },
  "rooms": {
@@ -953,5 +957,44 @@
    }
   ],
   "y": 4.3
- }
+ },
+ "passages": [
+  {
+   "from": "kitchen",
+   "to": "dining_room",
+   "at": [
+    3.3,
+    1.8
+   ],
+   "label": "To the dining room"
+  },
+  {
+   "from": "dining_room",
+   "to": "kitchen",
+   "at": [
+    -4.3,
+    0
+   ],
+   "label": "To the kitchen",
+   "back": true
+  },
+  {
+   "from": "dining_room",
+   "to": "balcony",
+   "at": [
+    4.3,
+    -1.3
+   ],
+   "label": "Up to the balcony"
+  },
+  {
+   "from": "balcony",
+   "to": "dining_room",
+   "at": [
+    0,
+    0
+   ],
+   "label": "Down to the dining room"
+  }
+ ]
 }
