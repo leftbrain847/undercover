@@ -7,9 +7,9 @@ A phone-first 3D stealth game: one scripted 20-minute level in a walled 1920s to
 npm install
 npm run build        # dist/undercover.html: one self-contained page (three.js inline)
 ```
-Open `dist/undercover.html` in a browser (about 4.6 MB: 3D_engine's bodies and motions are inlined).
+Open `dist/undercover.html` in a browser (about 11.7 MB: 3D_engine's bodies, townspeople, motions and textures are inlined).
 
-The engine lives in `vendor/3d_engine/` (never edit it; re-vendor from 3D_engine with `node scripts/vendor.mjs ../undercover --kits=1924,football`). See docs/decisions/engine_vendor.md.
+The engine lives in `vendor/3d_engine/` (never edit it; re-vendor from 3D_engine with `node scripts/vendor.mjs ../undercover --kits=1924,football,people_1924,street_1924`). See docs/decisions/engine_vendor.md.
 
 ## Test
 ```

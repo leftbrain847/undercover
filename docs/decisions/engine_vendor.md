@@ -1,7 +1,7 @@
 # 3D_engine is vendored (2026-12-20)
 
-`vendor/3d_engine/` is a pinned copy of leftbrain847/3D_engine (kits 1924 and football), made by the engine's
-`node scripts/vendor.mjs ../undercover --kits=1924,football` from a clean engine `main`. Never edit it: re-vendor.
+`vendor/3d_engine/` is a pinned copy of leftbrain847/3D_engine (kits 1924, football, street_1924 and, since 2026-12-22, people_1924), made by the engine's
+`node scripts/vendor.mjs ../undercover --kits=1924,football,people_1924,street_1924` from a clean engine `main`. Never edit it: re-vendor.
 `tests/vendor.test.mjs` runs the copy's `check_vendor.mjs`, so a hand edit fails CI.
 
 - Bodies: the football kit's MakeHuman body (CC0) with its detail levels; dressed by the 1924 kit's uniform and staff

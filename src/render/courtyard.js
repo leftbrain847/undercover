@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRegimeDressing } from '../../vendor/3d_engine/kits/1924/regime_dressing.js';
 
 export const COURTYARD = {
-  posters: { y: 1.75, out: 0.02, sides: [-1.25, 1.25, 2.05], tilt: 0.04, // m along the wall from a door; the lantern's side is left clear
+  posters: { y: 1.75, out: 0.02, sides: [-1.75, 1.75, 2.4], tilt: 0.04, // m along the wall from a door; the lantern's side is left clear
     list: [['precinct', -1, 'eye'], ['cityhall', 1, 'sun'], ['bank', -1, 'fist'], ['clarion', 1, 'silence'], ['diner', -1, 'eye'], ['jazz', 1, 'silence'], ['backroom', 1, 'sun'], ['church', -1, 'fist'], ['market', 1, 'sun'], ['tena', -1, 'eye'], ['tenb', 1, 'fist'], ['board1', 1, 'silence'], ['board2', 1, 'eye'], ['elm1', 1, 'sun'], ['elm2', 1, 'fist'], ['warehouse', 1, 'eye']] },
   drapes: [['cityhall', -5.2], ['cityhall', 5.2], ['precinct', -4.4], ['precinct', 4.4], ['hill', -4.4], ['hill', 4.4]], drapeTop: 5.4, drapeOut: 0.06, // building, m along its front
   strings: [['pole_1', 'pole_2'], ['pole_3', 'pole_4'], ['pole_1', 'pole_4'], ['pole_2', 'pole_3']], stringY: 4.5, bulbs: 8, glow: { from: 0.25, dim: 0.35 }, // lit as the light goes

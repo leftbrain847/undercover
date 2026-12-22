@@ -1,5 +1,7 @@
 # Sim interface (src/sim/)
 
+The game passes `config: PLAY`; what that adds is in [play_rules.md](play_rules.md).
+
 The chat session owns `src/town/`, `src/sim/` and `data/`. The 3D renderer owns everything else and never writes game rules: it calls the sim.
 
 ```js
