@@ -7,6 +7,8 @@ import { climbSpot } from '../src/sim/comrade.js';
 import { lowStretches } from '../src/sim/perimeter.js';
 import { gameConfig, mergeConfig, PLAY } from '../src/sim/config.js';
 import { makeTown } from '../src/town/world.js';
+import { seats } from '../src/town/room_walk.js';
+import { buildRooms } from '../src/render/rooms.js';
 import { buildTown3D } from '../src/render/town3d.js';
 import { climbing, sceneOf } from '../src/render/view_state.js';
 import { scriptedActions, motionFor } from '../src/render/uniform_map.js';
@@ -26,6 +28,9 @@ test('footsteps carry half as far as before, the ring and the hearing alike', ()
   const hears = (cfg) => { const sim = createSim({ town, config: cfg }); sim.tick(0.2); const g = who(sim, 'gate_guard_1'); sim.debug({ invisible: true }); sim.teleport({ x: g.x, z: g.z + 3 }); sim.act({ type: 'move', dx: 0, dz: 1 }); step(sim, 0.5); return who(sim, 'gate_guard_1').override; };
   assert.equal(hears(PLAY), 'investigate'); assert.equal(hears(gameConfig()), null);
 });
+
+/** A rifle in hand, off a man tackled from behind. */
+function armed(sim, id = 'gate_guard_1') { sim.debug({ invisible: true }); const g = who(sim, id); sim.teleport({ x: g.x - Math.sin(g.heading), z: g.z - Math.cos(g.heading) }); sim.act(offer(sim, 'knockout', id)); step(sim, 1.6); sim.act(offer(sim, 'take_gun', id)); }
 
 /** In front of a guard who has had a good look at you. */
 function faced(sim, id = 'door_guard') {
@@ -95,3 +100,17 @@ test('the exit is at the low stretch of the wall, and it is the only gap that is
 test('a guard who has caught up with you stands off and faces you, never inside you', () => {
   const sim = game(), g = faced(sim, 'patrol_2'); sim.act(offer(sim, 'knockout', g.id)); let near = Infinity; step(sim, 1.9); step(sim, 2, (s) => { near = Math.min(near, dist(s.player, s.people.find((p) => p.id === g.id))); }); assert.ok(near > 1, `${near}`);
 });
+
+test('wrestling a leader who is running for the truck does not stop him for good, whichever came first', () => {
+  const bang = (sim) => { armed(sim); assert.ok(sim.act({ type: 'fire', ray: { o: { x: 0, y: 1.5, z: 0 }, d: { x: 0, y: 1, z: 0 } }, targets: [] })); assert.equal(sim.state.stage, 'lockdown'); };
+  const wrestle = (sim) => { for (let i = 0; i < 200; i++) { const g = who(sim, 'general'); if (!g.room && g.suspicion >= 0.5) { sim.teleport({ x: g.x + Math.sin(g.heading), z: g.z + Math.cos(g.heading) }); const o = offer(sim, 'knockout', 'general'); if (o && sim.act(o) && sim.state.player.busy.type === 'struggle') return true; } sim.teleport({ x: g.x + Math.sin(g.heading) * 1.2, z: g.z + Math.cos(g.heading) * 1.2 }); sim.tick(0.1); } return false; };
+  const sim = game({ combat: { accuracy: 0 } }); sim.tick(0.2); bang(sim); sim.debug({ invisible: false }); assert.ok(wrestle(sim)); step(sim, 2); assert.equal(who(sim, 'general').override, 'evac'); sim.teleport({ x: 85, z: 140 }); step(sim, 120, () => {}, 0.2); assert.ok(who(sim, 'general').boarded || sim.state.over, 'he makes it to the truck');
+});
+
+test('with the comrade in the room, everyone is drawn where the game has them', () => {
+  const rooms = buildRooms(), people = [['prisoner', 'prisoner', 'prisoner'], ['general', 'target', 'general'], ['waiter_2', 'staff', 'server'], ['bodyguard_1', 'bodyguard', 'sergeant'], ['bodyguard_2', 'bodyguard', 'sergeant'], ['escort_1', 'escort', 'private'], ['escort_2', 'escort', 'private']].map(([id, role, outfit]) => ({ id, role, outfit, room: 'dining_room', alive: true, conscious: true, x: 0, z: 0, heading: 0, at: id === 'prisoner' ? { x: 0.5, z: 2.2 } : null }));
+  const sim = seats('dining_room', people), drawn = sceneOf({ player: { room: 'dining_room' }, people }, null, rooms).people; assert.equal(drawn.length, people.length);
+  for (const p of drawn) { const q = rooms.toRoom('dining', p); assert.ok(dist(q, sim.get(p.id)) < 1e-6, p.id); }
+});
+
+test('close behind you he is within reach, so a body at your feet can dress him', () => { const C = game().config; assert.ok(C.freedPrisoner.gap < C.interact.reach); });

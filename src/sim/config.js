@@ -77,7 +77,7 @@ export const SIM = {
   perimeter: { startOnStreetM: 30, lowWall: 0, inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (lowWall: the exit moves to the wall's low stretch when that is within this of the even spot, 0 never; startOnStreetM: the hero starts on the nearest street cell within this of the entry; inside the wall, between candidates, "equal" within, kept clear of the gate)
   // the freed comrade. follow false: he walks to exitTo by himself. true (PLAY): he runs with you (comrade.js) `gap` m behind, on a trail
   // of your steps `crumb` m apart, faster when more than `hurry` m behind; within `leaveWithin` m of the exit he goes over the wall
-  freedPrisoner: { exitTo: 'entry', follow: false, gap: 1.8, gapInside: 1.1, crumb: 0.4, hurry: 2.5, leaveWithin: 10, doorSeconds: 0.7, lineSeconds: 3,
+  freedPrisoner: { exitTo: 'entry', follow: false, gap: 1.4, gapInside: 1.1, crumb: 0.4, hurry: 2.5, leaveWithin: 10, doorSeconds: 0.7, lineSeconds: 3,
     climb: { seconds: 2.2, drop: 0.7, height: 2.2, face: 0.32 }, // the engine's 2.2 m climb (moves.js), then the drop; m from the wall's face
     lines: { freed: 'You came! Lead on, I can run.', wall: 'There! I can make that wall.' } },
   score: {

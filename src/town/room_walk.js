@@ -32,6 +32,8 @@ export function pastDoor(simRoom, x, z) {
 export function seats(simRoom, people, C = ROOMS) {
   const g = roomGeometry(simRoom, C); if (!g) return new Map();
   const here = people.filter((p) => !p.boarded && !p.escaped && g.simRooms.includes(p.room));
-  return new Map(stations(g.key, here, g.spots, g.walk, C).map((p) => [p.id, p.at ? { x: p.at.x, z: p.at.z } : { x: p.x, z: p.z }])); // at: someone walking about in here (the freed comrade)
+  const out = new Map(stations(g.key, here.filter((p) => !p.at), g.spots, g.walk, C).map((p) => [p.id, { x: p.x, z: p.z }]));
+  for (const p of here) if (p.at) out.set(p.id, { x: p.at.x, z: p.at.z }); // at: walking about in here (the freed comrade), so he takes nobody's station; as view_state.js draws it
+  return out;
 }
 
