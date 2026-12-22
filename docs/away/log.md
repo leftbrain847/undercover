@@ -15,4 +15,8 @@ One line per merge: time (ET), PR, what.
 - 04:36 undercover #113 the rules (guns, alerts, noise, hiding, accidents, talk, report)
 - 04:38 undercover #114 townsfolk, hair, guns people hold
 - 04:40 undercover #115 0.0.07: rooms, first person, stealth readouts, dusk, the plaza
+- 04:48 undercover #117 run notes
+- 04:57 undercover #118 fixes from an independent review; doorways, signs and posters
+- 05:06 undercover #120 guards keep chasing after losing you; hair reaches the cap
 - held: undercover #116 four more rooms (changes what an old test expects)
+- held: undercover #119 the public copy of the game (not yet played on a phone)
