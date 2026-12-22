@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "32be7ba3848d9fb4722e53ba8cb558d8fb596055",
+  "commit": "4dc4fcb684ebe08338acf1348b990a4e8ec9887d",
   "branch": "e7-dressed_people",
   "dirty": false,
   "kits": [
@@ -15,7 +15,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "feff47f136ba1e07fcf25003aa8ec3fa1264ac0f769702e6761b8153183fbb4b",
+    "README.md": "080fc09ee0e12703fc95ad17a7802e7130a047d8bdfea25aba2dbba3cdb9c72a",
     "alert_stages.js": "14e753167df65d67e403d4c2dd48962c621e6bae519834e6160668f77d745d50",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
@@ -74,7 +74,7 @@
     "gun_moves.js": "dc805ea0a6f0e11606c56d627e8011920040261211d0816e88a425ed6f359cb6",
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
     "held_gun.js": "0d35b56979ad8d3eb296b25ebed68fbc54f1fb30027473895cd1fcfdc507c796",
-    "index.js": "d37b97e693c6c1e3af9bbeab7d38145fdbf264c4af2b14257973b540ae25ff6d",
+    "index.js": "5cfc3682163c65de5becba4a2ecf7acf77e16db6b5fc67f08a18f76ef42ce466",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "23568e5193b6447906eb34be893be7f9c76d3d3b7da0b02baeaed28c053de7d0",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
@@ -435,6 +435,7 @@
     "specs.js": "3562f308528f5ce5dccf65254c4ebb172fdaa12d9e5ba89443381c31c4183202",
     "stadium_plan.js": "2c995309b204f51286893630d12f059b5f8a339a4339ddb288a60e6caf777123",
     "stadiums.js": "c10723d335d50e7c022d6dec3702015bbd9e24126008ae418507f536bdfd408d",
+    "stand_moves.js": "11c9b2c06d81b8510d46afdf6e829c771eeb4e7b7120a00e81c4dd6fce75530c",
     "stepping_stone.js": "271f4b7ecbf447c2770389883acc37aa0ae93c4a58a3353ac25709c021f79ffb",
     "stick.js": "907ec7713f8e3094bf70c9268c5b3e4655c0b734972b060f374e367f96447bd2",
     "tailored.js": "bed0d58bddc0219f47bd578ee06f8cf7f78332b8e93a124337548d41322e0956",

@@ -15,6 +15,9 @@ export const TOWNSFOLK = {
     casual_4: { shirt: '#c9a23a', jeans: '#2f2f38', shoes: '#2a2622' },
     casual_5: { shirt: '#8a4a7a', jeans: '#3d4a60', shoes: '#d9d4c6' },
   },
+  // what they really wear (J, 2026-12-22: era clothes): the Boomtown 1924 cast, one person per walker (3D_engine kits/people_1924);
+  // the casual looks above are only the fallback if those bodies fail to load
+  cast: ['broker', 'hattie', 'jake', 'clara', 'walter', 'daisy', 'otis', 'henry', 'jake'],
 };
 
 const hash = (n) => { let h = 2166136261 ^ n; h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -30,7 +33,7 @@ export function townsfolkLanes(town, C = TOWNSFOLK) {
     const a = at(start), b = at(start + len);
     const steps = Math.ceil(len / 0.5), ok = Array.from({ length: steps + 1 }, (_, i) => i / steps).every((k) => town.walkable(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k)); // every half metre is open: no crate, post or fountain in the way
     if (!ok) continue;
-    lanes.push({ id: `townsfolk_${lanes.length + 1}`, ax: a.x, az: a.z, bx: b.x, bz: b.z, len, look: looks[lanes.length % looks.length], phase: hash(n * 7 + 5) });
+    lanes.push({ person: C.cast?.[lanes.length % C.cast.length] ?? null, id: `townsfolk_${lanes.length + 1}`, ax: a.x, az: a.z, bx: b.x, bz: b.z, len, look: looks[lanes.length % looks.length], phase: hash(n * 7 + 5) });
   }
   return lanes;
 }
@@ -52,8 +55,8 @@ export function createTownsfolk(town, C = TOWNSFOLK) {
     people(t, hero = null) {
       return lanes.map((l) => {
         const clock = t - (held.get(l.id) ?? 0), w = walkerAt(l, clock, C);
-        if (hero && w.walking && Math.hypot(hero.x - w.x, hero.z - w.z) < C.avoidHeroM) { held.set(l.id, (held.get(l.id) ?? 0) + (t - (l.last ?? t))); l.last = t; return { id: l.id, outfit: l.look, x: w.x, z: w.z, heading: w.heading, anim: 'idle', alive: true, conscious: true, suspicion: 0 }; }
-        l.last = t; return { id: l.id, outfit: l.look, x: w.x, z: w.z, heading: w.heading, anim: w.walking ? 'walk' : 'idle', alive: true, conscious: true, suspicion: 0 };
+        if (hero && w.walking && Math.hypot(hero.x - w.x, hero.z - w.z) < C.avoidHeroM) { held.set(l.id, (held.get(l.id) ?? 0) + (t - (l.last ?? t))); l.last = t; return { id: l.id, person: l.person, outfit: l.look, x: w.x, z: w.z, heading: w.heading, anim: 'idle', alive: true, conscious: true, suspicion: 0 }; }
+        l.last = t; return { id: l.id, person: l.person, outfit: l.look, x: w.x, z: w.z, heading: w.heading, anim: w.walking ? 'walk' : 'idle', alive: true, conscious: true, suspicion: 0 };
       });
     },
   };

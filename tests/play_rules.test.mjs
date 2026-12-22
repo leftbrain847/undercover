@@ -34,7 +34,7 @@ test('a shot along the ray hits who it crosses: body kills, legs put him down al
   const sim = armed(play()), t = who(sim, 'door_guard'); sim.teleport({ x: t.x + Math.sin(t.heading) * 5, z: t.z + Math.cos(t.heading) * 5 });
   sim.act(aimAt(sim, 'door_guard', 0.5)); let p = who(sim, 'door_guard'); assert.ok(p.alive && !p.conscious, `legs: down, alive`);
   assert.equal(sim.act(aimAt(sim, 'colonel')), false, 'the bolt needs a moment'); step(sim, 1.2);
-  const c = who(sim, 'major'); sim.teleport({ x: c.x, z: c.z + 5 }); sim.act(aimAt(sim, 'major')); p = who(sim, 'major'); assert.equal(p.alive, false);
+  const c = who(sim, 'patrol_2'); sim.teleport({ x: c.x + Math.sin(c.heading) * 2, z: c.z + Math.cos(c.heading) * 2 }); assert.ok(sim.act(aimAt(sim, 'patrol_2'))); p = who(sim, 'patrol_2'); assert.equal(p.alive, false, JSON.stringify(sim.state.shots));
   const s = sim.state; assert.equal(s.player.gun.rounds, 3); assert.equal(s.shots.filter((q) => q.by === 'player').length >= 1, true);
 });
 
