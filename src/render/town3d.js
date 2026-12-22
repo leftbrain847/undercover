@@ -33,15 +33,15 @@ export const TOWN3D = {
 
 /** A sign: system-font text on a canvas texture, as a thin plane. */
 export function makeSign(text, w, h, bg = '#2f6b3a', fg = '#f4e7c2') {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w);
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.max(24, Math.round(1024 * h / w)); const edge = Math.max(2, cv.height * 0.055), inset = cv.height * 0.09; // the border keeps to the sign's height: on a long low board a fixed one ran through the letters
   const g = cv.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
-  g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(8, 8, cv.width - 16, cv.height - 16);
+  g.strokeStyle = fg; g.lineWidth = edge; g.strokeRect(inset, inset, cv.width - 2 * inset, cv.height - 2 * inset);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   let size = cv.height * 0.55; g.font = `bold ${size}px Georgia, "Times New Roman", serif`;
   while (g.measureText(text).width > cv.width * 0.88 && size > 8) { size -= 2; g.font = `bold ${size}px Georgia, "Times New Roman", serif`; }
-  g.fillText(text, cv.width / 2, cv.height / 2 + 2);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  g.fillText(text, cv.width / 2, cv.height * 0.53);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
 }
 
@@ -121,8 +121,8 @@ function breachAt(town, entry, C) {
 
 export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const off = town.off, group = new THREE.Group(), world = new THREE.Group(); world.position.set(-off, 0, -off); group.add(world);
-  // the engine's ground, roads, walls, parks, market and river (buildings and objects are drawn below: each on its own)
-  const bare = { ...town.spec, objects: undefined, lots: town.spec.lots.map((l) => (l.use === 'building' ? { ...l, use: 'yard' } : l)) };
+  // the engine's ground, roads, walls, parks, market and river (buildings and objects are drawn below: each on its own; a building's plot is open ground, not a yard, which would fence it in across its own door)
+  const bare = { ...town.spec, objects: undefined, lots: town.spec.lots.map((l) => (l.use === 'building' ? { ...l, use: 'open' } : l)) };
   const ground = buildTown(bare, groundMaterials(C, opts.surfaces), C.seed, { device: 'phone', uvMetres: opts.surfaces ? groundUvMetres() : undefined });
   world.add(ground.group);
   const info = { roles: {}, doors: [], balcony: { ...C.balcony }, buildings: [], wall: { ...town.perimeter }, retaining: town.retaining, stashes: [], vehicles: [], signs: [] };
@@ -139,7 +139,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
       s.position.set(a.x, a.y, a.z); s.rotation.y = a.heading ?? 0; g.add(s);
     }
     const key = pl.id, role = roleOf.get(key) ?? 'shell';
-    { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading }); } // the street door, game metres, heading = outward
+    { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading, width: d.width ?? 1.4 }); } // the street door, game metres, heading = outward
     if (role === 'residence') {
       const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; g.add(bg.userData.doors); // its own group: the house fades when it is in the way, the floor you stand on does not
       const d = built.door, nx = Math.sin(d.heading), nz = Math.cos(d.heading), wx = bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading), wz = bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading);
