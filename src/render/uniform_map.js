@@ -2,6 +2,7 @@ import { crowdSkin } from '../../vendor/3d_engine/crowd_skin.js';
 import { SIM } from '../sim/config.js';
 import { takedown } from '../../vendor/3d_engine/takedowns.js';
 import { wallMove } from '../../vendor/3d_engine/moves.js';
+import { gunAction } from '../../vendor/3d_engine/gun_moves.js';
 
 // Which 3D_engine outfit each sim outfit key wears (docs/decisions/sim_interface.md): the 1924 kit's uniform cuts and
 // staff cuts, with J's rank colours. Pure data and lookups, no three.js, so tests can check every key.
@@ -57,12 +58,18 @@ export function motionFor(p, scripted = null, fell = null, C = MOTION_MAP) {
   if (!p.alive || !p.conscious || p.anim === 'down') return { action: fell ?? C.down };
   if (p.seized || p.anim === 'seized') return { action: 'idle' }; // held: his takedown part comes from scriptedActions
   const speed = C.speed[p.anim];
+  if (p.gun && p.gun.state !== 'stow') return { action: gunAction(C.hold[p.gun.kind] ?? 'long', p.gun.state === 'ready' ? 'ready' : 'aim', speed ?? 0), params: speed ? { speed } : undefined }; // a gun in his hands
   if (speed && p.anim === 'crouch') return { action: 'crouch_walk', params: { speed } }; // the engine's crouch-walk (3D_engine moves.js)
   if (speed) return { action: 'move', params: { speed } };
-  return { action: 'idle' };
+  if (p.talking) return { action: 'talk' };
+  return { action: C.stand[p.anim] ?? (p.anim === 'idle' ? C.idleBy[p.role] : null) ?? 'idle' };
 }
 
 export const MOTION_MAP = {
+  hold: { rifle: 'long', pistol: 'hand' },
+  // standing about (3D_engine stand_moves.js), by the sim's anim; an idle guard stands at ease
+  stand: { sit: 'sit', smoke: 'smoke', work: 'work_counter', serve: 'hold_tray', look: 'look_round' },
+  idleBy: { guard: 'guard_ease', bodyguard: 'guard_ease', target: 'guard_ease', executioner: 'guard_ease', jailer: 'guard_ease' },
   down: 'td_fall_forward', // someone found down with no takedown seen (loaded in on the ground): face down
   // m/s fed to the engine's locomotion 'move' blend (3D_engine locomotion.js): the sim's own speeds, so the feet match
   // the ground covered. People: SIM.speed by anim. The player: SIM.gaits by `player.gait`, dragging at the carry speed.

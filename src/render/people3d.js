@@ -13,7 +13,7 @@ export const PEOPLE = {
   walkHz: 1.8, marchHz: 1.6, swing: 0.6, marchSwing: 0.95,
   ease: 12, // how fast drawn positions chase the sim's (1/s)
   scale: 1,
-  wary: { from: 0.2, levels: [[0.2, '#f2d04a'], [0.5, '#e8862e'], [0.85, '#d6302a']], height: 2.55 }, // "!" over heads by suspicion
+  wary: { on: true, from: 0.2, levels: [[0.2, '#f2d04a'], [0.5, '#e8862e'], [0.85, '#d6302a']], height: 2.55 }, // "!" over heads by suspicion
 };
 
 const WARY = { geo: null, mats: new Map() };
@@ -260,7 +260,7 @@ export function createCrowd(scene, C = PEOPLE) {
       if (!visible) continue;
       stats.drawn++;
       f.root.position.set(f.x, p.y ?? 0, f.z); f.root.rotation.y = f.h;
-      const col = p.alive && p.conscious ? waryColor(p.suspicion ?? 0, C.wary) : null;
+      const col = C.wary.on && p.alive && p.conscious ? waryColor(p.suspicion ?? 0, C.wary) : null; // the game turns this off: stage.js draws its own marker (3D_engine overhead.js)
       if (col && !f.wary) { f.wary = waryMark(); f.wary.position.y = C.wary.height; f.root.add(f.wary); }
       if (f.wary) { f.wary.visible = !!col; if (col) { for (const m of f.wary.children) m.material = waryMat(col); f.wary.rotation.y = -f.h + t * 2; } }
       const anim = !p.alive || !p.conscious ? 'down' : p.anim;
