@@ -125,3 +125,7 @@ test('a searching guard who spots you and loses you again gives chase, he does n
   const hunter = sim.state.people.find((p) => p.role === 'guard' && p.alive && p.conscious && !p.room && p.override === 'search'); assert.ok(hunter, 'someone is searching'); const f = who(sim, hunter.id); sim.teleport({ x: f.x + Math.sin(f.heading) * 4, z: f.z + Math.cos(f.heading) * 4 }); sim.debug({ invisible: false }); step(sim, 0.6); assert.equal(who(sim, hunter.id).anim, 'aim', 'he sees you');
   const at = who(sim, hunter.id); sim.debug({ invisible: true }); sim.teleport({ x: 85, z: 140 }); step(sim, 3); const now = who(sim, hunter.id); assert.ok(Math.hypot(now.x - at.x, now.z - at.z) > 0.5 || now.anim !== 'aim', `${now.anim}`);
 });
+test('a shot from the balcony reaches the street and stops at a building', () => {
+  const sim = play(); armed(sim); sim.teleport({ x: 0, z: 0, room: 'balcony' }); const door = town.where('hill'), o = { x: door.x - 1, y: 6.45, z: door.z }, shoot = (t) => { const d = { x: t.x - o.x, y: 1.2 - o.y, z: t.z - o.z }, L = Math.hypot(d.x, d.y, d.z); assert.ok(sim.act({ type: 'fire', ray: { o, d: { x: d.x / L, y: d.y / L, z: d.z / L } }, targets: [{ id: 'patrol_1', ...t, y: 0 }] })); return step(sim, 1.4).shots.find((q) => q.by === 'player'); };
+  const wall = shoot({ x: town.where('elm2').x, z: 90 }); const open = shoot({ x: door.x - 6, z: door.z }); assert.equal(open.hit, 'person'); assert.equal(wall.hit, 'wall');
+});

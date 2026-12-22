@@ -9,7 +9,7 @@ import { SIM, mergeConfig } from './config.js';
 import { perimeterExit, startSpot } from './perimeter.js';
 import TALK from '../../data/talk.json' with { type: 'json' };
 import { challengesDone } from './challenges.js';
-import { shotHit, hitChance } from '../../vendor/3d_engine/shooter.js';
+import { shotHit, hitChance, SHOOTER } from '../../vendor/3d_engine/shooter.js';
 import { heardBy } from '../../vendor/3d_engine/noise.js';
 import { searchPlan } from '../../vendor/3d_engine/alert_stages.js';
 
@@ -591,7 +591,7 @@ function buildSim(opts, C) {
     const G = gunSpec(g); if (g.rounds <= 0) { say('Click. Empty.'); player.coolIn = 0.5; return false; }
     g.rounds--; player.coolIn = G.cooldown; S.stats.shots++; player.heading = Math.atan2(a.ray.d.x, a.ray.d.z); mark('shot');
     const can = (a.targets ?? []).filter((q) => { const o = byId[q.id]; return o && o.alive && !o.hidden && !o.boarded && !o.escaped && o.role !== 'prisoner'; }).map((q) => ({ ...q, down: !byId[q.id].conscious }));
-    const h = shotHit(a.ray, can, { range: G.range, blocked: player.room ? null : (x, z) => !T.seesThrough(x, z) }), o = h.id ? byId[h.id] : null;
+    const h = shotHit(a.ray, can, { range: G.range, blocked: player.room && player.room !== 'balcony' ? null : (x, z) => !T.seesThrough(x, z) }, player.room === 'balcony' ? { ...SHOOTER, wallTop: C.guns.fromAbove } : SHOOTER), o = h.id ? byId[h.id] : null;
     S.shots.push({ by: 'player', at: h.id, gun: g.gun, hit: o ? 'person' : h.dist < G.range ? 'wall' : null, zone: h.zone, end: h.at });
     if (o) {
       o.task = null; o.moving = null; o.challenge = null; const kill = h.zone !== 'legs' || C.guns.legs !== 'down';
