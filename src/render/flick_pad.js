@@ -8,13 +8,13 @@ export const STICK = E.PAD_STICK_LOOK;
 export const LAYOUT = E.PAD_LAYOUT;
 
 /** The four arms: the word shown when it fires, the sim action types it can do (first match wins). */
-// ▶: a gun in your hands goes away before you rig, hide or go through anything (you need the hands)
+// ▶: a gun in your hands goes away before you rig, hide or open an inner door; a street door you can take with it drawn
 export const PAD_ARMS = E.padArms([
   { arm: 'up', label: 'Tackle', types: ['knockout', 'eliminate'] },
   // J (2026-12-20): down engages: an item (pick up a bottle, pour) or a body (drag); down again releases what you drag
   { arm: 'down', label: 'Engage', types: ['hide_body', 'drop', 'use_item', 'pick_up', 'drag'] },
   { arm: 'left', label: 'Take outfit', types: ['dress_comrade', 'take_outfit'] },
-  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'take_gun', 'come_out', 'exit', 'holster', 'sabotage', 'pass', 'hide_self', 'enter', 'vault', 'draw'] },
+  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'take_gun', 'come_out', 'exit', 'enter', 'holster', 'sabotage', 'pass', 'hide_self', 'vault', 'draw'] },
 ]);
 
 /** The word that flashes over the pad when an entry fires (the arm's own word if none). */
