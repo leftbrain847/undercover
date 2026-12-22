@@ -7,9 +7,9 @@ import { sceneOf } from '../src/render/view_state.js';
 
 const rooms = buildRooms();
 
-test('the four rooms cover the sim rooms asked for; the balcony stays outdoors', () => {
-  assert.deepEqual(Object.keys(ROOMS.rooms).sort(), ['dining', 'jail', 'kitchen', 'tribunal']);
-  for (const r of ['tribunal_room', 'holding_cell', 'jail_office', 'dining_room', 'kitchen']) { assert.ok(TOWN.rooms[r], r); assert.ok(interiorOf(r), r); }
+test('the eight rooms cover the sim rooms asked for; the balcony stays outdoors', () => {
+  assert.deepEqual(Object.keys(ROOMS.rooms).sort(), ['barracks', 'cards', 'dining', 'jail', 'kitchen', 'quarters', 'telegraph', 'tribunal']);
+  for (const r of ['tribunal_room', 'holding_cell', 'jail_office', 'dining_room', 'kitchen', 'telegraph_office', 'barracks', 'card_room', 'general_quarters']) { assert.ok(TOWN.rooms[r], r); assert.ok(interiorOf(r), r); }
   assert.equal(interiorOf('balcony'), null);
   assert.equal(interiorOf(null), null);
 });

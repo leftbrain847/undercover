@@ -542,7 +542,13 @@
      "anim": "idle"
     }
    ]
-  }
+  },
+  {"id": "telegraphist", "name": "Private Quiroga", "role": "telegraphist", "outfit": "private", "rank": 0, "armed": "rifle", "start": "telegraph_office", "schedule": [{"at": 0, "go": "telegraph_office", "speed": "walk", "anim": "idle"}]},
+  {"id": "off_duty_1", "name": "Private Benito", "role": "off_duty", "outfit": "private", "rank": 0, "armed": "rifle", "start": "barracks", "schedule": [{"at": 0, "go": "barracks", "speed": "walk", "anim": "idle"}]},
+  {"id": "off_duty_2", "name": "Private Cruz", "role": "off_duty", "outfit": "private", "rank": 0, "armed": "rifle", "start": "barracks", "schedule": [{"at": 0, "go": "barracks", "speed": "walk", "anim": "idle"}]},
+  {"id": "card_1", "name": "Sergeant Tello", "role": "card_player", "outfit": "sergeant", "rank": 1, "armed": "pistol", "start": "card_room", "schedule": [{"at": 0, "go": "card_room", "speed": "walk", "anim": "idle"}]},
+  {"id": "card_2", "name": "Sergeant Nava", "role": "card_player", "outfit": "sergeant", "rank": 1, "armed": "pistol", "start": "card_room", "schedule": [{"at": 0, "go": "card_room", "speed": "walk", "anim": "idle"}]},
+  {"id": "barman", "name": "Old Fermín", "role": "barman", "outfit": "server", "rank": 0, "start": "card_room", "schedule": [{"at": 0, "go": "card_room", "speed": "walk", "anim": "idle"}]}
  ],
  "items": [
   {

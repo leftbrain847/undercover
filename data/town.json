@@ -397,6 +397,41 @@
     "sergeant",
     "server"
    ]
+  },
+  "telegraph_office": {
+   "place": "clarion",
+   "allowed": [
+    "general",
+    "colonel",
+    "sergeant",
+    "private"
+   ]
+  },
+  "barracks": {
+   "place": "warehouse",
+   "allowed": [
+    "private",
+    "sergeant",
+    "colonel",
+    "general"
+   ]
+  },
+  "card_room": {
+   "place": "backroom",
+   "allowed": [
+    "sergeant",
+    "colonel",
+    "general",
+    "server",
+    "bus_boy"
+   ]
+  },
+  "general_quarters": {
+   "place": "hill",
+   "allowed": [
+    "general",
+    "colonel"
+   ]
   }
  },
  "stashes": {
@@ -492,6 +527,26 @@
    "room": "tribunal_room",
    "kind": "closet",
    "capacity": 1
+  },
+  "closet_telegraph": {
+   "room": "telegraph_office",
+   "kind": "closet",
+   "capacity": 1
+  },
+  "locker_barracks": {
+   "room": "barracks",
+   "kind": "closet",
+   "capacity": 2
+  },
+  "screen_cards": {
+   "room": "card_room",
+   "kind": "closet",
+   "capacity": 1
+  },
+  "wardrobe_quarters": {
+   "room": "general_quarters",
+   "kind": "closet",
+   "capacity": 2
   }
  },
  "objects": {
@@ -1067,6 +1122,24 @@
     0
    ],
    "label": "Down to the dining room"
+  },
+  {
+   "from": "dining_room",
+   "to": "general_quarters",
+   "at": [
+    -1.75,
+    2.7
+   ],
+   "label": "To the general's quarters"
+  },
+  {
+   "from": "general_quarters",
+   "to": "dining_room",
+   "at": [
+    3.2,
+    0
+   ],
+   "label": "To the dining room"
   }
  ]
 }

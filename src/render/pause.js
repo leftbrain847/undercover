@@ -15,7 +15,7 @@ export const PAUSE = {
   dragLine: 'Drag slowly off the stick to turn the camera.',
   gunLine: 'With a gun out, tap where you want to shoot. The camera button changes the view.',
   notesTitle: 'What you have heard', areasTitle: 'Your clothes get you into',
-  areaNames: { tribunal_room: 'Tribunal', holding_cell: 'Cells', jail_office: 'Jail office', kitchen: 'Kitchen', dining_room: 'Dining room', balcony: 'Balcony' },
+  areaNames: { tribunal_room: 'Tribunal', holding_cell: 'Cells', jail_office: 'Jail office', kitchen: 'Kitchen', dining_room: 'Dining room', balcony: 'Balcony', telegraph_office: 'Telegraph office', barracks: 'Barracks', card_room: 'Card room', general_quarters: "General's quarters" },
   cameraTitle: 'Camera',
   adjust: 'Adjust camera…',
   turnLabel: 'Turn speed',
