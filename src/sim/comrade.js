@@ -1,6 +1,6 @@
 // The freed comrade: he keeps up with you (your trail, at your pace), through doors and inside, and when you bring him near the
 // exit he runs for the low stretch of wall, climbs it and drops down the other side. Settings: config.js freedPrisoner.
-import { roomPath, seats } from '../town/room_walk.js';
+import { roomPath, roomOpen, seats } from '../town/room_walk.js';
 
 /** Where he climbs: the foot of the wall straight on from the exit, facing it. { x, z, heading } */
 export function climbSpot(T, entry, F) {
@@ -22,10 +22,12 @@ export function createComrade({ C, T, S, player, entry, say, together }) {
     if (p.room) p.at = seats(p.room, people).get(p.id) ?? (player.at ? { ...player.at } : null);
     speak(p, F.lines.freed);
   }
+  /** Can he walk straight from a to b? Corners a step wide are let go: your own steps cut them too. */
+  const straight = (a, b, open) => { const n = Math.ceil(flat(a, b) / 0.2); let shut = 0; for (let i = 1; i < n; i++) if (!open(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) shut++; return shut * 0.2 < 0.35; };
   /** Along his trail toward `goal` (same frame as `me`), stopping `gap` short of its end. */
-  function keepUp(p, me, goal, gap, find, cap, dt) {
+  function keepUp(p, me, goal, gap, find, open, cap, dt) {
     const tr = p.trail, last = tr.at(-1) ?? me;
-    if (flat(last, goal) > F.crumb * 5) { tr.length = 0; const pts = find(me, goal); tr.push(...(pts ?? [{ x: goal.x, z: goal.z }])); } // you came out somewhere else: a fresh way to you
+    if (flat(last, goal) > F.crumb * 5 || !straight(last, goal, open)) { tr.length = 0; const pts = find(me, goal); tr.push(...(pts ?? [{ x: goal.x, z: goal.z }])); } // you came out somewhere else, or climbed something: a fresh way to you, round it
     else if (flat(last, goal) > F.crumb) tr.push({ x: goal.x, z: goal.z });
     if (flat(me, goal) <= gap) tr.length = 0; // close enough: no need to retrace every step
     for (let i = tr.length - 1; i > 0; i--) if (flat(tr[i], me) < F.crumb * 1.2) { tr.splice(0, i); break; } // you doubled back past him
@@ -54,8 +56,8 @@ export function createComrade({ C, T, S, player, entry, say, together }) {
     }
     if (p.leaving && p.trail.length) p.leaving = false; // you went indoors before he set off: he stays with you
     if (player.room) {
-      if (p.room && together(p.room, player.room)) { if (p.at && player.at) keepUp(p, p.at, player.at, F.gapInside, (a, b) => roomPath(player.room, a, b), C.rooms.speedCap, dt); else p.moving = null; p.x = player.x; p.z = player.z; return; }
-      if (!p.room && flat(p, player) > F.gap + 0.5) { keepUp(p, p, player, 0.2, T.findPath, Infinity, dt); return; } // to the door you went in by
+      if (p.room && together(p.room, player.room)) { if (p.at && player.at) keepUp(p, p.at, player.at, F.gapInside, (a, b) => roomPath(player.room, a, b), (x, z) => roomOpen(player.room, x, z), C.rooms.speedCap, dt); else p.moving = null; p.x = player.x; p.z = player.z; return; }
+      if (!p.room && flat(p, player) > F.gap + 0.5) { keepUp(p, p, player, 0.2, T.findPath, T.walkable, Infinity, dt); return; } // to the door you went in by
       p.moving = null; if ((p.goIn += dt) < F.doorSeconds) return;
       p.goIn = 0; p.room = player.room; p.trail = []; p.at = player.at ? { ...player.at } : null; p.x = player.x; p.z = player.z; return;
     }
@@ -63,7 +65,7 @@ export function createComrade({ C, T, S, player, entry, say, together }) {
       p.moving = null; if ((p.goIn += dt) < F.doorSeconds) return; const d = p.room === 'balcony' ? player : T.room(p.room).door;
       p.goIn = 0; p.room = null; p.at = null; p.trail = []; p.x = d.x; p.z = d.z; return;
     }
-    p.goIn = 0; keepUp(p, p, player, F.gap, T.findPath, Infinity, dt);
+    p.goIn = 0; keepUp(p, p, player, F.gap, T.findPath, T.walkable, Infinity, dt);
   }
   return { start, step, foot };
 }
