@@ -1,5 +1,6 @@
 // What the renderer draws from a sim state: pure, so it is tested in node.
 import { interiorOf, ROOMS } from './rooms.js';
+import { roomOpen } from '../town/room_walk.js';
 import { wallMove } from '../../vendor/3d_engine/moves.js';
 
 /** Who is drawn: people in the player's room (or outdoors with them), not those gone through the gate. */
@@ -20,6 +21,9 @@ export function spreadOut(people, C = SPREAD) {
     out.push(q);
   } return out;
 }
+
+/** Where someone can be drawn standing, in world metres: open ground outside, open floor in the room you are in. -> (x, z) => bool. */
+export function openAt(interior, simRoom, rooms, town) { return interior ? (x, z) => { const q = rooms.toRoom(interior, { x, z }); return roomOpen(simRoom, q.x, q.z); } : town.walkable; }
 
 /** Someone going over a wall: the engine's climb at its foot, then off the top and down the far side (the wall hides the landing). Pure. */
 export function climbing(p, K = p.climb) {
