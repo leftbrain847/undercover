@@ -62,7 +62,7 @@ export function buildFx(balcony, C = PROPS.fx) {
   for (const [i, t] of C.torches.entries()) { const f = flame('torch', { seed: i + 1 }); f.position.set(...t.at); group.add(f); }
   if (balcony) {
     const e = flame('ember', { seed: 7 }); e.position.set(balcony.x + C.cigar.ember[0], balcony.y + C.cigar.ember[1], balcony.z + C.cigar.ember[2]); group.add(e);
-    const s = motesEmitter('smoke', { seed: 3 }); s.position.set(balcony.x + C.cigar.smoke[0], balcony.y + C.cigar.smoke[1], balcony.z + C.cigar.smoke[2]); group.add(s);
+    const s = motesEmitter('smoke', { seed: 3 }); s.position.set(balcony.x + C.cigar.smoke[0], balcony.y + C.cigar.smoke[1], balcony.z + C.cigar.smoke[2]); group.add(s); group.userData.cigar = [e, s];
   }
   return group;
 }

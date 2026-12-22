@@ -52,7 +52,7 @@ function groundMaterials(C, surf = null) {
   const out = {};
   for (const [slot, color] of Object.entries(C.colors)) {
     out[slot] = new THREE.MeshStandardMaterial({ color, roughness: slot === 'water' ? 0.2 : C.roughness });
-    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint }); // a textured ground slot (surfaces.js)
+    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint, gain: g.gain }); // a textured ground slot (surfaces.js)
   }
   return out;
 }
@@ -64,7 +64,7 @@ function buildingMaterials(C, surf = null) {
   const m = {};
   for (const slot of C.slots) m[slot] = std(colors[slot]);
   m.glass.transparent = true; m.glass.opacity = 0.85;
-  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint });
+  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain });
   for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle() }); return x; };
   m.sign = (c) => new THREE.MeshBasicMaterial({ color: c });
   return m;
@@ -85,8 +85,9 @@ function balcony(built, C) {
   for (let i = 0; i <= 12; i++) put(-BAL.width / 2 + (i * BAL.width) / 12, BAL.floorY, BAL.depth - 0.1, 0.12, 1.0, 0.12, '#f4ead8');
   put(0, BAL.floorY + 1.0, BAL.depth - 0.1, BAL.width + 0.2, 0.14, 0.24, '#f4ead8');
   for (const s of [-1, 1]) put(s * BAL.width / 2, BAL.floorY + 1.0, BAL.depth / 2, 0.2, 0.14, BAL.depth, '#f4ead8');
-  put(0, BAL.floorY, 0.08, 1.8, 2.6, 0.1, '#5a3a24');
-  return B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), out = B.mesh(mat()), D = createBuilder(), hang = (lx, y0, w, h, dd, c) => D.block(d.x + Math.sin(hd) * 0.08 + Math.cos(hd) * lx, y0, d.z + Math.cos(hd) * 0.08 - Math.sin(hd) * lx, w, h, dd, c, hd);
+  hang(0, BAL.floorY, 1.8, 2.6, 0.1, '#5a3a24'); for (const s of [-1, 1]) for (const y of [0.25, 1.05, 1.85]) hang(s * 0.44, BAL.floorY + y, 0.6, 0.62, 0.13, '#c9b98a'); // the French doors belong to the house and fade with it
+  out.userData.doors = D.mesh(mat()); return out;
 }
 
 /**
@@ -140,7 +141,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
     const key = pl.id, role = roleOf.get(key) ?? 'shell';
     { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading }); } // the street door, game metres, heading = outward
     if (role === 'residence') {
-      g.add(balcony(built, C));
+      const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; g.add(bg.userData.doors); // its own group: the house fades when it is in the way, the floor you stand on does not
       const d = built.door, nx = Math.sin(d.heading), nz = Math.cos(d.heading), wx = bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading), wz = bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading);
       const hd = d.heading + bl.heading, ox = Math.sin(hd), oz = Math.cos(hd);
       info.balconySpot = { x: wx - off + ox * C.balcony.depth / 2, z: wz - off + oz * C.balcony.depth / 2, y: C.balcony.floorY, heading: hd };
@@ -172,7 +173,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   }
   // props: checkpoint, sentry boxes, sandbags, flagpole, the stashes, wire on the wall top (3D_engine 1924 props)
   for (const o of town.objects) if (town.data.stashes?.[o.id]) info.stashes.push({ id: o.id, kind: town.data.stashes[o.id].kind, x: o.x, z: o.z });
-  group.add(mergedProps([...townObjects(town.data, town.U).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
+  group.add(mergedProps([...townObjects(town.data, town.U).filter((o) => !['bushes', 'sandbag_wall'].includes(o.kind)).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   group.userData.info = info;
   return { group, info, ground };
 }

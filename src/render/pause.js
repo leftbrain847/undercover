@@ -4,6 +4,7 @@
 import { CONTROLS } from './controls.js';
 import { drawPad, drawStick } from './pad_draw.js';
 import { objectiveLines } from './hud.js';
+import { sideWords } from './flick_pad.js';
 
 export const PAUSE = {
   title: 'Paused',
@@ -12,6 +13,9 @@ export const PAUSE = {
   controlsTitle: 'Controls',
   stickLine: 'Right thumb steers. Left thumb flicks anywhere off the stick.',
   dragLine: 'Drag slowly off the stick to turn the camera.',
+  gunLine: 'With a gun out, tap where you want to shoot. The camera button changes the view.',
+  notesTitle: 'What you have heard', areasTitle: 'Your clothes get you into',
+  areaNames: { tribunal_room: 'Tribunal', holding_cell: 'Cells', jail_office: 'Jail office', kitchen: 'Kitchen', dining_room: 'Dining room', balcony: 'Balcony' },
   cameraTitle: 'Camera',
   adjust: 'Adjust camera…',
   turnLabel: 'Turn speed',
@@ -51,12 +55,13 @@ export function uatOn(search, C = PAUSE) { return new URLSearchParams(search ?? 
 export function rewindTarget(nowSec, back) { return Math.max(0, Math.round((nowSec - back) * 100) / 100); }
 
 /** Build the sheet. Returns { open(), close(), get open() }. */
-export function createPause(host, { onResume, controls, cams, objectives, speed, rewind }, C = PAUSE) {
+export function createPause(host, { info, onResume, controls, cams, objectives, speed, rewind }, C = PAUSE) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const root = Object.assign(document.createElement('div'), { id: 'pause', className: 'sheet' });
   root.innerHTML = `<div class="card"><h1>${C.title}</h1><button class="resume">${C.resume}</button>
     <h2>${C.objectivesTitle}</h2><div class="objs"></div>
-    <h2>${C.controlsTitle}</h2><canvas></canvas><p>${C.stickLine}</p><p>${C.dragLine}</p>
+    <h2>${C.controlsTitle}</h2><canvas></canvas><p class="stickline"></p><p>${C.dragLine}</p><p>${C.gunLine}</p>
+    <h2>${C.areasTitle}</h2><div class="objs areas"></div><h2 class="nt">${C.notesTitle}</h2><div class="objs notes"></div>
     <h2>${C.cameraTitle}</h2><div class="cams"></div><div class="cams"><button class="adjust">${C.adjust}</button></div>
     <h2>${C.speedTitle}</h2><div class="cams speeds"></div>
     ${rewind ? `<h2>${C.rewindTitle}</h2><div class="cams rewinds"></div><label class="scrub">${C.rewindScrub}<input type="range" min="0" max="0" step="1" value="0"><span class="at"></span></label>` : ''}
@@ -67,6 +72,7 @@ export function createPause(host, { onResume, controls, cams, objectives, speed,
   const card = root.querySelector('canvas'), camRow = root.querySelector('.cams');
   let isOpen = false;
   const objs = root.querySelector('.objs');
+  const markInfo = () => { const s = info?.(); if (!s) return; const line = (t, c) => Object.assign(document.createElement('div'), { textContent: t, className: c ?? '' }); root.querySelector('.areas').replaceChildren(...(s.areas ?? []).map((a) => line(`${a.ok ? '✓' : '✗'} ${C.areaNames[a.room] ?? a.room}`, a.ok ? '' : 'failed'))); root.querySelector('.notes').replaceChildren(...(s.notes ?? []).map((t) => line(`• ${t}`))); root.querySelector('.nt').style.display = s.notes?.length ? '' : 'none'; root.querySelector('.stickline').textContent = sideWords(C.stickLine, controls.side); };
   const markObjs = () => objs.replaceChildren(...objectiveLines(objectives?.() ?? []).map((o) => Object.assign(document.createElement('div'), { className: o.status, textContent: o.text })));
   // the presets and every saved Custom view (3D_engine camera views, via main.js); the current one highlighted
   const markCam = () => camRow.replaceChildren(...cams.list().map((c) => { const b = Object.assign(document.createElement('button'), { textContent: c.label, className: c.on ? 'on' : '' }); b.onclick = () => { cams.pick(c.id); markCam(); }; return b; }));
@@ -93,12 +99,13 @@ export function createPause(host, { onResume, controls, cams, objectives, speed,
     const k = Math.min(1, w / C.cardWidthPx), lw = w / k, lh = h / k; // drawn at the game's size, shrunk to fit a narrow card
     x.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
     const ready = { up: true, down: true, left: true, right: true };
-    drawPad(x, { x: lw * 0.37, y: lh / 2 }, { ready, labels: true });
-    drawStick(x, { x: lw * 0.83, y: lh / 2 - 8 }, null, { label: 'Steer' });
+    const left = controls.side === 'stickLeft'; // drawn on the sides they are on
+    drawPad(x, { x: lw * (left ? 0.63 : 0.37), y: lh / 2 }, { ready, labels: true });
+    drawStick(x, { x: lw * (left ? 0.17 : 0.83), y: lh / 2 - 8 }, null, { label: 'Steer' });
   }
   const api = {
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; side.checked = controls.side === 'stickLeft'; markObjs(); markSpeed(); markScrub(); markCam(); drawCard(); },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; side.checked = controls.side === 'stickLeft'; markObjs(); markInfo(); markSpeed(); markScrub(); markCam(); drawCard(); },
     close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
     toggle() { isOpen ? api.close() : api.open(); },
     /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */

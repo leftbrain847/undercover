@@ -20,6 +20,9 @@ export const PLACES = {
  * below the camera button, and from the pad's side edge to the screen's midline. The side swap mirrors it (the zone follows
  * the pad). The stick, camera button and pause keep their own footprints and win where they overlap.
  */
+/** A tap on the view: how far (px) and how long (ms) a finger may stray and still be a tap. */
+export const TAP = { px: 12, ms: 320 };
+
 export const PAD_ZONE = { belowCameraGapPx: 6, midlineFrac: 0.5 };
 
 /** The zone as a rect { minX, maxX, minY, maxY } (px) for the current places and screen, or null without a screen size. Pure. */
@@ -44,6 +47,7 @@ export function ownerAt(p, places, C = PLACES, screen = null) {
 
 /**
  * The router. hooks: { stick(v, knob|null), flick(arm), camera(), pause(), viewDown(t), viewTurn(dxPx), viewEnd(totalDxPx, ms) }.
+ * viewTilt(dyPx): the drag's up and down; viewTap(x, y): a touch on no control that came up where it went down.
  * places(): the controls' current spots. Feed it down / move / up / cancel for every pointer.
  */
 export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK, screen = () => null }) {
@@ -61,20 +65,20 @@ export function createTouchRouter({ places, hooks, stick = PAD_STICK_LOOK, scree
       else if (owner === 'pad') owners.set(id, { owner, samples: [{ x, y, at: t }] });
       else if (owner === 'camera') { owners.set(id, { owner }); hooks.camera?.(); }
       else if (owner === 'pause') { owners.set(id, { owner }); hooks.pause?.(); }
-      else { owners.set(id, { owner: 'view', x0: x, last: x, t0: t }); hooks.viewDown?.(t); }
+      else { owners.set(id, { owner: 'view', x0: x, y0: y, last: x, lastY: y, t0: t }); hooks.viewDown?.(t); }
       return owner;
     },
     move(id, x, y, t = 0) {
       const o = owners.get(id); if (!o) return;
       if (o.owner === 'stick') stickAt(x, y);
       else if (o.owner === 'pad') o.samples.push({ x, y, at: t });
-      else if (o.owner === 'view') { if (x !== o.last) hooks.viewTurn?.(x - o.last); o.last = x; }
+      else if (o.owner === 'view') { if (x !== o.last) hooks.viewTurn?.(x - o.last); if (y !== o.lastY) hooks.viewTilt?.(y - o.lastY); o.last = x; o.lastY = y; }
     },
     up(id, x, y, t = 0) {
       const o = owners.get(id); if (!o) return; owners.delete(id);
       if (o.owner === 'stick') { stickId = null; hooks.stick?.({ x: 0, y: 0, m: 0 }, null); }
       else if (o.owner === 'pad') { o.samples.push({ x, y, at: t }); const arm = classifyFlick(o.samples); if (arm) hooks.flick?.(arm); }
-      else if (o.owner === 'view') hooks.viewEnd?.(x - o.x0, t - o.t0);
+      else if (o.owner === 'view') { hooks.viewEnd?.(x - o.x0, t - o.t0); if (Math.hypot(x - o.x0, y - o.y0) <= TAP.px && t - o.t0 <= TAP.ms) hooks.viewTap?.(x, y); }
     },
     /** a cancelled touch (a system swipe): the stick lets go, a flick never fires, the camera keeps what it turned */
     cancel(id) {

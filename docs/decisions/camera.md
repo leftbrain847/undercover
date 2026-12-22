@@ -15,3 +15,7 @@ ease-behind-his-facing (`autoYaw`) still applies. Rooms keep the engine's fixed 
 
 ## Steady chase is the default; auto camera v2 is off (J, 2026-12-21, from a screen recording)
 Since #89 the camera sat high and far (hero tiny), re-aimed to each street every couple of seconds, snapped at crossings and pulled back with speed, so the player could not keep bearings. J's call: the default is a steady chase view, low and close behind the hero (the shoulder preset), turning only with his heading, eased (`CAMERA.chase.tauS` = 0.45 s, `chaseStep` in `controls.js`). The engine's auto camera v2 (street-following, crossroad snaps, speed pull-back, focus lean) is kept, not deleted, behind `CAMERA.autoV2.enabled` (`src/render/config.js`, false); when on, its speed pull-back is capped at `pullMax` 1.1x. The camera button's views and the touch rule are unchanged. Test: `tests/controls.test.mjs` (10 s down a street stays within 10 degrees of behind the hero, no snap).
+
+## Inside buildings (2026-12-22)
+The fixed whole-room view is gone. Each outdoor view has an indoor one (`CONTROLS.cams.in_*`): the closest follows behind you under the ceiling. With a gun out the
+view starts in first person; the camera button still goes round the others. See [stage.md](stage.md).

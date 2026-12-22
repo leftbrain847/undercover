@@ -16,6 +16,8 @@ export const OBJECTS = {
   custom: {
     stash_crate_big: { prop: 'stash_crate', scale: 1.5, footprint: [1.2, 1.2], height: 1.2, solid: true },
     line_post: { own: true, footprint: [0.3, 0.3], height: 2.5, solid: true }, // a washing-line post (src/render/town_fx.js draws the post, the rope and the washing)
+    // the garrison's own pieces: drawn by src/render/courtyard.js on 3D_engine's kits/1924/regime_dressing.js
+    salute_cannon: { own: true, footprint: [1.4, 2.4], height: 1.2, solid: true }, ammo_stack: { own: true, footprint: [1.95, 0.6], height: 0.7, solid: true }, string_pole: { own: true, footprint: [0.2, 0.2], height: 4.6, solid: true }, firing_wall: { own: true, footprint: [6, 0.35], height: 2.6, solid: true },
     ...streetKinds(),
     st_cart: { own: true, ...STREET_CART, solid: true }, // a parked horse cart
     fountain: { own: true, footprint: [3, 3], height: 0.9, solid: true }, // the plaza fountain: drawn by src/render/town_fx.js (stone basin and water), not an engine prop; solid, so the walk grid goes round it, and low enough to see over
