@@ -18,7 +18,7 @@ const step = (sim, seconds, dt = 0.2) => { const out = { log: [], talks: [], noi
 const offer = (sim, type) => sim.nearby().find((n) => n.type === type);
 /** Stand just behind someone outdoors. */
 const behind = (sim, id, d = 1) => { const p = who(sim, id); sim.teleport({ x: p.x - Math.sin(p.heading) * d, z: p.z - Math.cos(p.heading) * d }); return p; };
-const aimAt = (sim, id, y = 1.2) => { const p = who(sim, id), me = sim.state.player, o = { x: me.x, y: 1.5, z: me.z }, dx = p.x - o.x, dy = y - o.y, dz = p.z - o.z, L = Math.hypot(dx, dy, dz); return { type: 'fire', ray: { o, d: { x: dx / L, y: dy / L, z: dz / L } }, targets: sim.state.people.filter((q) => !q.room).map((q) => ({ id: q.id, x: q.x, y: 0, z: q.z })) }; };
+const aimAt = (sim, id, y = 1.2) => { const p = who(sim, id), me = sim.state.player, o = { x: me.x, y: 1.5, z: me.z }, dx = p.x - o.x, dy = y - o.y, dz = p.z - o.z, L = Math.hypot(dx, dy, dz); return { type: 'fire', ray: { o, d: { x: dx / L, y: dy / L, z: dz / L } }, targets: [{ id, x: p.x, y: 0, z: p.z }] }; }; // only him: nobody else strays into this test's line
 /** Down a man alone, take his gun. */
 function armed(sim, id = 'gate_guard_1') { sim.debug({ invisible: true }); sim.tick(0.2); behind(sim, id); assert.ok(sim.act(offer(sim, 'knockout')), 'tackled'); step(sim, 1.6); assert.ok(sim.act(offer(sim, 'take_gun')), 'gun taken'); return sim; }
 
@@ -32,7 +32,7 @@ test('privates carry rifles, officers pistols, and the pad offers the gun off a 
 
 test('a shot along the ray hits who it crosses: body kills, legs put him down alive; it empties the gun', () => {
   const sim = armed(play()), t = who(sim, 'door_guard'); sim.teleport({ x: t.x + Math.sin(t.heading) * 5, z: t.z + Math.cos(t.heading) * 5 });
-  { const a = aimAt(sim, 'door_guard', 0.5); a.targets = a.targets.filter((q) => q.id === 'door_guard'); sim.act(a); } let p = who(sim, 'door_guard'); assert.ok(p.alive && !p.conscious, `legs: down, alive`);
+  sim.act(aimAt(sim, 'door_guard', 0.5)); let p = who(sim, 'door_guard'); assert.ok(p.alive && !p.conscious, `legs: down, alive`);
   assert.equal(sim.act(aimAt(sim, 'colonel')), false, 'the bolt needs a moment'); step(sim, 1.2);
   const c = who(sim, 'major'); sim.teleport({ x: c.x, z: c.z + 5 }); sim.act(aimAt(sim, 'major')); p = who(sim, 'major'); assert.equal(p.alive, false);
   const s = sim.state; assert.equal(s.player.gun.rounds, 3); assert.equal(s.shots.filter((q) => q.by === 'player').length >= 1, true);
