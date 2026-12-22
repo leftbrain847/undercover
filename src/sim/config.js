@@ -92,7 +92,7 @@ export const SIM = {
   regen: { after: 0, every: 0 }, // s unseen before a heart comes back, s per heart (0: never)
   joined: [], // sim rooms that are one room to stand in (the jail's office and its cell)
   hide: { on: false, reach: 2.4, checkChance: 0.35, freshSeconds: 20 }, // hiding yourself: m to a hiding place; how likely a searcher who gets there finds you while the trail is fresh
-  noise: { on: false, every: 0.5, sprint: 7, jog: 3, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look
+  noise: { on: false, every: 0.5, sprint: 9, jog: 4, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look
   staged: { on: false, toLockdown: 5, searchers: 4, lookSeconds: 3, wakeSeconds: 6 }, // alarm -> hunting (guards converge) -> lockdown (shots, the leadership runs) after this many seconds of being seen; a found man is woken
   talk: { on: false, reach: 11, lineSeconds: 3.4 }, // overheard talk: m, s per line
   path: { every: 2 }, // s between the marks of your path (the end report)

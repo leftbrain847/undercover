@@ -213,7 +213,8 @@ function buildSim(opts, C) {
   function noise(kind, radius, at = player) {
     if (!C.noise.on) return; const r = loud() ? Math.min(radius, C.guns.coveredNoise) * 0.6 : radius, n = { kind, x: at.x, z: at.z, room: at.room ?? null, radius: r }; S.noises.push(n);
     if (n.room) return; // inside, everyone in the room sees you anyway; the walls keep the sound in
-    const ears = people.filter((o) => active(o) && !o.room && !o.vip && o.role !== 'prisoner' && o.role !== 'bodyguard' && o.role !== 'escort' && o.id !== player.carrying && sees(o, player) === Infinity);
+    const saw = new Set(witnesses().map((o) => o.id)); // whoever sees you reacts to that instead
+    const ears = people.filter((o) => active(o) && !o.room && !o.vip && o.role !== 'prisoner' && o.role !== 'bodyguard' && o.role !== 'escort' && o.id !== player.carrying && !saw.has(o.id));
     for (const h of heardBy(n, ears, { muffled: (a, b) => !lineClear(a, b) })) {
       const o = byId[h.id]; if (o.override || o.challenge || S.combat) continue;
       if (h.loud < C.noise.notice) { o.heading = headingTo(o, n); continue; }
