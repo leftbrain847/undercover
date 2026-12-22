@@ -8,16 +8,17 @@ export const STICK = E.PAD_STICK_LOOK;
 export const LAYOUT = E.PAD_LAYOUT;
 
 /** The four arms: the word shown when it fires, the sim action types it can do (first match wins). */
+// ▶: a gun in your hands goes away before you rig, hide or go through anything (you need the hands)
 export const PAD_ARMS = E.padArms([
   { arm: 'up', label: 'Tackle', types: ['knockout', 'eliminate'] },
   // J (2026-12-20): down engages: an item (pick up a bottle, pour) or a body (drag); down again releases what you drag
   { arm: 'down', label: 'Engage', types: ['hide_body', 'drop', 'use_item', 'pick_up', 'drag'] },
   { arm: 'left', label: 'Take outfit', types: ['dress_comrade', 'take_outfit'] },
-  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'take_gun', 'sabotage', 'come_out', 'pass', 'hide_self', 'enter', 'exit', 'vault', 'holster', 'draw'] },
+  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'take_gun', 'come_out', 'exit', 'holster', 'sabotage', 'pass', 'hide_self', 'enter', 'vault', 'draw'] },
 ]);
 
 /** The word that flashes over the pad when an entry fires (the arm's own word if none). */
-export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', dress_comrade: 'Dress comrade', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out', vault: 'Climb', take_gun: 'Take gun', holster: 'Gun away', draw: 'Draw gun', hide_self: 'Hide', come_out: 'Come out', sabotage: 'Loosen', pass: 'Go through' };
+export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', dress_comrade: 'Dress comrade', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out', vault: 'Climb', take_gun: 'Take gun', holster: 'Gun away', draw: 'Draw gun', hide_self: 'Hide', come_out: 'Come out', sabotage: 'Rig it', pass: 'Go through' };
 
 export const armWords = (targets) => E.armWords(targets, PAD_ARMS, FIRE_WORDS);
 export const fireWord = (entry, arm) => E.fireWord(entry, arm, PAD_ARMS, FIRE_WORDS);

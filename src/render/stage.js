@@ -36,14 +36,14 @@ export const STAGE = {
   shake: { hurt: 0.05, own: 0.03, fade: 7 },
 };
 
-export function createStage({ scene, renderer, sun, hemi, town, town3d, interiors, sim }, C = STAGE) {
+export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, interiors, sim }, C = STAGE) {
   const day = createDaySky(DAY_LIGHT.dusk.map((k) => ({ ...k, fill: [k.fill[0], k.fill[1], k.fill[2] * (1 + (C.nightFill - 1) * k.night)] })), { sun, hemi, scene }); scene.add(day.dome); scene.background = null;
   const pool = createLightPool({ count: C.lights.count }); scene.add(pool.group);
   const roof = createRoofLift(), cones = createSightCones(C.sight), rings = createNoiseRings(), marks = createOverheadMarks(), talk = createSpeechBubbles(), shots = createShotFx(), works = createFireworks();
   const bang = createBang(), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; let fell = 0;
   const hills = createHorizon({ ...C.horizon, center: { x: (P0.x0 + P0.x1) / 2, z: (P0.z0 + P0.z1) / 2 } });
   scene.add(yard.group, hills.mesh);
-  globalThis.addEventListener?.('pointerdown', () => bang.resume(), { passive: true });
+  for (const k of ['pointerdown', 'pointerup', 'touchend']) globalThis.addEventListener?.(k, () => bang.resume(), { passive: true }); // Safari only counts some of these as a touch that may start sound
   scene.add(cones.mesh, rings.group, marks.group, talk.group, shots.group, works.group);
 
   // lamps: the wall lanterns by the street doors and the street lamps; a room's bulbs give up their own lights to the pool
@@ -74,11 +74,17 @@ export function createStage({ scene, renderer, sun, hemi, town, town3d, interior
   const haloMat = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, 'rgba(255,240,205,.75)'); g.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: C.halo.color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); })();
   const halos = new THREE.Group(); if (haloMat) for (const o of town.objects) if (o.kind === 'st_lamp') { const q = new THREE.Sprite(haloMat); q.position.set(o.x, town.surfaceY(o.x, o.z) + C.halo.y, o.z); q.scale.setScalar(C.halo.size); halos.add(q); } scene.add(halos);
+  const wallOf = new Map(town3d.info.buildings.map((b) => { let m = null; b.group.traverse((o) => { if (o.name === 'walls') m ??= Array.isArray(o.material) ? o.material[0] : o.material; }); return [b.key, m]; })); // a building's wall material: how solid it is drawn
   let frames = 0, sweep = 0; const thin = () => { if (sweep >= 6) return; sweep++; town3d.group.traverse((o) => { if (o.isMesh && o.castShadow && C.shadows.skip.test(o.name)) o.castShadow = false; }); }; // props arrive after the first frames, so look a few times
   let open = null, shake = 0, night = 0; const v = new THREE.Vector3(), a = new THREE.Vector3();
   const watching = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.hidden && p.role !== 'prisoner';
   return {
     day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
+    /** Behind the loading screen: build the shaders the rooms, shots and rings need, so walking in or firing never stalls. */
+    warm() {
+      const hidden = [], show = (o) => o.traverse((q) => { if (!q.visible) { hidden.push(q); q.visible = true; } }); for (const g of Object.values(interiors.groups)) show(g); for (const g of [shots.group, rings.group, works.group, cones.mesh, marks.group]) show(g);
+      try { renderer.compile(scene, camera); } catch (e) { console.warn('warm-up skipped', e); } for (const q of hidden) q.visible = false;
+    },
     /**
      * s: the sim's state; f: { dt, now, interior, people (as drawn: x, z, y, id), me, camera, crowd (the real bodies: head, muzzle), first }.
      */
@@ -114,6 +120,7 @@ export function createStage({ scene, renderer, sun, hemi, town, town3d, interior
         bang.play(q.gun === 'pistol' ? 'pistol' : 'rifle', { distance: q.by === 'player' ? 0 : Math.hypot(from.x - me.x, from.z - me.z) });
         shake = Math.max(shake, q.by === 'player' ? C.shake.own : q.hit ? C.shake.hurt : 0);
       }
+      yard.onWalls((k) => { const m = wallOf.get(k); return !m || !m.transparent || m.opacity > 0.55; });
       yard.group.visible = !interior; // indoors the camera can stand out past the front wall, among the posters
       yard.update(dt, night, s, (m, burst) => { // the salute, or the accident
         pool.flash({ x: m.x, y: m.y, z: m.z, intensity: burst ? 90 : 55, seconds: 0.18 }); shots.fire(m, { x: m.x + (m.x - yard.cannon.group.position.x) * 5, y: m.y + 0.4, z: m.z + (m.z - yard.cannon.group.position.z) * 5 }, { hit: 'wall' }); const d = Math.hypot(m.x - me.x, m.z - me.z); bang.play('cannon', { distance: d * 0.5 }); shake = Math.max(shake, d < 25 ? 0.09 : 0.03);
