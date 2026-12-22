@@ -33,3 +33,4 @@ After the day, changes refresh the living version instead (never a new snapshot)
 ```
 node scripts/snapshot.mjs <page.html> --live    # live/<Project>.html; the homepage tile opens it
 ```
+The tile's picture and clip come from `demo/tile.html`, recorded play. Record it again when the look changes: `node demo/make_tile.mjs`.
