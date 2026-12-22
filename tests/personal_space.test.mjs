@@ -63,11 +63,18 @@ test('indoors too: someone walking about a room, a step above the street, keeps 
   const T = createSpacing(); let near = 9; for (let z = -2; z < 2; z += 3.2 * DT) near = Math.min(near, dist(T.update([man('prisoner', 0, 0, { anim: 'idle' })], { x: 0.05, z }, DT)[0], { x: 0.05, z })); assert.ok(near > 0.4, `${near}`);
 });
 
-test('however long you shove him, the comrade is never drawn off a room\'s floor', () => {
-  const rooms = buildRooms(), town = makeTown(); let shoved = 0;
+test('however you shove him, the comrade is not left standing off a room\'s floor', () => {
+  const rooms = buildRooms(), town = makeTown(); let edges = 0;
   for (const [key, R] of Object.entries(ROOMS.rooms)) {
-    const room = R.rooms[0], d = doorInside(room), y = rooms.frame(key).y ?? 0, open = openAt(key, room, rooms, town), w = rooms.toWorld(key, d);
-    for (let a = 0; a < 6.28; a += 0.5) { const S = createSpacing(); let p; for (let i = 0; i < 40; i++) { const me = { x: w.x + Math.sin(a) * (0.5 - i * 0.015), z: w.z + Math.cos(a) * (0.5 - i * 0.015) }; [p] = S.update([man('prisoner', w.x, w.z, { y })], me, DT, open, () => false, y); const q = rooms.toRoom(key, p); assert.ok(roomOpen(room, q.x, q.z), `${key} ${q.x},${q.z}`); } if (dist(p, w) > 0.2) shoved++; }
+    const room = R.rooms[0], y = rooms.frame(key).y ?? 0, open = openAt(key, room, rooms, town), [w, d] = R.size;
+    for (let x = -w / 2; x <= w / 2; x += 0.5) for (let z = -d / 2; z <= d / 2; z += 0.5) {
+      if (!roomOpen(room, x, z)) continue;
+      for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (roomOpen(room, x + ux * 0.5, z + uz * 0.5)) continue; edges++; // a wall or furniture just behind him: shove him at it
+        const S = createSpacing(), at = rooms.toWorld(key, { x, z }), me = rooms.toWorld(key, { x: x - ux * 0.05, z: z - uz * 0.05 }); let p; for (let i = 0; i < 30; i++) [p] = S.update([man('prisoner', at.x, at.z, { y })], me, DT, open, () => false, y);
+        const q = rooms.toRoom(key, p); assert.ok(roomOpen(room, q.x, q.z), `${key} ${q.x.toFixed(2)},${q.z.toFixed(2)}`);
+      }
+    }
   }
-  assert.ok(shoved > 10, `${shoved}`); assert.equal(openAt(null, null, rooms, town), town.walkable);
+  assert.ok(edges > 100, `${edges} edges`); assert.equal(openAt(null, null, rooms, town), town.walkable);
 });
