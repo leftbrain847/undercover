@@ -7,6 +7,11 @@ import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
 import { SIM, mergeConfig } from './config.js';
 import { perimeterExit, startSpot } from './perimeter.js';
+import TALK from '../../data/talk.json' with { type: 'json' };
+import { challengesDone } from './challenges.js';
+import { shotHit, hitChance } from '../../vendor/3d_engine/shooter.js';
+import { heardBy } from '../../vendor/3d_engine/noise.js';
+import { searchPlan } from '../../vendor/3d_engine/alert_stages.js';
 
 const DEG = Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -26,6 +31,7 @@ function buildSim(opts, C) {
     log: [], fired: new Set(), causes: [], // causes: the run's cause chain for over.recap
     alertness: 0, // bodies found so far (capped): makes everyone quicker to notice
     flow: { count: 0, left: 0, best: 0 }, // consecutive clean actions, and seconds until it lapses
+    lastSeen: null, seenFor: 0, unseenFor: 0, loudUntil: 0, noises: [], shots: [], talks: [], known: new Set(day.known ?? []), notes: [], talkOn: null, talkDone: new Set(), path: [], marks: [], stepAt: 0, sabotaged: new Set(), worn: new Set(), wakes: [],
     stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
   };
   const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
@@ -40,7 +46,7 @@ function buildSim(opts, C) {
     return {
       ...d, x: at.x, z: at.z, room: at.room, heading: 0, anim: 'idle', moving: null,
       alive: true, conscious: true, hidden: false, found: false, accident: false, boarded: false, freed: false, escaped: false,
-      suspicion: 0, alarmed: false, challenge: null, fireIn: 0, carries: [...(d.carries ?? [])], weapon: d.armed ?? null,
+      suspicion: 0, alarmed: false, challenge: null, fireIn: 0, carries: [...(d.carries ?? [])], weapon: d.armed ?? null, sidearm: d.sidearm ?? C.guns.sidearm[d.outfit] ?? null,
       beat: -1, task: null, override: null, killedBy: null,
     };
   });
@@ -54,13 +60,22 @@ function buildSim(opts, C) {
   const start = place(day.player.start);
   const spawn = day.player.start === 'entry' ? startSpot(T, entry, C.perimeter.startOnStreetM) : { x: start.x, z: start.z, heading: Math.PI }; // on a street, facing into town
   const player = { x: spawn.x, z: spawn.z, room: start.room, heading: spawn.heading, outfit: day.player.outfit, hp: day.player.hp ?? C.combat.playerHp,
-    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null, at: null };
+    items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null, at: null, hiding: null, hidAt: -Infinity, drawn: true, coolIn: 0, hurtAt: -Infinity, hot: 0 };
+  const from = opts.start ? (day.starts ?? []).find((q) => q.id === opts.start) : null; // another way in (unlocked by challenges)
+  if (from) { const at = place(from.at); Object.assign(player, { x: at.x, z: at.z, room: at.room, outfit: from.outfit ?? player.outfit }); }
   if (player.room) player.at = doorInside(player.room);
+  S.worn.add(player.outfit);
 
+  /** Two sim rooms you can stand in together (the jail's office and its cell). */
+  const together = (a, b) => a === b || (!!a && !!b && C.joined.some((g) => g.includes(a) && g.includes(b)));
   const down = (p) => !p.alive || !p.conscious;
   const active = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.seized; // seized: mid-takedown
   const heldItem = () => (player.held ? itemById[player.held] ?? null : null);
-  const holdingGun = () => heldItem()?.kind === 'gun';
+  const holdingGun = () => heldItem()?.kind === 'gun' && player.drawn;
+  const gunHeld = () => (heldItem()?.kind === 'gun' ? heldItem() : null);
+  const gunSpec = (i) => C.guns[i?.gun ?? 'rifle'];
+  const loud = () => S.t < S.loudUntil;
+  const mark = (kind) => S.marks.push({ min: +(S.t / 60).toFixed(2), kind, x: +player.x.toFixed(1), z: +player.z.toFixed(1) });
 
   // ---------------------------------------------------------------- movement
   function routeTo(p, loc, speed, anim, onArrive) {
@@ -156,7 +171,8 @@ function buildSim(opts, C) {
   /** Can observer o see a thing at {x, z, room}? Returns the distance (Infinity if not). */
   function sees(o, at) {
     if (!active(o) || o.role === 'prisoner') return Infinity;
-    if (o.room || at.room) return o.room === at.room ? 2 : Infinity; // rooms are small: everyone in one sees everyone
+    if (at === player && player.hiding) return Infinity;
+    if (o.room || at.room) return together(o.room, at.room) ? 2 : Infinity; // rooms are small: everyone in one sees everyone
     const d = dist(o, at);
     if (d > C.vision.range * (at === player && player.gait === 'crouch' ? C.crouch.noticeMult : 1)) return Infinity; // crouching shortens how far you are noticed
     if (d > 1.2 && angleDiff(headingTo(o, at), o.heading) > (C.vision.fovDeg / 2) * DEG) return Infinity;
@@ -172,12 +188,79 @@ function buildSim(opts, C) {
     say(`${o.name}: ${why}`);
     cause('spotted', fill(C.recap.spotted, { who: o.name, why: C.recap.reasons[reason] ?? C.recap.reasons.other }));
     cause('alarm', C.recap.alarm);
+    mark('spotted'); S.lastSeen = { x: player.x, z: player.z, room: player.room };
+    if (C.staged.on) { if (reason === 'gunfire') enterCombat(); else hunt(S.lastSeen); return; }
     if (o.weapon) enterCombat(); else raiseSearch();
   }
   const raiseSearch = () => { if (!S.combat) S.searchLeft = C.alert.searchSeconds; };
+  // ---------------------------------------------------------------- staged alerts: hunting, searches, waking
+  const isGuard = (p) => p.role === 'guard' && !!p.weapon && !p.vip;
+  /** Hunting: the clock starts again and the nearest guards share the places near the trouble (3D_engine alert_stages.js). */
+  function hunt(at) {
+    raiseSearch(); if (S.combat || !at) return;
+    const spots = [...Object.entries(stashes).filter(([k, st]) => !k.startsWith('$') && !st.room).map(([key]) => ({ key, ...T.where(key) })), ...Object.keys(rooms).filter(isRoom).map((key) => ({ key: `door:${key}`, ...T.room(key).door }))];
+    const plan = searchPlan({ searchers: people.filter((p) => active(p) && isGuard(p) && !p.room), last: at, spots }, { searchers: C.staged.searchers, spotsEach: 3, within: 45 });
+    for (const j of plan) { const p = byId[j.id]; p.override = 'search'; p.patrol = null; p.jobs = [{ x: at.x, z: at.z }, ...j.spots.map((k) => ({ key: k, ...spots.find((q) => q.key === k) }))]; nextJob(p); }
+  }
+  function nextJob(p) {
+    const j = p.jobs?.shift(); if (!j) { p.override = null; p.beat = -1; p.task = null; p.anim = 'idle'; return; }
+    p.task = { kind: 'route', pts: T.findPath({ x: p.x, z: p.z }, j), i: 1, speed: 'run', anim: 'look', loc: null, onArrive: (q) => {
+      if (player.hiding && j.key === player.hiding && S.t - player.hidAt < C.hide.freshSeconds && rand() < C.hide.checkChance) { player.hiding = null; alarm(q, 'Got you! Come out of there!', 'other'); }
+      q.anim = 'look'; q.task = { kind: 'wait', left: C.staged.lookSeconds, then: () => nextJob(q) };
+    } };
+  }
+  /** A sound: who hears it turns to look, and goes to see when it was loud enough. */
+  function noise(kind, radius, at = player) {
+    if (!C.noise.on) return; const r = loud() ? Math.min(radius, C.guns.coveredNoise) * 0.6 : radius, n = { kind, x: at.x, z: at.z, room: at.room ?? null, radius: r }; S.noises.push(n);
+    if (n.room) return; // inside, everyone in the room sees you anyway; the walls keep the sound in
+    const ears = people.filter((o) => active(o) && !o.room && !o.vip && o.role !== 'prisoner' && o.role !== 'bodyguard' && o.role !== 'escort' && o.id !== player.carrying && sees(o, player) === Infinity);
+    for (const h of heardBy(n, ears, { muffled: (a, b) => !lineClear(a, b) })) {
+      const o = byId[h.id]; if (o.override || o.challenge || S.combat) continue;
+      if (h.loud < C.noise.notice) { o.heading = headingTo(o, n); continue; }
+      o.override = 'investigate'; o.suspicion = Math.max(o.suspicion, 0.25); const spot = T.nearest(n.x, n.z);
+      o.task = { kind: 'route', pts: T.findPath({ x: o.x, z: o.z }, spot), i: 1, speed: 'walk', anim: 'look', loc: null, onArrive: (q) => { q.anim = 'look'; q.task = { kind: 'wait', left: C.noise.look, then: () => { q.override = null; q.beat = -1; q.anim = 'idle'; } }; } };
+    }
+  }
+  function stepSystems(dt) {
+    player.coolIn = Math.max(0, player.coolIn - dt);
+    if (S.t - (S.pathAt ?? -Infinity) >= C.path.every) { S.pathAt = S.t; S.path.push([+player.x.toFixed(1), +player.z.toFixed(1)]); }
+    if (C.noise.on && (player.gait === 'sprint' || player.gait === 'jog') && S.t - S.stepAt >= C.noise.every) { S.stepAt = S.t; noise('step', C.noise[player.gait]); }
+    // seen or not: the trail, the way to lockdown, and hearts coming back
+    const seen = witnesses().filter((o) => o.alarmed || S.combat || S.searchLeft > 0), armed = seen.filter((o) => o.weapon);
+    if (seen.length) { S.lastSeen = { x: player.x, z: player.z, room: player.room }; S.unseenFor = 0; } else S.unseenFor += dt;
+    if (C.staged.on && !S.combat && armed.some((o) => o.alarmed)) { S.seenFor += dt; S.searchLeft = C.alert.searchSeconds; for (const o of armed) if (o.alarmed && o.role !== 'bodyguard' && !o.room) { o.override = 'search'; o.jobs = []; o.task = { kind: 'route', pts: T.findPath(o, player), i: 1, speed: 'run', anim: 'ready', loc: null, onArrive: (q) => { q.anim = 'ready'; q.task = { kind: 'wait', left: 1, then: () => nextJob(q) }; } }; } if (S.seenFor >= C.staged.toLockdown) enterCombat(); }
+    else if (C.staged.on && !S.combat) S.seenFor = Math.max(0, S.seenFor - dt * 0.5);
+    if (C.staged.on && !S.combat && S.searchLeft <= 0 && S.hunted) { S.hunted = false; for (const o of people) if (o.alarmed) { o.alarmed = false; o.suspicion = Math.min(o.suspicion, 0.4); } say('They give up the search. Everyone breathes out.'); }
+    if (S.searchLeft > 0) S.hunted = true;
+    if (C.regen.every && player.hp < (day.player.hp ?? C.combat.playerHp) && !player.dead && S.t - player.hurtAt >= C.regen.after && S.t - (player.healAt ?? 0) >= C.regen.every) { player.hp++; player.healAt = S.t; }
+    for (const w of [...S.wakes]) { const b = byId[w.id], o = byId[w.by]; if (!o || !active(o) || b.hidden || !b.alive || b.conscious || player.carrying === b.id) { S.wakes.splice(S.wakes.indexOf(w), 1); if (o?.override === 'waking') { o.override = null; o.beat = -1; } continue; } if ((w.left -= dt) <= 0) { b.conscious = true; b.found = false; b.suspicion = 0; b.beat = -1; b.task = null; b.anim = 'idle'; b.weapon = null; say(`${o.name} brings ${b.name} round.`); o.override = null; o.beat = -1; S.wakes.splice(S.wakes.indexOf(w), 1); } }
+    if (C.pursue && S.combat && S.lastSeen) for (const o of people) {
+      if (!active(o) || !isGuard(o) || o.room || sees(o, player) < Infinity) continue;
+      if (o.override !== 'pursue' || !o.task || S.t - (o.pursueAt ?? 0) > 3) { o.override = 'pursue'; o.pursueAt = S.t; const j = T.nearest(S.lastSeen.x + (rand() - 0.5) * 8, S.lastSeen.z + (rand() - 0.5) * 8); o.task = { kind: 'route', pts: T.findPath({ x: o.x, z: o.z }, j), i: 1, speed: 'run', anim: 'ready', loc: null }; }
+    }
+    stepTalk(dt);
+  }
+  // ---------------------------------------------------------------- overheard talk (data/talk.json): lines between people near you, and what you learn
+  const learn = (ids) => { for (const id of ids ?? []) S.known.add(id); };
+  function stepTalk(dt) {
+    if (!C.talk.on) return; const min = S.t / 60;
+    const near = (p) => p && active(p) && !p.challenge && (player.room || p.room ? together(p.room, player.room) : dist(p, player) <= C.talk.reach);
+    if (!S.talkOn) {
+      if (S.combat || S.searchLeft > 0) return;
+      const sc = TALK.scenes.find((q) => !S.talkDone.has(q.id) && min >= q.from && min <= q.until && q.lines.every((l) => active(byId[l.who] ?? {})) && q.lines.some((l) => near(byId[l.who]))); if (!sc) return;
+      S.talkOn = { sc, i: -1, left: 0 };
+    }
+    const K = S.talkOn; if ((K.left -= dt) > 0) return;
+    if (!K.sc.lines.some((l) => near(byId[l.who])) || S.combat) { S.talkOn = null; return; } // walked away: they start again next time
+    const l = K.sc.lines[++K.i];
+    if (!l) { S.talkOn = null; S.talkDone.add(K.sc.id); learn(K.sc.learn); if (K.sc.note) { S.notes.push(K.sc.note); say(`Noted: ${K.sc.note}`); } return; }
+    K.left = C.talk.lineSeconds; const who = byId[l.who]; who.talking = S.t + C.talk.lineSeconds; S.talks.push({ id: l.who, text: l.text, seconds: C.talk.lineSeconds });
+  }
+
   function enterCombat() {
     if (S.combat) return;
     S.combat = true; S.searchLeft = 0;
+    mark('lockdown'); for (const o of people) if (o.weapon) o.fireIn = Math.max(o.fireIn, C.aimSeconds);
     say('Shots and shouting: the leadership is being rushed to the truck!'); cause('combat', C.recap.combat);
     for (const p of people) if (p.vip && active(p)) { p.override = 'evac'; routeTo(p, 'truck', 'run', 'idle', (q) => { q.boarded = true; }); }
   }
@@ -232,7 +315,7 @@ function buildSim(opts, C) {
         b.found = true;
         if (b.accident) { say(`${o.name} finds ${b.name}. A terrible accident, surely.`); break; }
         S.stats.bodiesFound++; S.alertness = Math.min(C.suspicion.alertnessMax, S.alertness + 1);
-        say(`${o.name} finds ${b.name}! Everyone's on edge now.`); cause('body', fill(C.recap.body, { who: o.name, body: b.name })); raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
+        say(`${o.name} finds ${b.name}! Everyone's on edge now.`); cause('body', fill(C.recap.body, { who: o.name, body: b.name })); if (C.staged.on) { hunt({ x: b.x, z: b.z }); if (b.role !== 'target' && b.alive && o.role !== 'prisoner' && !o.vip) { S.wakes.push({ id: b.id, by: o.id, left: C.staged.wakeSeconds }); o.override = 'waking'; o.task = null; o.moving = null; o.anim = 'work'; o.heading = headingTo(o, b); } } else raiseSearch(); o.suspicion = Math.max(o.suspicion, 0.6);
         break;
       }
     }
@@ -244,12 +327,15 @@ function buildSim(opts, C) {
       if (!active(o) || !o.weapon) continue;
       const d = sees(o, player);
       if (d > C.combat.gunRange) continue;
+      if (C.pursue && isGuard(o)) { o.override = 'pursue'; o.task = null; o.moving = null; }
       o.heading = headingTo(o, player); o.anim = 'aim';
       o.fireIn -= dt;
       if (o.fireIn > 0) continue;
-      o.fireIn = C.combat.fireEvery;
-      if (rand() < C.combat.accuracy) {
-        player.hp--;
+      o.fireIn = C.combat.fireEvery * (C.aimSeconds ? 0.8 + rand() * 0.6 : 1);
+      const g = C.gaits.find((q) => q.name === player.gait), odds = C.aimSeconds ? hitChance({ accuracy: C.combat.accuracy, dist: d, range: C.combat.gunRange, speed: g?.speed ?? 0, cover: player.gait === 'crouch' ? 0.25 : 0 }) : C.combat.accuracy, landed = rand() < odds;
+      S.shots.push({ by: o.id, at: 'player', gun: o.weapon, hit: landed ? 'person' : null });
+      if (landed) {
+        player.hp--; player.hurtAt = S.t;
         if (player.hp <= 0) { player.dead = true; say(`${o.name} gets you. It's over.`); end('player_killed'); return; }
       }
     }
@@ -269,7 +355,20 @@ function buildSim(opts, C) {
       else { say('The execution is called off: nobody can find the sergeant. The general is livid.'); raiseSearch(); }
     },
     truck_departs: () => end('truck_departed'),
+    cannon_salute: () => say('A cannon salute! Every bird in town leaves. For a few seconds nobody can hear a thing.'),
+    fireworks: () => say('Fireworks for the general! Nobody will notice one more bang.'),
   };
+  /** Things you loosened (day.accidents): on their event, whoever is under them has an accident. */
+  function accidentEvent(id) {
+    for (const a of day.accidents ?? []) {
+      if (a.event !== id || !S.sabotaged.has(a.id)) continue; S.sabotaged.delete(a.id); S.sprung = [...(S.sprung ?? []), a.id]; let any = false;
+      for (const v of a.victims.map((k) => byId[k]).filter(Boolean)) {
+        if (!active(v) || (a.room ? v.room !== a.room : v.room || dist(v, T.where(a.at)) > a.radius)) continue;
+        v.alive = false; v.accident = true; v.killedBy = 'accident'; v.task = null; v.moving = null; S.stats.accidents++; any = true; say(a.text.replace('{who}', v.name));
+      }
+      if (!any) say(a.miss ?? 'Something breaks, and nobody is under it.');
+    }
+  }
   function noticeMissing() {
     if (S.warned) return;
     S.warned = true; say('The prisoner is missing! The officers are furious, but dinner goes ahead.');
@@ -290,7 +389,8 @@ function buildSim(opts, C) {
     for (const e of day.events) {
       if (e.at > min || S.fired.has(e.id)) continue;
       S.fired.add(e.id);
-      EVENTS[e.id]?.(e); poisonEvent(e.id);
+      S.known.add(e.id); if (e.loudSeconds) S.loudUntil = S.t + e.loudSeconds;
+      EVENTS[e.id]?.(e); poisonEvent(e.id); accidentEvent(e.id);
       if (S.over) return;
     }
     // in an evacuation the truck leaves as soon as the general (or whatever's left of the leadership) is aboard
@@ -304,6 +404,7 @@ function buildSim(opts, C) {
   // ---------------------------------------------------------------- the player
   function movePlayer(dt) {
     const { dx, dz } = player.input, m = Math.hypot(dx, dz);
+    if (player.hiding) { player.gait = null; if (m > 0.6 && S.t - player.hidAt > 0.8) player.hiding = null; else return; } // a firm push brings you out
     if (m < C.stick.deadzone || player.dead || player.busy) { player.gait = null; return; }
     if (player.room && roomGeometry(player.room)) { moveInRoom(dx / m, dz / m, m, dt); return; } // in a room the stick walks you round it
     if (player.room) player.room = null; // the balcony has no floor plan: moving steps you off it
@@ -334,7 +435,7 @@ function buildSim(opts, C) {
   const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return T.walkable(x, z) ? { x, z } : { x: player.x, z: player.z }; };
   /** Where people stand in the player's room (room frame), at their stations. */
   const seatsHere = () => (player.room && C.rooms.roomReach != null ? seats(player.room, people) : null);
-  const reachable = (p, S0 = seatsHere()) => p.room === player.room && (player.room ? !S0 || !S0.has(p.id) || !player.at || Math.hypot(S0.get(p.id).x - player.at.x, S0.get(p.id).z - player.at.z) <= C.rooms.roomReach : dist(p, player) <= C.interact.reach);
+  const reachable = (p, S0 = seatsHere()) => together(p.room, player.room) && (player.room ? !S0 || !S0.has(p.id) || !player.at || Math.hypot(S0.get(p.id).x - player.at.x, S0.get(p.id).z - player.at.z) <= C.rooms.roomReach : dist(p, player) <= C.interact.reach);
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
 
@@ -368,7 +469,7 @@ function buildSim(opts, C) {
     p.seized = true; p.task = null; p.moving = null; p.anim = 'seized';
     player.heading = headingTo(player, p);
     startBusy(kill ? 'eliminate' : 'knockout', p.id, true, () => {
-      p.seized = false;
+      p.seized = false; mark('takedown'); noise('thud', C.noise.thud);
       if (kill) { p.alive = false; p.killedBy = 'player'; } else p.conscious = false;
       say(kill ? `You take out ${p.name}.` : `You knock out ${p.name}.`);
     }, kill ? 'Murder!' : 'He attacked him!');
@@ -396,6 +497,7 @@ function buildSim(opts, C) {
   /** What the context button can do right now: [{ type, targetId?, itemId?, stashId?, room?, label }]. */
   function nearby() {
     if (S.over || player.dead || player.busy) return [];
+    if (player.hiding) return [{ type: 'come_out', label: 'Come out' }].filter((n) => C.actions.includes(n.type));
     const out = [];
     for (const p of people) {
       if (p.boarded || p.escaped || p.hidden || !reachable(p)) continue;
@@ -414,7 +516,7 @@ function buildSim(opts, C) {
         out.push({ type: 'eliminate', targetId: p.id, label: `Eliminate ${p.name}` });
       } else {
         if (p.outfit !== 'underwear' && p.outfit !== player.outfit) out.push({ type: 'take_outfit', targetId: p.id, label: `Take the ${outfits[p.outfit]?.label ?? p.outfit} outfit` });
-        if (p.weapon) out.push({ type: 'take_gun', targetId: p.id, label: `Take ${p.name}'s ${p.weapon}` });
+        if (p.weapon ?? p.sidearm) out.push({ type: 'take_gun', targetId: p.id, label: `Take ${p.name}'s ${p.weapon ?? p.sidearm}` });
         if (!player.carrying) out.push({ type: 'drag', targetId: p.id, label: `Drag ${p.name}` });
       }
     }
@@ -442,15 +544,57 @@ function buildSim(opts, C) {
     if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
     if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
     if (!player.room && !player.carrying) { const v = vaultPoint(); if (v) out.push({ type: 'vault', wallId: v.id, label: 'Climb over the wall' }); }
+    for (const a of day.accidents ?? []) { // loosen something heavy
+      if (S.sabotaged.has(a.id) || S.fired.has(a.event)) continue;
+      const here = a.room ? player.room === a.room && (!a.spot || !player.at || Math.hypot(a.spot[0] - player.at.x, a.spot[1] - player.at.z) <= 1.9) : !player.room && dist(T.where(a.at), player) <= (a.reach ?? 2.4);
+      if (here) out.push({ type: 'sabotage', itemId: a.id, label: a.label });
+    }
+    if (C.hide.on && !player.carrying) for (const [id, st] of Object.entries(stashes)) {
+      if (id.startsWith('$') || people.filter((p) => p.hidden && p.stash === id).length >= st.capacity) continue;
+      const spot = st.room ? hideSpot(st.room) : null, near = st.room ? together(player.room, st.room) && (!spot || !player.at || Math.hypot(spot.x - player.at.x, spot.z - player.at.z) <= C.hide.reach) : !player.room && dist(T.where(id), player) <= C.hide.reach;
+      if (near) out.push({ type: 'hide_self', stashId: id, label: `Hide in the ${st.kind}` });
+    }
+    for (const q of T.data.passages ?? []) if (player.room === q.from && player.at && Math.hypot(q.at[0] - player.at.x, q.at[1] - player.at.z) <= 1.4) out.push({ type: 'pass', room: q.to, label: q.label });
+    if (gunHeld() && !player.carrying) out.push(player.drawn ? { type: 'holster', label: 'Put the gun away' } : { type: 'draw', label: `Draw the ${gunHeld().label.toLowerCase()}` });
     if (player.room) out.push({ type: 'exit', label: 'Step outside' });
     if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(W(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
     return out.filter((n) => C.actions.includes(n.type));
+  }
+
+  /** The room's hiding place (3D_engine's hide_* spot), room frame. */
+  function hideSpot(room) { const g = roomGeometry(room); return g?.spots.find((q) => q.verb === 'hide') ?? null; }
+  /** Just inside a passage: a clear step from it toward the room's middle. */
+  function stepIn(room, at) { for (const k of [0.8, 0.65, 0.5, 0.3]) if (roomOpen(room, at[0] * k, at[1] * k)) return { x: at[0] * k, z: at[1] * k }; return doorInside(room); }
+  /**
+   * A shot along a ray: a = { ray: { o, d }, targets: [{ id, x, y, z }] } in the frame you are standing in (the renderer sends the
+   * people where they are drawn: at their stations, up on the balcony). Loud: everyone in range is on full alert, unless
+   * something louder is going on.
+   */
+  function fire(a) {
+    const g = gunHeld(); if (!C.actions.includes('fire') || !g || !player.drawn || player.hiding || player.carrying || player.busy || player.coolIn > 0 || !a.ray) return false;
+    const G = gunSpec(g); if (g.rounds <= 0) { say('Click. Empty.'); player.coolIn = 0.5; return false; }
+    g.rounds--; player.coolIn = G.cooldown; S.stats.shots++; player.heading = Math.atan2(a.ray.d.x, a.ray.d.z); mark('shot');
+    const can = (a.targets ?? []).filter((q) => { const o = byId[q.id]; return o && o.alive && !o.hidden && !o.boarded && !o.escaped && o.role !== 'prisoner'; }).map((q) => ({ ...q, down: !byId[q.id].conscious }));
+    const h = shotHit(a.ray, can, { range: G.range, blocked: player.room ? null : (x, z) => !T.seesThrough(x, z) }), o = h.id ? byId[h.id] : null;
+    S.shots.push({ by: 'player', at: h.id, gun: g.gun, hit: o ? 'person' : h.dist < G.range ? 'wall' : null, zone: h.zone, end: h.at });
+    if (o) {
+      o.task = null; o.moving = null; o.challenge = null; const kill = h.zone !== 'legs' || C.guns.legs !== 'down';
+      if (kill) { o.alive = false; o.killedBy = 'player'; if (o.role === 'target' && o.room === 'balcony') S.balconyShot = true; } else o.conscious = false;
+      o.shot = { x: a.ray.o.x, z: a.ray.o.z }; say(kill ? `You hit ${o.name}.` : `${o.name} goes down holding his leg.`);
+    }
+    const quiet = loud(); noise('bang', G.noise); if (quiet) S.coveredShots = (S.coveredShots ?? 0) + 1;
+    const heard = people.filter((q) => active(q) && q.role !== 'prisoner' && q !== o && (quiet ? sees(q, player) < Infinity : player.room || q.room ? true : dist(q, player) <= G.noise));
+    if (!quiet) S.alertness = C.suspicion.alertnessMax;
+    for (const q of heard.slice(0, 1)) alarm(q, 'Gunfire!', 'gunfire'); for (const q of heard) { q.suspicion = 1; q.alarmed = true; q.challenge = null; }
+    if (heard.length) { S.lastSeen = { x: player.x, z: player.z, room: player.room }; enterCombat(); }
+    return true;
   }
 
   /** The player does something. Returns true if it happened. */
   function act(a) {
     if (S.over || player.dead || !a) return false;
     if (player.busy) return false; // locked into an action
+    if (a.type === 'fire') return fire(a);
     const p = a.targetId ? byId[a.targetId] : null;
     const ok = nearby().find((n) => n.type === a.type && (n.targetId ?? null) === (a.targetId ?? null) && (n.itemId ?? null) === (a.itemId ?? null) && (n.stashId ?? null) === (a.stashId ?? null) && (n.room ?? null) === (a.room ?? null) && (n.wallId ?? null) === (a.wallId ?? null) && !n.disabled);
     switch (a.type) {
@@ -464,7 +608,7 @@ function buildSim(opts, C) {
       case 'eliminate': return attack(p, true);
       case 'take_outfit': {
         startBusy('take_outfit', p.id, true, () => {
-          player.outfit = p.outfit; p.outfit = 'underwear';
+          player.outfit = p.outfit; p.outfit = 'underwear'; S.worn.add(player.outfit);
           for (const id of p.carries.splice(0)) { player.items.push(id); itemById[id].holder = 'player'; }
           say(`You're now dressed as a ${outfits[player.outfit]?.label.toLowerCase() ?? player.outfit}.`);
         }, 'Why is he undressing that man?');
@@ -479,11 +623,20 @@ function buildSim(opts, C) {
         return true;
       }
       case 'take_gun': {
-        const id = `${p.weapon}_${p.id}`;
-        items.push(itemById[id] = { id, kind: 'gun', label: p.weapon === 'rifle' ? 'Rifle' : 'Pistol', holder: 'player' });
-        p.weapon = null; player.items.push(id); player.held = id; return true;
+        const gun = p.weapon ?? p.sidearm, id = `${gun}_${p.id}`, old = gunHeld();
+        items.push(itemById[id] = { id, kind: 'gun', gun, rounds: C.guns[gun]?.rounds ?? 5, label: gun === 'rifle' ? 'Rifle' : 'Pistol', holder: 'player' });
+        if (p.weapon) p.weapon = null; else p.sidearm = null;
+        if (old?.gun === gun && old.gun) { old.rounds += itemById[id].rounds; itemById[id].used = true; say(`You take the ${gun}'s rounds.`); player.drawn = true; return true; } // the same gun again: its ammunition
+        if (old) { player.items = player.items.filter((x) => x !== old.id); old.used = true; }
+        player.items.push(id); player.held = id; player.drawn = true; say(`You have a ${gun}. It is very loud.`); return true;
       }
       case 'vault': { const v = vaultPoint(); startBusy('vault', null, false, () => { player.x = v.x; player.z = v.z; }); return true; }
+      case 'holster': player.drawn = false; return true;
+      case 'draw': player.drawn = true; return true;
+      case 'hide_self': player.hiding = a.stashId; player.hidAt = S.t; player.gait = null; player.input = { dx: 0, dz: 0 }; { const st = stashes[a.stashId]; if (!st.room) { const w = T.where(a.stashId); player.heading = headingTo(player, w); } } say('You keep very still.'); return true;
+      case 'come_out': player.hiding = null; return true;
+      case 'pass': { player.room = a.room; const back = (T.data.passages ?? []).find((q) => q.from === a.room && q.to !== a.room && q.back === true) ?? (T.data.passages ?? []).find((q) => q.from === a.room); player.at = back ? stepIn(a.room, back.at) : doorInside(a.room); return true; }
+      case 'sabotage': { const q = day.accidents.find((x) => x.id === a.itemId); startBusy('sabotage', null, true, () => { S.sabotaged.add(q.id); say(q.done); }, 'What are you doing to that?'); return true; }
       case 'drag': player.carrying = p.id; p.room = null; return true;
       case 'drop': { const b = byId[player.carrying], at = behindPlayer(); b.x = at.x; b.z = at.z; player.carrying = null; return true; } // where it was drawn, not thrown
       case 'hide_body': {
@@ -593,13 +746,15 @@ function buildSim(opts, C) {
     if (reason === 'truck_departed') { S.truckGone = true; for (const p of people) if (p.vip && active(p) && !p.boarded) p.boarded = true; }
     S.over = { reason, minute: +(S.t / 60).toFixed(2) };
     Object.assign(S.over, { result: result(reason), objectives: objectives(), score: scoreRun(), recap: recap(reason) });
+    S.over.report = { path: [...S.path, [+player.x.toFixed(1), +player.z.toFixed(1)]], marks: [...S.marks], worn: [...S.worn], notes: [...S.notes] };
+    S.over.challenges = challengesDone({ over: S.over, people, stats: S.stats, worn: S.worn, sprung: S.sprung ?? [], coveredShots: S.coveredShots ?? 0, balconyShot: !!S.balconyShot, start: opts.start ?? null });
     say(reason === 'exfil' ? 'You slip away over the wall.' : reason === 'truck_departed' ? 'The truck rumbles out through the gate.' : 'Mission over.');
   }
 
   // ---------------------------------------------------------------- the loop
   function step(dt) {
     S.t += dt;
-    movePlayer(dt); stepBusy(dt); stepFlow(dt);
+    movePlayer(dt); stepBusy(dt); stepFlow(dt); stepSystems(dt);
     for (const p of people) stepPerson(p, dt);
     perceive(dt); combat(dt);
     if (S.searchLeft > 0) S.searchLeft -= dt;
@@ -628,18 +783,23 @@ function buildSim(opts, C) {
   function snapshot(drain = true) {
     const anyWary = people.some((o) => active(o) && o.suspicion >= 0.5);
     S.alert = S.combat ? 'combat' : S.searchLeft > 0 ? 'search' : anyWary ? 'suspicious' : 'calm';
-    const log = S.log; if (drain) S.log = [];
+    const log = S.log, noises = S.noises, shots = S.shots, talks = S.talks; if (drain) { S.log = []; S.noises = []; S.shots = []; S.talks = []; }
+    const g = gunHeld();
     return {
       clockMin: +(S.t / 60).toFixed(3), alert: S.alert, alertness: S.alertness, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
         anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
-        suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
-      player: { x: player.x, z: player.z, at: player.at ? { ...player.at } : null, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait,
+        sidearm: p.sidearm, alarmed: p.alarmed, talking: p.talking > S.t, shot: p.shot ?? null, accident: p.accident, override: p.override, suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
+      player: { x: player.x, z: player.z, at: player.at ? { ...player.at } : null, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait, hiding: player.hiding, gun: g ? { id: g.id, gun: g.gun ?? 'rifle', rounds: g.rounds ?? 0, drawn: player.drawn, ready: player.coolIn <= 0 } : null, hurtAgo: S.t - player.hurtAt,
         busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
+      // 0.0.07: what the renderer draws and sounds (drained like the log), the stage of the alert, what you know of the day, where your clothes may go
+      noises, shots, talks, stage: S.combat ? 'lockdown' : S.searchLeft > 0 ? 'hunting' : anyWary ? 'suspicious' : 'calm', loud: loud(), sabotaged: [...S.sabotaged], sprung: S.sprung ?? [], notes: [...S.notes],
+      timeline: { length: day.lengthMin, events: day.events.filter((e) => e.label).map((e) => ({ id: e.id, at: e.at, label: e.label, tone: e.tone, known: S.known.has(e.id) })) },
+      areas: Object.keys(rooms).filter(isRoom).map((k) => ({ room: k, place: rooms[k].place, ok: rooms[k].allowed.includes(player.outfit) })),
       objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), focus: focus(), flow: { count: S.flow.count, left: +S.flow.left.toFixed(2), window: C.flow.window, best: S.flow.best }, entry: { x: entry.x, z: entry.z },
       // the evacuation: null until the shooting starts; then whether everyone's aboard and how long until the truck leaves (null while they're still running)
       evac: S.combat ? { boarded: S.evacBoardedAt != null, leavesIn: S.evacBoardedAt != null ? +Math.max(0, C.evac.boardSeconds - (S.t - S.evacBoardedAt)).toFixed(1) : null } : null,
