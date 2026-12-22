@@ -43,3 +43,20 @@ test('the real cast through the day: nobody outdoors is drawn inside anybody, an
   }
   console.log(`# overlapping pairs: ${raw} as simulated, ${bad} as drawn, of ${n}`); assert.ok(raw > 100, 'the problem was real'); assert.ok(bad < raw * 0.02, `${bad} of ${raw} left`);
 });
+
+test('played frame by frame, nobody is drawn jumping: five stretches of the day, 20 to 40 s each', () => {
+  const town = makeTown(), jumps = {}; let frames = 0;
+  for (const [from, secs] of [[0.02, 20], [1, 40], [6.2, 40], [9, 20], [12, 20]]) {
+    const sim = createSim({ town, config: gameConfig() }), S = createSpacing(), was = new Map(); sim.debug({ invisible: true }); sim.teleport({ x: 86.2, z: 28.7 }); while (sim.state.clockMin < from) sim.tick(0.5);
+    for (let t = 0; t < secs; t += 1 / 60) {
+      const s = sim.tick(1 / 60), out = S.update(sceneOf(s, { x: 0, z: 0, y: 3, heading: 0 }, {}).people, null, 1 / 60, town.walkable); frames++;
+      for (const p of out) { if (p.y) continue; const q = s.people.find((r) => r.id === p.id), w = was.get(p.id); if (w && w.frame === frames - 1 && dist(w.sim, q) < 0.3 && dist(w.drawn, p) - dist(w.sim, q) > 0.12) jumps[p.id] = (jumps[p.id] ?? 0) + 1; was.set(p.id, { frame: frames, sim: { x: q.x, z: q.z }, drawn: { x: p.x, z: p.z } }); }
+    }
+  }
+  assert.ok(Object.values(jumps).reduce((a, b) => a + b, 0) <= 3, JSON.stringify(jumps));
+});
+
+test('indoors too: someone walking about a room, a step above the street, keeps clear of you; the comrade gets out of your way at a jog', () => {
+  const S = createSpacing(), me = { x: 0, z: 0 }; let p; for (let i = 0; i < 40; i++) [p] = S.update([man('prisoner', 0.05, 0, { y: 0.17, anim: 'idle' })], me, DT, () => true, () => false, 0.17); assert.ok(dist(p, me) > 0.5);
+  const T = createSpacing(); let near = 9; for (let z = -2; z < 2; z += 3.2 * DT) near = Math.min(near, dist(T.update([man('prisoner', 0, 0, { anim: 'idle' })], { x: 0.05, z }, DT)[0], { x: 0.05, z })); assert.ok(near > 0.4, `${near}`);
+});

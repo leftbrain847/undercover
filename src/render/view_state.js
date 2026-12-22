@@ -9,13 +9,14 @@ export function visiblePeople(s) {
 
 /**
  * People standing on the same spot outdoors, drawn side by side: each one nearer than `gap` to someone before him in the list moves
- * out onto a ring round that spot. Only the drawing moves; the sim's spots stay. Pure.
+ * out onto a ring round that spot. Only the drawing moves; the sim's spots stay. Pure. For a single still picture: it has no
+ * memory, so played frame by frame it jumps. The game uses personal_space.js.
  */
-export const SPREAD = { gap: 0.62, ring: 0.85, moving: ['walk', 'march', 'run', 'jog', 'sprint', 'crouch'] }; // people on the move step aside smoothly instead (personal_space.js)
+export const SPREAD = { gap: 0.62, ring: 0.85 };
 export function spreadOut(people, C = SPREAD) {
   const out = [];
   for (const p of people) {
-    let q = p; if (p.alive !== false && p.conscious !== false && !p.y && !C.moving.includes(p.anim)) for (let k = 0; k < 6 && out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < C.gap); k++) { const a = (p.heading ?? 0) + Math.PI / 2 + k * 1.05; q = { ...p, x: p.x + Math.sin(a) * C.ring, z: p.z + Math.cos(a) * C.ring }; }
+    let q = p; if (p.alive !== false && p.conscious !== false && !p.y) for (let k = 0; k < 6 && out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < C.gap); k++) { const a = (p.heading ?? 0) + Math.PI / 2 + k * 1.05; q = { ...p, x: p.x + Math.sin(a) * C.ring, z: p.z + Math.cos(a) * C.ring }; }
     out.push(q);
   } return out;
 }
@@ -44,5 +45,5 @@ export function sceneOf(s, balcony, rooms, C = ROOMS) {
   const onBalcony = s.people.filter((p) => !gone(p) && p.room === 'balcony').map((p, i) => ({ ...p, ...along((i - 0.5) * 0.9) }));
   const outside = visiblePeople({ ...s, player: { ...s.player, room: null } }).filter((p) => !p.room).map((p) => (p.climb ? { ...p, ...climbing(p) } : p));
   const me = room === 'balcony' ? along(1.5) : null;
-  return { interior: null, people: [...spreadOut(outside), ...onBalcony], me };
+  return { interior: null, people: [...outside, ...onBalcony], me }; // people on one spot are eased apart by personal_space.js; a second rule here made them flicker
 }
