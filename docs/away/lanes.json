@@ -1,5 +1,5 @@
 {"held_min": 45, "quiet_min": 90,
  "lanes": [
   {"lane": "UC", "repo": "leftbrain847/undercover", "prefix": "u7-", "done": false},
-  {"lane": "EN", "repo": "leftbrain847/3D_engine", "prefix": "e7-", "done": false}
+  {"lane": "EN", "repo": "leftbrain847/3D_engine", "prefix": "e7-", "done": true}
  ]}
