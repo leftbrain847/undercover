@@ -84,6 +84,7 @@ export const SIM = {
   guns: {
     rifle: { label: 'Rifle', hold: 'long', rounds: 5, range: 70, cooldown: 1.1, noise: 90 }, pistol: { label: 'Pistol', hold: 'hand', rounds: 7, range: 40, cooldown: 0.45, noise: 75 },
     sidearm: { general: 'pistol', colonel: 'pistol' }, // officers who carry one but run rather than fight
+    fromAbove: 9, // m: from the balcony a building stops a shot up to this height (from the street 3.2 m is enough)
     coveredNoise: 9, // m a shot carries while something louder is going on (fireworks, the cannon salute)
     legs: 'down', // a leg shot puts him down alive; body and head kill
   },
