@@ -5,7 +5,9 @@ import { SPACE, createSpacing, createSlide } from '../src/render/personal_space.
 import { createSim } from '../src/sim/index.js';
 import { gameConfig } from '../src/sim/config.js';
 import { makeTown } from '../src/town/world.js';
-import { sceneOf } from '../src/render/view_state.js';
+import { sceneOf, openAt } from '../src/render/view_state.js';
+import { buildRooms, ROOMS } from '../src/render/rooms.js';
+import { doorInside, roomOpen } from '../src/town/room_walk.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), DT = 1 / 30, man = (id, x, z, o = {}) => ({ id, x, z, heading: 0, anim: 'walk', alive: true, conscious: true, ...o });
 
@@ -59,4 +61,13 @@ test('played frame by frame, nobody is drawn jumping: five stretches of the day,
 test('indoors too: someone walking about a room, a step above the street, keeps clear of you; the comrade gets out of your way at a jog', () => {
   const S = createSpacing(), me = { x: 0, z: 0 }; let p; for (let i = 0; i < 40; i++) [p] = S.update([man('prisoner', 0.05, 0, { y: 0.17, anim: 'idle' })], me, DT, () => true, () => false, 0.17); assert.ok(dist(p, me) > 0.5);
   const T = createSpacing(); let near = 9; for (let z = -2; z < 2; z += 3.2 * DT) near = Math.min(near, dist(T.update([man('prisoner', 0, 0, { anim: 'idle' })], { x: 0.05, z }, DT)[0], { x: 0.05, z })); assert.ok(near > 0.4, `${near}`);
+});
+
+test('however long you shove him, the comrade is never drawn off a room\'s floor', () => {
+  const rooms = buildRooms(), town = makeTown(); let shoved = 0;
+  for (const [key, R] of Object.entries(ROOMS.rooms)) {
+    const room = R.rooms[0], d = doorInside(room), y = rooms.frame(key).y ?? 0, open = openAt(key, room, rooms, town), w = rooms.toWorld(key, d);
+    for (let a = 0; a < 6.28; a += 0.5) { const S = createSpacing(); let p; for (let i = 0; i < 40; i++) { const me = { x: w.x + Math.sin(a) * (0.5 - i * 0.015), z: w.z + Math.cos(a) * (0.5 - i * 0.015) }; [p] = S.update([man('prisoner', w.x, w.z, { y })], me, DT, open, () => false, y); const q = rooms.toRoom(key, p); assert.ok(roomOpen(room, q.x, q.z), `${key} ${q.x},${q.z}`); } if (dist(p, w) > 0.2) shoved++; }
+  }
+  assert.ok(shoved > 10, `${shoved}`); assert.equal(openAt(null, null, rooms, town), town.walkable);
 });
