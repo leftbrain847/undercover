@@ -265,7 +265,7 @@ renderer.setAnimationLoop((now) => {
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const strollers = townsfolk.people(now / 1000, sc.interior ? null : me), own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
-  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, sc.interior ? () => true : town.walkable, (p) => p.id === target || !!sc.interior && !p.at), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
+  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, sc.interior ? () => true : town.walkable, (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
   const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);

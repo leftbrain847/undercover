@@ -6,23 +6,23 @@
 
 export const SPACE = {
   gap: 0.62, block: 0.55, // m between two people's middles, and how near you can get to one
-  back: 1.6, speed: 2.4, most: 1.1, passes: 4, // how fast a side step fades (1/s), the fastest one (m/s), the furthest from his own spot (m)
+  back: 1.6, speed: 2.4, softSpeed: 7, most: 1.1, passes: 4, // how fast a side step fades (1/s), the fastest one (m/s; softSpeed for those who give way to you), the furthest from his own spot (m)
   side: 0.9, closing: 0.2, // people coming at each other also step to their right by this share, once closing faster than this (m/s)
   squeezeS: 0.8, squeezeFor: 1, // s
   soft: ['prisoner'], still: ['sit', 'down', 'climb'],
 };
 
-const up = (p) => p.alive !== false && p.conscious !== false && !p.hidden && !p.y && !p.seized && !SPACE.still.includes(p.anim);
+const up = (p, level = 0) => p.alive !== false && p.conscious !== false && !p.hidden && Math.abs((p.y ?? 0) - level) < 0.05 && !p.seized && !SPACE.still.includes(p.anim);
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
 export function createSpacing(C = SPACE) {
   const kept = new Map(); // id -> { ox, oz, x, z }: his side step, and his own spot last frame
-  /** people: drawn people; hero: { x, z } or null; open(x, z): can someone stand there; fixed(p): stays put. -> people, moved. */
-  function update(people, hero, dt, open = () => true, fixed = () => false) {
-    const live = new Set(), list = people.filter(up).map((p) => {
-      live.add(p.id); let k = kept.get(p.id); if (!k || Math.hypot(k.x - p.x, k.z - p.z) > 2) kept.set(p.id, k = { ox: 0, oz: 0, x: p.x, z: p.z }); // new here, or somewhere else at once
+  /** people: drawn people; hero: { x, z } or null; open(x, z): can someone stand there; fixed(p): stays put; level: the floor's height (rooms stand a step up; people on another level are left alone). -> people, moved. */
+  function update(people, hero, dt, open = () => true, fixed = () => false, level = 0) {
+    const live = new Set(), list = people.filter((p) => up(p, level)).map((p) => {
+      live.add(p.id); let k = kept.get(p.id), fresh = false; if (!k || Math.hypot(k.x - p.x, k.z - p.z) > 2) { fresh = true; kept.set(p.id, k = { ox: 0, oz: 0, x: p.x, z: p.z }); } // new here, or somewhere else at once
       const v = dt > 0 ? { x: (p.x - k.x) / dt, z: (p.z - k.z) / dt } : { x: 0, z: 0 }, fade = Math.exp(-C.back * dt); k.x = p.x; k.z = p.z;
-      return { p, k, v, was: { x: p.x + k.ox, z: p.z + k.oz }, x: p.x + k.ox * fade, z: p.z + k.oz * fade, w: fixed(p) ? 0 : 1 };
+      return { p, k, v, fresh, was: { x: p.x + k.ox, z: p.z + k.oz }, x: p.x + k.ox * fade, z: p.z + k.oz * fade, w: fixed(p) ? 0 : 1 };
     });
     for (const id of kept.keys()) if (!live.has(id)) kept.delete(id);
     if (hero) list.push({ p: { id: 'player' }, k: null, v: { x: 0, z: 0 }, x: hero.x, z: hero.z, w: 0 });
@@ -34,7 +34,7 @@ export function createSpacing(C = SPACE) {
     }
     const at = new Map();
     for (const q of list) {
-      if (!q.k) continue; let mx = q.x - q.was.x, mz = q.z - q.was.z; const m = Math.hypot(mx, mz), cap = C.speed * dt; if (m > cap) { mx *= cap / m; mz *= cap / m; }
+      if (!q.k) continue; let mx = q.x - q.was.x, mz = q.z - q.was.z; const m = Math.hypot(mx, mz), cap = (C.soft.includes(q.p.id) ? C.softSpeed : C.speed) * dt; if (m > cap && !q.fresh) { mx *= cap / m; mz *= cap / m; }
       let ox = q.was.x + mx - q.p.x, oz = q.was.z + mz - q.p.z; const o = Math.hypot(ox, oz); if (o > C.most) { ox *= C.most / o; oz *= C.most / o; }
       if (open(q.p.x + ox, q.p.z + oz) || !open(q.p.x, q.p.z)) { q.k.ox = ox; q.k.oz = oz; } else { q.k.ox *= 0.8; q.k.oz *= 0.8; } // a wall in the way: he stays on his line
       at.set(q.p.id, q.k);
