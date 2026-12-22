@@ -11,6 +11,7 @@ import { createReport, startChoice } from './report.js';
 import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createTownsfolk } from './townsfolk.js';
+import { createSpacing, createSlide } from './personal_space.js';
 import { createSurfaces } from './surfaces.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people3d.js';
@@ -59,6 +60,7 @@ const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textu
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);
 const onGround = (list) => list.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })); // placed things carry the ground's height
+const spacing = createSpacing(), slide = createSlide(); // nobody walks through anybody (personal_space.js)
 const townsfolk = createTownsfolk(town); // casual-dressed walkers on the sidewalks: ambience only, not in the sim (townsfolk.js)
 const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
@@ -209,7 +211,7 @@ if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(ca
 resize();
 
 // a gun in hand: first person by default (the camera button still offers the other views), tap the view to shoot
-const gun = { first: true, had: false, recoil: restRecoil(), firedAt: -Infinity, shots: 0 }; let enterYaw = false, lastPeople = [];
+const gun = { first: true, had: false, recoil: restRecoil(), firedAt: -Infinity, shots: 0 }; let enterYaw = false, lastPeople = [], heroAt = null;
 function shootAt(x, y) {
   const s = sim.state, g = s.player.gun; if (!g?.drawn || paused || intro.t < INTRO.seconds) return;
   const r = tapRay(camera, toNdc(x, y, canvas.getBoundingClientRect())), room = lastRoom; let ray = r, targets = lastPeople.filter((p) => p.role && p.alive).map((p) => ({ id: p.id, x: p.x, y: p.y ?? 0, z: p.z }));
@@ -231,7 +233,7 @@ renderer.setAnimationLoop((now) => {
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
   const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
-  const mv = playing ? controls.frame(dt) : { dx: 0, dz: 0 };
+  const push = playing ? controls.frame(dt) : { dx: 0, dz: 0 }, mv = playing && heroAt && !sim.state.player.busy ? slide.move(push, heroAt, lastPeople.filter((p) => Math.abs((p.y ?? 0) - (heroAt.y ?? 0)) < 1), dt) : push;
   { const k = lastRoom ? interiors.frame(lastRoom).turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
   const T0 = performance.now();
   const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
@@ -262,9 +264,10 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
-  const folk = townsfolk.people(now / 1000, sc.interior ? null : me).map(stand);
-  const mine = stand(me);
-  const everyone = [...sc.people.map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  const strollers = townsfolk.people(now / 1000, sc.interior ? null : me), own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, sc.interior ? () => true : town.walkable, (p) => p.id === target || !!sc.interior && !p.at), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
+  const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
+  const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {

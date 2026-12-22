@@ -11,11 +11,11 @@ export function visiblePeople(s) {
  * People standing on the same spot outdoors, drawn side by side: each one nearer than `gap` to someone before him in the list moves
  * out onto a ring round that spot. Only the drawing moves; the sim's spots stay. Pure.
  */
-export const SPREAD = { gap: 0.62, ring: 0.85 };
+export const SPREAD = { gap: 0.62, ring: 0.85, moving: ['walk', 'march', 'run', 'jog', 'sprint', 'crouch'] }; // people on the move step aside smoothly instead (personal_space.js)
 export function spreadOut(people, C = SPREAD) {
   const out = [];
   for (const p of people) {
-    let q = p; if (p.alive !== false && p.conscious !== false && !p.y) for (let k = 0; k < 6 && out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < C.gap); k++) { const a = (p.heading ?? 0) + Math.PI / 2 + k * 1.05; q = { ...p, x: p.x + Math.sin(a) * C.ring, z: p.z + Math.cos(a) * C.ring }; }
+    let q = p; if (p.alive !== false && p.conscious !== false && !p.y && !C.moving.includes(p.anim)) for (let k = 0; k < 6 && out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < C.gap); k++) { const a = (p.heading ?? 0) + Math.PI / 2 + k * 1.05; q = { ...p, x: p.x + Math.sin(a) * C.ring, z: p.z + Math.cos(a) * C.ring }; }
     out.push(q);
   } return out;
 }

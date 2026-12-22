@@ -14,3 +14,7 @@
 - **First person:** the hero's own body with its head shrunk away, so the arms on the gun are his. The eye sits 13 cm right of the middle, over the sights.
 - **Sound:** `bang.js` makes shots, the cannon and the crash in code, after the first touch.
 - People who share a spot in the sim are drawn apart (`view_state.js spreadOut`); two bodies in one place flickered.
+
+## Personal space (J, 2026-12-22)
+
+Nobody walks or stands inside anybody (`src/render/personal_space.js`). Only the drawing moves: people step aside for each other and for you, then drift back to their own line, so the sim's routes and timing are untouched. Your stick slides you round people as drawn. The comrade never blocks you, and leaning on someone for 0.8 s lets you past, so nobody can shut you in. 3D_engine's `nav.js` avoidance only steers its own agents; these people follow the sim's routes, so it doesn't fit.
