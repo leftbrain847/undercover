@@ -342,7 +342,7 @@ function buildSim(opts, C) {
       if (!active(o) || !o.weapon) continue;
       const d = sees(o, player);
       if (d > C.combat.gunRange) continue;
-      if (C.pursue && isGuard(o)) { o.override = 'pursue'; o.task = null; o.moving = null; }
+      if (C.pursue && isGuard(o)) { o.override = 'pursue'; o.task = null; o.moving = null; o.jobs = []; } // what he was searching no longer matters
       o.heading = headingTo(o, player); o.anim = 'aim';
       o.fireIn -= dt;
       if (o.fireIn > 0) continue;
