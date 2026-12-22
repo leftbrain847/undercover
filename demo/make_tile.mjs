@@ -71,7 +71,7 @@ const still = await webp(shots[TILE.stillFrame], TILE.scale, TILE.quality.still)
 for (const s of shots) frames.push(await webp(s, 1, TILE.quality.clip));
 await b.close();
 writeFileSync(resolve(here, 'tile.html'), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Undercover: tile demo</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="sprint-public" content="yes"><title>Undercover: tile demo</title>
 <style>html,body{margin:0;height:100%;background:#2a1d14;overflow:hidden}img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}</style></head>
 <body><img id="view" alt="Undercover gameplay" src="${still}">
 <script>

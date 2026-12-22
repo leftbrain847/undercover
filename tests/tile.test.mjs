@@ -9,6 +9,7 @@ const clip = JSON.parse(readFileSync(new URL('../demo/clip.json', import.meta.ur
 test('the tile page carries everything it shows', () => {
   assert.ok(!/https?:\/\//.test(page), 'no outside address');
   assert.ok((page.match(/data:image\/webp;base64,/g) ?? []).length > 40, 'a still and the clip frames');
+  assert.ok(page.includes('<meta name="sprint-public" content="yes">'), 'opts in: its picture goes public');
   assert.ok(page.length < 3e6, 'light enough to photograph at once');
 });
 
