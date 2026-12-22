@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import TOWN from '../../data/town.json' with { type: 'json' };
 import { buildInterior, registerInteriorKinds } from '../../vendor/3d_engine/interiors.js';
-import { interiors as kit1924Interiors } from '../../vendor/3d_engine/kits/1924/interiors.js';
+import { interiors as kit1924Interiors } from '../../vendor/3d_engine/kits/1924/index.js';
 import { roomCameraFit } from '../../vendor/3d_engine/room_camera.js';
 import { buildProp } from '../../vendor/3d_engine/kits/1924/props.js';
 import { townWalkable } from '../../vendor/3d_engine/town_walk.js';
@@ -43,6 +43,18 @@ export const ROOMS = {
       dress: { panel: { h: 1.3, color: '#dfe9e6', edge: '#6aa0b5' }, rail: '#6aa0b5', curtains: '#d8c9a0', pictures: [{ wall: 'front', u: -1.35, kind: 'notice', w: 0.45, h: 0.6 }], sconces: [{ wall: 'left', u: 0 }] },
       stations: [{ outfits: ['chef'], spots: ['cook'] }, { outfits: ['line_cook'], spots: ['counter'] }, { outfits: ['bus_boy', 'server'], spots: ['sink'] }],
       extra: ['cook', 'counter', 'sink'] },
+    telegraph: { kind: 'telegraph', size: [8, 7], rooms: ['telegraph_office'], palette: { wall: '#cfd3b8', floor: '#8a6446', trim: '#4f5a3c' },
+      dress: { panel: { h: 1.05, color: '#5d6a48', edge: '#47523a' }, rail: '#47523a', curtains: '#8a7a4a', pictures: [{ wall: 'left', u: 0.2, kind: 'map', w: 1.5, h: 1.05, y: 1.8 }, { wall: 'right', u: -1, kind: 'notice', w: 0.6, h: 0.8 }], sconces: [{ wall: 'right', u: 0.6 }] },
+      stations: [{ roles: ['telegraphist'], spots: ['operator'], anim: 'sit' }], extra: ['window', 'sorter', 'waiting'] },
+    barracks: { kind: 'barracks', size: [9, 7], rooms: ['barracks'], palette: { wall: '#c9b48e', floor: '#8a6a48', trim: '#4d5140' },
+      dress: { panel: { h: 1.1, color: '#6b7055', edge: '#53583f' }, skirting: '#3f4334', pictures: [{ wall: 'front', u: 2.6, kind: 'notice', w: 0.6, h: 0.8 }, { wall: 'front', u: -2.8, kind: 'portrait', w: 0.7, h: 0.9 }], brass: '#5a5a5a', sconces: [{ wall: 'front', u: 1.5 }] },
+      stations: [{ roles: ['off_duty'], spots: ['mess_a', 'mess_b'], anim: 'sit' }], extra: ['corporal'] },
+    cards: { kind: 'card_room', size: [8, 7], rooms: ['card_room'], palette: { wall: '#6d2f34', floor: '#5a3826', trim: '#b08a3c', goods: '#2f6b45' },
+      dress: { panel: { h: 1.0, color: '#4a2c1e', edge: '#b08a3c' }, rail: '#b08a3c', rugs: [{ x: 0, z: 0.4, w: 4.4, d: 3.4, color: '#2f4a3a', inner: '#24382c' }], pictures: [{ wall: 'left', u: 0, kind: 'landscape', w: 1.2, h: 0.8 }, { wall: 'right', u: 1.2, kind: 'portrait', w: 0.8, h: 1.0 }], sconces: [{ wall: 'left', u: -1.6 }, { wall: 'left', u: 1.6 }, { wall: 'right', u: 0 }] },
+      stations: [{ roles: ['card_player'], spots: ['player_0', 'player_2', 'player_1', 'player_3'], anim: 'sit' }, { roles: ['barman'], spots: ['barman'] }], extra: ['onlooker', 'player_1', 'player_3'] },
+    quarters: { kind: 'quarters', size: [8, 7], rooms: ['general_quarters'], palette: { wall: '#7f93a0', floor: '#6b4329', trim: '#c9a24a', fabric: '#6e1f2a', goods: '#3d5a3f' },
+      dress: { panel: { h: 0.95, color: '#ddd3bd', edge: '#c9a24a' }, rail: '#c9a24a', curtains: '#5a1a22', rugs: [{ x: 0, z: 0.6, w: 4.6, d: 2.6, color: '#23364a', inner: '#6e1f2a' }], pictures: [{ wall: 'back', u: 0, kind: 'portrait', w: 1.2, h: 1.5, y: 2.0 }, { wall: 'front', u: 2.6, kind: 'map', w: 1.3, h: 0.95 }], sconces: [{ wall: 'back', u: -1.3 }, { wall: 'back', u: 1.3 }], chandeliers: [{ x: 0, z: 0.6, r: 0.5 }] },
+      stations: [{ roles: ['target'], spots: ['commander', 'visitor'], anim: 'sit' }], extra: ['visitor', 'map'] },
   },
   // the street kit's surfaces indoors (surfaces.js binds them once decoded): slot -> { tex, metres, gain }; a room's own `tex` wins
   tex: { wall: { tex: 'painted_plaster_wall', metres: 3, gain: 1.35 }, floor: { tex: 'worn_planks', metres: 2.2, gain: 2.1 }, wood: { tex: 'worn_planks', metres: 1.6, gain: 2.4 }, ceiling: { tex: 'painted_plaster_wall', metres: 3.5, gain: 1.3 } },

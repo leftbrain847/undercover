@@ -24,6 +24,7 @@ function buildSim(opts, C) {
   const day = opts.day ?? DAY, outfits = opts.outfits ?? OUTFITS, T = opts.town ?? makeTown();
   const rand = mulberry32(opts.seed ?? 1);
   const rooms = T.data.rooms, stashes = T.data.stashes ?? {};
+  for (const k of Object.keys(stashes)) if (!k.startsWith('$')) T.where(k); // every hiding place found once while loading, so play never waits on a grid scan
   const isRoom = (k) => !!rooms[k] && !k.startsWith('$');
 
   const S = {

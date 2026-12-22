@@ -54,7 +54,7 @@ test('the stick starts on the left, and the messages keep clear of whatever is o
   assert.equal(START_SIDE, 'stickLeft'); const L = leftSpots(430, 932, 'stickLeft'), R = leftSpots(430, 932, 'stickRight'); assert.ok(L.pad.x < 215 && R.pad.x < 215);
 });
 test('every passage has a door drawn on the wall beside it', () => {
-  assert.deepEqual(innerDoors('kitchen').map((q) => q.wall), ['right']); assert.deepEqual(innerDoors('dining').map((q) => q.wall), ['left', 'right']); assert.deepEqual(innerDoors('jail'), []);
+  assert.deepEqual(innerDoors('kitchen').map((q) => q.wall), ['right']); assert.deepEqual(innerDoors('dining').map((q) => q.wall), ['left', 'right', 'front']); assert.deepEqual(innerDoors('jail'), []);
 });
 test('nothing hangs across a window', () => {
   for (const [k, r] of Object.entries(rooms.rooms)) for (const p of [...(ROOMS.rooms[k].dress.pictures ?? []), ...(ROOMS.rooms[k].dress.sconces ?? []).map((q) => ({ ...q, w: 0.15 })), ...innerDoors(k).map((q) => ({ ...q, w: 1.1 }))]) for (const w of r.windows) assert.ok(w.wall !== p.wall || Math.abs(w.u - p.u) >= (w.w + (p.w ?? 0.8)) / 2, `${k}: ${p.kind ?? 'light or door'} on the ${p.wall} wall at ${p.u}`);
