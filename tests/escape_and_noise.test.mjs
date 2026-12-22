@@ -108,8 +108,8 @@ test('wrestling a leader who is running for the truck does not stop him for good
 });
 
 test('with the comrade in the room, everyone is drawn where the game has them', () => {
-  const rooms = buildRooms(), people = [['prisoner', 'prisoner', 'prisoner'], ['general', 'target', 'general'], ['waiter_2', 'staff', 'server'], ['bodyguard_1', 'bodyguard', 'sergeant'], ['bodyguard_2', 'bodyguard', 'sergeant']].map(([id, role, outfit]) => ({ id, role, outfit, room: 'dining_room', alive: true, conscious: true, x: 0, z: 0, heading: 0, at: id === 'prisoner' ? { x: 0.5, z: 2.2 } : null }));
-  const sim = seats('dining_room', people), drawn = sceneOf({ player: { room: 'dining_room' }, people }, null, rooms).people; assert.equal(drawn.length, 5);
+  const rooms = buildRooms(), people = [['prisoner', 'prisoner', 'prisoner'], ['general', 'target', 'general'], ['waiter_2', 'staff', 'server'], ['bodyguard_1', 'bodyguard', 'sergeant'], ['bodyguard_2', 'bodyguard', 'sergeant'], ['escort_1', 'escort', 'private'], ['escort_2', 'escort', 'private']].map(([id, role, outfit]) => ({ id, role, outfit, room: 'dining_room', alive: true, conscious: true, x: 0, z: 0, heading: 0, at: id === 'prisoner' ? { x: 0.5, z: 2.2 } : null }));
+  const sim = seats('dining_room', people), drawn = sceneOf({ player: { room: 'dining_room' }, people }, null, rooms).people; assert.equal(drawn.length, people.length);
   for (const p of drawn) { const q = rooms.toRoom('dining', p); assert.ok(dist(q, sim.get(p.id)) < 1e-6, p.id); }
 });
 
