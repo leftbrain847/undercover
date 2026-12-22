@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "dc22fc79adb50cf60c615e01b665b0425653011d",
+  "commit": "06ac81b0416fed2d6a1e7f07dba320b834c7d361",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,9 +14,10 @@
     "soccer"
   ],
   "files": {
-    "README.md": "7a39f64fa7c6f1a0302e0df416cd7a02f1948a6c2c03a8bf12ec457a5319cc96",
+    "README.md": "1c32bcc86ae1038e290fac212de85e901b52f60946f08e16f90e9fa69dd4388d",
     "alert_stages.js": "14e753167df65d67e403d4c2dd48962c621e6bae519834e6160668f77d745d50",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
+    "arm_sling.js": "1a5dbdb95514dce3aa9bef9c407dc5a786f280ab4d11e87816ec6fb64cb5b8f2",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
     "auto_cam.js": "5ec815f461ed960293948aca76f91f4a469ebd55a3a03ba8011fb808ae3b553e",
     "bang.js": "3e464c23153c2edf23c2078878f739a34cb12c9e002e4241d9d51d6b20748682",
@@ -77,7 +78,7 @@
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
     "held_gun.js": "a42aa3a74c25580978145d078169c758a724b947d05ca582bc3c1ef577db3710",
     "horizon.js": "ad41a5c3cbd177343b93c1fce1effb2f4100be901c850c4c1bfd8523abe88bd1",
-    "index.js": "918804ce560ec7317920eb66579671f8a2b3283ae83ee1ffc5ac4b10d8fb2eb8",
+    "index.js": "dc9b1d0ee1f3e703699404a6a322cc27dc240896589f9c49793620449973cf64",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "8f1073438735fb127bc56009a6aa75f722d4dc4b040fda9c7913ca61151a66eb",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
@@ -447,7 +448,7 @@
     "stick.js": "907ec7713f8e3094bf70c9268c5b3e4655c0b734972b060f374e367f96447bd2",
     "street_dressing.js": "bf42ef473dcbfc8960ab2170708c67c4d7bfcf8512c9ced3f101d8ed0b581267",
     "tailored.js": "bed0d58bddc0219f47bd578ee06f8cf7f78332b8e93a124337548d41322e0956",
-    "takedowns.js": "4446629115659f585957e6d4a1bd65c4600565a5b307126b00796a1bc7c18556",
+    "takedowns.js": "9761c27d02be7bf45782c69a3e9c4b79ba2613a8af5a06ba20da7d298b6a9a00",
     "timeline_strip.js": "c876a342764ed26650f94bc4a6a2017d75cb707a709c6217eb0a81c1c0d7f8cb",
     "tone.js": "2e6069e165a2282f8ac702d100af429154de60d3747b15af58e9f9e6cabb4232",
     "town_dress.js": "3f8c54882b8c782ad25690dcc72eb7e46f5e29b165e78ada0e302a18896e4e83",

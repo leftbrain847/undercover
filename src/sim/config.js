@@ -47,7 +47,7 @@ export const SIM = {
       questioned: 'a higher rank stopped you', carrying: 'you were carrying a body', sprint: 'you were running', gun: 'you had a gun drawn',
       knockout: 'you were seen tackling someone', eliminate: 'you were seen killing someone', take_outfit: 'you were seen undressing someone',
       poison: 'you were seen tampering with the food', free: 'you were seen freeing the prisoner', dress_comrade: 'you were seen undressing someone', comrade: 'your comrade was seen in prisoner rags', hide_body: 'you were seen hiding a body', sabotage: 'you were seen tampering with something',
-      attacked: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',
+      attacked: 'your tackle went wrong', struggle: 'your tackle went wrong', gunfire: 'you fired a shot', other: 'something looked wrong',
     },
     spotted: '{who} spotted you: {why}.', alarm: 'The alarm went up.', combat: 'Shooting started and the leadership ran for the truck.',
     body: '{who} found {body}.', ends: { truck_departed: 'The truck left with the leadership.', exfil: 'You slipped away over the wall.', player_killed: 'You were shot.' },
@@ -63,7 +63,8 @@ export const SIM = {
   vault: { reach: 1.4, landing: 0.7, wallHeight: 1.5 },
   // seconds the player is locked into an action (the renderer plays its animation over this); anyone who sees an
   // illegal one while it plays raises the alarm
-  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5, vault: 2.2, sabotage: 2.4 },
+  actionSeconds: { knockout: 1.1, eliminate: 1.3, take_outfit: 1.5, hide_body: 1.0, poison: 1.0, free: 1.5, dress_comrade: 1.5, vault: 2.2, sabotage: 2.4, struggle: 0 }, // struggle: a tackle he sees coming (0: the alarm goes up at once)
+  struggle: { apart: 0.8, reel: 0.9 }, // m between you while you wrestle, and how far he throws you back (3D_engine takedown_broken)
   combat: { gunRange: 30, accuracy: 0.35, fireEvery: 1.3, hearShot: 70, playerHp: 4 },
   distraction: { radius: 15, pulls: 2, seconds: 12 },
   prompts: { slipAway: 'The general is down. Slip away over the wall before they find him.' }, // state.prompt: what to do next
@@ -73,8 +74,12 @@ export const SIM = {
   evac: { boardSeconds: 90 }, // s the truck waits once the leadership is aboard (after they have run to it)
   // where you enter and leave (and where the freed comrade walks to): a spot inside the perimeter wall about equidistant by
   // walking route from the jail and the truck stop (src/sim/perimeter.js)
-  perimeter: { startOnStreetM: 30, inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (startOnStreetM: the hero starts on the nearest street cell within this of the entry; inside the wall, between candidates, "equal" within, kept clear of the gate)
-  freedPrisoner: { exitTo: 'entry' },
+  perimeter: { startOnStreetM: 30, lowWall: 0, inside: 1.5, step: 2, tolerance: 3, gateClear: 8, fromJail: 'holding_cell', fromTruck: 'convoy_stop' }, // m (lowWall: the exit moves to the wall's low stretch when that is within this of the even spot, 0 never; startOnStreetM: the hero starts on the nearest street cell within this of the entry; inside the wall, between candidates, "equal" within, kept clear of the gate)
+  // the freed comrade. follow false: he walks to exitTo by himself. true (PLAY): he runs with you (comrade.js) `gap` m behind, on a trail
+  // of your steps `crumb` m apart, faster when more than `hurry` m behind; within `leaveWithin` m of the exit he goes over the wall
+  freedPrisoner: { exitTo: 'entry', follow: false, gap: 1.8, gapInside: 1.1, crumb: 0.4, hurry: 2.5, leaveWithin: 10, doorSeconds: 0.7, lineSeconds: 3,
+    climb: { seconds: 2.2, drop: 0.7, height: 2.2, face: 0.32 }, // the engine's 2.2 m climb (moves.js), then the drop; m from the wall's face
+    lines: { freed: 'You came! Lead on, I can run.', wall: 'There! I can make that wall.' } },
   score: {
     take_general: 5000, free_prisoner: 3000, take_pompa: 1500, take_ruffo: 1500,
     nonTargetKilled: -1000, nonTargetKnockedOut: -250, alarm: -200, bodyFound: -500, shotFired: -150, accident: 500,
@@ -93,8 +98,8 @@ export const SIM = {
   regen: { after: 0, every: 0 }, // s unseen before a heart comes back, s per heart (0: never)
   joined: [], // sim rooms that are one room to stand in (the jail's office and its cell)
   hide: { on: false, reach: 2.4, checkChance: 0.35, freshSeconds: 20, pullSeconds: 1.6 }, // hiding yourself: m to a hiding place; how likely a searcher who gets there finds you while the trail is fresh
-  noise: { on: false, every: 0.5, sprint: 9, jog: 4, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look
-  staged: { on: false, toLockdown: 5, searchers: 4, lookSeconds: 3, wakeSeconds: 6, sweepAfter: 6, sweepEvery: 25 }, // alarm -> hunting (guards converge) -> lockdown (shots, the leadership runs) after this many seconds of being seen; a found man is woken
+  noise: { on: false, stepScale: 1, every: 0.5, sprint: 9, jog: 4, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look. stepScale: footsteps only, how much of that distance they carry (DIFFICULTY)
+  staged: { on: false, standOff: 2.2, toLockdown: 5, searchers: 4, lookSeconds: 3, wakeSeconds: 6, sweepAfter: 6, sweepEvery: 25 }, // alarm -> hunting (guards converge) -> lockdown (shots, the leadership runs) after this many seconds of being seen; a found man is woken. standOff: m from you that a guard who has caught up stops
   talk: { on: false, reach: 11, lineSeconds: 3.4 }, // overheard talk: m, s per line
   path: { every: 2 }, // s between the marks of your path (the end report)
   debug: { invisiblePlayer: false }, // tests and dev: nobody can see the player
@@ -114,8 +119,20 @@ export const PLAY = {
   joined: [['holding_cell', 'jail_office']],
   aimSeconds: 0.9, pursue: true, regen: { after: 9, every: 5 },
   hide: { on: true }, noise: { on: true }, staged: { on: true }, talk: { on: true },
+  perimeter: { lowWall: 9 }, // the even spot is a dead strip behind a building, 7 m from the only place low enough to climb
+  actionSeconds: { struggle: 1.8 }, freedPrisoner: { follow: true },
   combat: { accuracy: 0.42 }, // before distance and your speed take their share (3D_engine shooter.js hitChance)
 };
+
+/**
+ * How hard it is: settings over SIM and PLAY, by level. One level so far. Footsteps carry half as far as PLAY's own figures
+ * (J, 2026-12-22): sprint 4.5 m, jog 2 m, the same number the ring on the ground is drawn from.
+ */
+export const DIFFICULTY = {
+  normal: { noise: { stepScale: 0.5 } },
+};
+/** The settings the page runs on: PLAY at a difficulty. */
+export const gameConfig = (level = 'normal') => mergeConfig(PLAY, DIFFICULTY[level]);
 
 export function mergeConfig(base, over) {
   if (!over) return base;

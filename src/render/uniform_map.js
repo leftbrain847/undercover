@@ -1,6 +1,6 @@
 import { crowdSkin } from '../../vendor/3d_engine/crowd_skin.js';
 import { SIM } from '../sim/config.js';
-import { takedown } from '../../vendor/3d_engine/takedowns.js';
+import { takedown, brokenReel, TAKEDOWNS } from '../../vendor/3d_engine/takedowns.js';
 import { wallMove } from '../../vendor/3d_engine/moves.js';
 import { gunAction } from '../../vendor/3d_engine/gun_moves.js';
 
@@ -45,6 +45,9 @@ export function scriptedActions(me, byId, td = takedown) {
   if (b && (b.type === 'knockout' || b.type === 'eliminate') && victim) {
     const t = td(me, victim);
     out.set(me.id, { action: t.a.action, place: t.a }); out.set(victim.id, { action: t.b.action, fall: t.b.action });
+  } else if (b?.type === 'struggle' && victim) { // he saw it coming: face to face, and he throws you back
+    const v = { ...victim, heading: Math.atan2(me.x - victim.x, me.z - victim.z) }, t = td(me, v, { kind: 'takedown_broken' }), back = brokenReel(b.progress) * ((b.reel ?? TAKEDOWNS.broken.reel) / TAKEDOWNS.broken.reel);
+    out.set(me.id, { action: t.a.action, place: { ...t.a, x: t.a.x + Math.sin(v.heading) * back, z: t.a.z + Math.cos(v.heading) * back } }); out.set(victim.id, { action: t.b.action, place: t.b });
   } else if (b && C_BUSY[b.type]) out.set(me.id, { action: C_BUSY[b.type] });
   else if (me.carrying) { out.set(me.id, { action: 'drag' }); if (byId.has(me.carrying)) out.set(me.carrying, { action: 'dragged' }); }
   return out;

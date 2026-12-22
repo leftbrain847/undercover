@@ -29,6 +29,7 @@ import { withMoves, hitReaction } from '../../vendor/3d_engine/moves.js';
 import { withGunMoves, gunAction } from '../../vendor/3d_engine/gun_moves.js';
 import { withStandMoves } from '../../vendor/3d_engine/stand_moves.js';
 import { readDressedPeople, makeDressedPerson, wearHair } from '../../vendor/3d_engine/dressed_person.js';
+import { wearSling } from '../../vendor/3d_engine/arm_sling.js';
 import { createHeldGun } from '../../vendor/3d_engine/held_gun.js';
 import { firearms } from '../../vendor/3d_engine/kits/1924/firearms.js';
 import { people1924 } from '../../vendor/3d_engine/kits/street_1924/people/index.js';
@@ -44,6 +45,7 @@ export const FIG3D = {
   crowd: { ...CROWD, near: 0.55, mid: 0.3 },
   forceLevel: null, // debug (#lod=k): every real body at one detail level
   downAction: 'td_fall_forward', settleSeconds: 3,
+  sling: { prisoner: { side: 'left' } }, slingFree: ['climb'], // who has an arm in a sling (3D_engine arm_sling.js), whatever he is dressed in; what he needs both arms for
   // hair for the heads no hat covers, by outfit; which style and shade comes from the person's id
   hair: { outfits: ['hero', 'prisoner', 'server', 'bus_boy', 'line_cook', 'underwear', 'private', 'sergeant', 'colonel', 'general'], bare: 'crop', underCap: { style: 'crop', below: 0.118 }, capped: ['private', 'sergeant', 'colonel', 'general'], fixed: { cook_1: 'bun', waiter_2: 'bob' }, shades: ['#2a1d14', '#1b1512', '#3a2618', '#4a3020'] },
 };
@@ -91,7 +93,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   const live = new Map(); // id -> { holder, fig, motion, outfit, action, level }
   const stats = { real: 0, built: 0, waiting: 0 };
   const now = () => performance.now(); let clock = 0;
-  function drop(id) { const r = live.get(id); if (!r) return; r.gun?.remove(); scene.remove(r.holder); r.motion.dispose?.(); r.fig.dispose?.(); live.delete(id); }
+  function drop(id) { const r = live.get(id); if (!r) return; r.gun?.remove(); r.sling?.remove(); scene.remove(r.holder); r.motion.dispose?.(); r.fig.dispose?.(); live.delete(id); }
   // everyone draws a shade from the engine's one shared tan range (crowd_skin.js), varied by his id and nothing else: no tone belongs to a side, rank or role
   function make(p, seed, level) {
     if (p.person && kit.dressed) { // comes dressed: one mesh, no detail levels
@@ -106,7 +108,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     holder.add(fig.root); holder.visible = false; scene.add(holder);
     stats.built++;
     const r = { holder, fig, motion: createMotion(fig, kit.lib, { facing: false }), outfit: p.outfit, action: null, level };
-    comb(r, p); return r;
+    comb(r, p); if (C.sling[p.id]) r.sling = wearSling(fig, C.sling[p.id]); return r;
   }
   /** Hair for an uncovered head; a cap gets the short crop under it. */
   function comb(r, p) {
@@ -176,7 +178,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         }
         r.motion.update(dt);
         if (p.noHead != null) { const b = (r.headBone ??= r.fig.skeleton.bones.find((q) => q.name === 'Head')); b.scale.setScalar(p.noHead ? 0.001 : 1); r.headless = p.noHead; }
-        r.holder.updateMatrixWorld(true); arm(r, p);
+        r.holder.updateMatrixWorld(true); r.sling?.hold(p.standing !== false && p.alive && !C.slingFree.includes(p.anim)); arm(r, p);
         const face = startleFace(p.suspicion), key = `${r.level}|${face ? JSON.stringify(face) : ''}`; // the level is in the key so a body that comes near gets its face
         if (r.faceKey !== key && r.fig.setExpression) { r.fig.setExpression(face ?? {}); r.faceKey = key; } // near level only; others keep the key unset
         drawn.add(p.id);
