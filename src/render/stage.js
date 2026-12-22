@@ -12,6 +12,7 @@ import { createOverheadMarks, createSpeechBubbles } from '../../vendor/3d_engine
 import { createShotFx } from '../../vendor/3d_engine/shot_fx.js';
 import { lanternSpots } from './town_fx.js';
 import { leafMaterial, leafyCrown, plantBushes } from '../../vendor/3d_engine/foliage.js';
+import { latheStandIn, createFarSwap } from '../../vendor/3d_engine/lathe_lod.js';
 import { createHorizon } from '../../vendor/3d_engine/horizon.js';
 import { createBang } from '../../vendor/3d_engine/bang.js';
 import { createFireworks } from './fireworks.js';
@@ -19,20 +20,24 @@ import { buildCourtyard } from './courtyard.js';
 
 export const STAGE = {
   lights: { count: 4, lantern: { color: '#ffb45e', intensity: 16, distance: 11 }, lamp: { color: '#ffd08a', intensity: 26, distance: 15, y: 3.6 }, room: { color: '#ffdcae', intensity: 3.6, distance: 9, y: 2.7 } },
-  shadows: { on: true, map: 1024, span: 26, near: 1, far: 190, bias: -0.0006, normalBias: 0.05 }, // span: m either side of the hero
+  shadows: { on: true, everyFrames: 2, skip: /trash|crate|barrel|handle|latch|lid|bench|sash/, // the map is redrawn every other frame; small things by the walls cast none
+     map: 1024, span: 26, near: 1, far: 190, bias: -0.0006, normalBias: 0.05 }, // span: m either side of the hero
   windows: { color: '#ffc36e', strength: 0.85, from: 0.3 }, // building windows glow once the lamps are this lit
   sight: { ...SIGHT, opacity: 0.2 },
   marks: { alarmed: 0.98, wary: 0.12, firstFrom: 4 },
   roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill' }, // drawn room -> the building it stands in
   horizon: { rings: [{ r: 150, h: 12, foot: '#6b5338', top: '#5f5236', haze: 0.22 }, { r: 240, h: 34, foot: '#5e4d44', top: '#514a48', haze: 0.45 }, { r: 360, h: 74, foot: '#5a5058', top: '#565461', haze: 0.64 }] }, // the hills past the wall
   fall: { g: 9.8, room: 'dining', onto: 0.95 }, // the chandelier: how it comes down, m over the floor where the table stops it
+  street: { near: 15, gone: 75, lamp: '#26282a', other: '#7a5a3a', everyFrames: 12 }, // scanned street props: real this near (m), a plain stand-in to `gone`
+  nightFill: 1.9, // how much more sky light than the engine's dusk by nightfall: you still have to see where you are walking
+  halo: { y: 3.35, size: 2.3, color: '#ffcf86', opacity: 0.85 }, // the glow round a street lamp's head once it is lit
   leaves: { tint: '#ffffff', cards: 190, size: 0.85, grow: 1.05, bush: 1.12 },
   hearHead: 14, // m: talk further than this shows no bubble
   shake: { hurt: 0.05, own: 0.03, fade: 7 },
 };
 
 export function createStage({ scene, renderer, sun, hemi, town, town3d, interiors, sim }, C = STAGE) {
-  const day = createDaySky(DAY_LIGHT.dusk, { sun, hemi, scene }); scene.add(day.dome); scene.background = null;
+  const day = createDaySky(DAY_LIGHT.dusk.map((k) => ({ ...k, fill: [k.fill[0], k.fill[1], k.fill[2] * (1 + (C.nightFill - 1) * k.night)] })), { sun, hemi, scene }); scene.add(day.dome); scene.background = null;
   const pool = createLightPool({ count: C.lights.count }); scene.add(pool.group);
   const roof = createRoofLift(), cones = createSightCones(C.sight), rings = createNoiseRings(), marks = createOverheadMarks(), talk = createSpeechBubbles(), shots = createShotFx(), works = createFireworks();
   const bang = createBang(), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; let fell = 0;
@@ -62,6 +67,14 @@ export function createStage({ scene, renderer, sun, hemi, town, town3d, interior
   }
   const glass = []; for (const b of town3d.info.buildings) b.group.traverse((o) => { const m = o.material; if (m && m.transparent && m.emissive && !glass.includes(m)) { m.emissive.set(C.windows.color); m.emissiveIntensity = 0; glass.push(m); } });
 
+  // the street kit's props are heavy (a lamp post is 30,000 triangles): far ones are swapped for a lathe of their outline
+  const swap = createFarSwap(C.street), geoOf = new Map(), plain = new Map(); let swapped = false;
+  const swapStreet = () => { const kit = town3d.group.getObjectByName('street_kit'); if (!kit || swapped) return; swapped = true;
+    for (const o of [...kit.children]) { const kind = o.name.match(/^street_(lamp|trash|crate|drum|stove|bench)_/)?.[1]; if (!kind) continue; if (kind === 'bench' || kind === 'crate') { swap.add(o); continue; } if (!geoOf.has(kind)) { geoOf.set(kind, latheStandIn(o)); plain.set(kind, new THREE.MeshStandardMaterial({ color: kind === 'lamp' ? C.street.lamp : C.street.other, roughness: 0.8 })); } swap.add(o, geoOf.get(kind), plain.get(kind)); } };
+  const haloMat = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, 'rgba(255,240,205,.75)'); g.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: C.halo.color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); })();
+  const halos = new THREE.Group(); if (haloMat) for (const o of town.objects) if (o.kind === 'st_lamp') { const q = new THREE.Sprite(haloMat); q.position.set(o.x, town.surfaceY(o.x, o.z) + C.halo.y, o.z); q.scale.setScalar(C.halo.size); halos.add(q); } scene.add(halos);
+  let frames = 0, sweep = 0; const thin = () => { if (sweep >= 6) return; sweep++; town3d.group.traverse((o) => { if (o.isMesh && o.castShadow && C.shadows.skip.test(o.name)) o.castShadow = false; }); }; // props arrive after the first frames, so look a few times
   let open = null, shake = 0, night = 0; const v = new THREE.Vector3(), a = new THREE.Vector3();
   const watching = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.hidden && p.role !== 'prisoner';
   return {
@@ -70,9 +83,12 @@ export function createStage({ scene, renderer, sun, hemi, town, town3d, interior
      * s: the sim's state; f: { dt, now, interior, people (as drawn: x, z, y, id), me, camera, crowd (the real bodies: head, muzzle), first }.
      */
     frame(s, f) {
+      if (C.shadows.on) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = frames++ % C.shadows.everyFrames === 0; if (frames % 60 === 1) thin(); }
+      if (f.streetReady) swapStreet(); if (frames % C.street.everyFrames === 0) swap.update(f.me);
       const { dt, interior, me, camera, crowd } = f, drawn = new Map(f.people.map((p) => [p.id, p]));
       // the day going, and the lamps coming on
       const now = day.update(Math.min(1, s.clockMin / s.timeline.length), camera.position, me); night = now.night; hills.update(now.low, 0.95 - night * 0.7); pool.level('street', interior ? night * 0.6 : night);
+      if (haloMat) { haloMat.opacity = night * C.halo.opacity; halos.visible = night > 0.05; }
       for (const m of glass) m.emissiveIntensity = Math.max(0, night - C.windows.from) * C.windows.strength;
       if (interior !== open) { open = interior; pool.set('room', interior ? roomLights(interior) : null); }
       const key = interior ? C.roofKeys[interior] : null; if (key) { const b = town3d.info.buildings.find((q) => q.key === key); if (b) roof.open(key, b.group); } else roof.close(); roof.update(dt);

@@ -1,8 +1,8 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "ac497a0f706819bb8448b679cf88a9e01acd5284",
-  "branch": "e7-townspeople",
+  "commit": "27b66818a31fecb52e1ee6b58a3301ddeaa6b221",
+  "branch": "e7-dressed_people",
   "dirty": false,
   "kits": [
     "1924",
@@ -15,7 +15,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "0381a4ec1057b5e42d83609054ed0a3eb3b58e7672e1d67697e5f93245f331c3",
+    "README.md": "6c3fe315fb5a82707b2b4cb69d4f1afb9e3e997e37026c9203205a13b88727ef",
     "alert_stages.js": "14e753167df65d67e403d4c2dd48962c621e6bae519834e6160668f77d745d50",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "asset_urls.js": "1dfcb939e60a81e590bee366745e561b7d6317938b2301e843e8263f7daa6208",
@@ -63,7 +63,7 @@
     "faces.js": "cd6e0ac2ba1a97b281468d740cff01c8c5d916a615f0b431b0f2dc59b7cccbf0",
     "field_plan.js": "029902cd0c219225969b2600b100211adc129937c475fff43e518fa6f7349e90",
     "fields.js": "89abfeb4503c82705c05174de647b501995c105bc20594f8d9944c2db0473c9a",
-    "figures.js": "a6ab17ad2d847bb3a5aa51287627e5827dae97c8958581a42491379fb18135f0",
+    "figures.js": "e6736b48a03b98f2ad2e770b79f4276699b1d30aceee8f8cc53f118c1654fe18",
     "flame.js": "b545f3344380093499f6cf40a8c6570d027b197d2e5ee11a3445e3f4f0fe3259",
     "flick_pad.js": "b6627120e0b72739f797c0156936a7cce934ed0ba5b04c12839c8084ab506e65",
     "foliage.js": "e9b1f9ea57c54d47a103617ec8d17a52b927e848788b516109720d1925cc0de6",
@@ -78,7 +78,7 @@
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
     "held_gun.js": "a42aa3a74c25580978145d078169c758a724b947d05ca582bc3c1ef577db3710",
     "horizon.js": "ad41a5c3cbd177343b93c1fce1effb2f4100be901c850c4c1bfd8523abe88bd1",
-    "index.js": "32540b41e76412f60937c3bfd3bc23f3eaa6f1eefbdf3c14d5bd743c5c4f6933",
+    "index.js": "e61fa37b61fe53f1c70c616c2db477677983f8cdca4be365630e280f8d094ac6",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "8f1073438735fb127bc56009a6aa75f722d4dc4b040fda9c7913ca61151a66eb",
     "kits/1924/colors.js": "10c50cca16cc34ccb60037a0ad0097d6f1a0ffb093fc01dac423284b215762b0",
@@ -394,6 +394,7 @@
     "kits/street_1924/textures.js": "5fb85e331388c1eb9bd6166bb9de738d118f3d9a355f0fc786ebf67f3f10b089",
     "kits/street_1924/vehicles3d.js": "394fa0a0fd4d4b9b045096f47f07f8ae8ff6e1e75fb28cccc2fb5ea5e94085d6",
     "ladders.js": "e20865ba09e83211ee9ac408be4e493fd6ff97f0cadab9c4485837288763f771",
+    "lathe_lod.js": "bcb789dee5fd56c5920018f2153d9ffd4fb7eea385eac2b821832c34c5453f14",
     "light_pool.js": "f8c6fa86135404477175cedfe7dfdc0ca4cf45a0dfc4da62f81470946bc6d482",
     "liquid.js": "0092e906e55058ae7f9299365da1ec7baf18aed72a85a38928009736eb476b67",
     "load_marks.js": "c1041b37ce3358d661a6fad82be66c472c245c0520cab2d208293f91d2431ae3",

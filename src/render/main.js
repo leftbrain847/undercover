@@ -66,7 +66,7 @@ town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke o
 const doorLanterns = buildLanterns(town3d.info.doors).group; town3d.group.add(doorLanterns); // wall lanterns by the street doors
 town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
 town3d.group.add(buildLines(onGround(town.objects), town3d.info.gate).group); // washing lines in the yards, bunting over the gate (whip_rope.js)
-const streetKit = createStreetKit(THREE, { THREE, SkeletonUtils, mergeGeometries, mergeVertices }, STREET_BYTES, onGround(town.objects)); town3d.group.add(streetKit.group); // lamps, benches, bins, crates, drums, stoves and parked horse carts (street kit); they decode after the first frame
+const streetKit = createStreetKit(THREE, { THREE, SkeletonUtils, mergeGeometries, mergeVertices }, STREET_BYTES, onGround(town.objects)); town3d.group.add(streetKit.group); let streetReady = false; streetKit.ready.then(() => { streetReady = true; }); // lamps, benches, bins, crates, drums, stoves and parked horse carts (street kit); they decode after the first frame
 town3d.group.add(buildPath(town3d.info.doors, town.surfaceY).group); // the residence's stepping-stone garden path (stepping_stone.js)
 // debug views for screenshots: #view=overview | lineup | x,z,height
 const view = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -224,7 +224,7 @@ function aimPoint(r, targets) {
   if (best) return best; const k = r.d.y < -0.02 ? Math.min(60, -r.o.y / r.d.y) : 60; return { x: r.o.x + r.d.x * k, y: r.o.y + r.d.y * k, z: r.o.z + r.d.z * k };
 }
 const firstPerson = (s) => gun.first && !!s.player.gun?.drawn && !s.player.dead && !s.player.busy && !s.player.carrying && !s.player.hiding && s.player.room !== 'balcony' && !view;
-let lastRoom = null;
+let lastRoom = null, overAt = null; const END_WAIT_MS = 1600;
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 let last = performance.now(), first = true;
 renderer.setAnimationLoop((now) => {
@@ -277,7 +277,8 @@ renderer.setAnimationLoop((now) => {
   exitMarker.update(s.entry, now / 1000, !sc.interior && !fp, camera.position);
   const flow = flowCount(s); if (playing) flowSound.onFlow(flow);
   controls.draw(now, padVisible(ready, paused || !!s.over), flowWarmth(flow)); // the pad, stick and camera button show from load; the pad does nothing until the opening ends
-  hudView.update(s, now, { side: controls.side, first: fp }); minimap.update(s, started ? controls.yaw : intro.yawAt()); report.update(s);
+  if (s.over && overAt == null) overAt = now; const sHud = s.over && s.player.dead && now - overAt < END_WAIT_MS ? { ...s, over: null } : s; // shot: he falls before the card comes up
+  hudView.update(sHud, now, { side: controls.side, first: fp }); minimap.update(s, started ? controls.yaw : intro.yawAt()); report.update(sHud);
 
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
@@ -302,7 +303,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (sc.interior) interiors.view(sc.interior, camera.position);
   for (const o of streetOnly) o.visible = !sc.interior; // fences and door lanterns would stand in the doorway
-  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp });
+  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
   renderer.render(scene, camera);
