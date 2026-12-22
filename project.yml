@@ -2,7 +2,7 @@
 theme: "games"             # one of the index's config.themes
 tags: [3d, mobile]              # from the index's config.tags; new tags lowercase_with_underscores
 what: "Phone-first 3D stealth game: one scripted 20-minute level in a walled 1920s town run by a pompous general"              # one line on what this is
-next: "GitHub Pages living copy, then playtest the 20-minute run on a phone"              # the next step
+next: "Playtest 0.0.07 on a phone: rooms, guns, stealth readouts, frame rate"              # the next step
 active: true         # true pulls this repo's tasks into J's queue
 public: true         # informational; each sprint day's snapshot decides publishing
 settings_done: true   # J sets the repo settings listed in CLAUDE.md, then this flips to true

@@ -7,22 +7,24 @@
 export const SURFACES = {
   // ground slot -> { tex: street kit surface, metres: one tile per this many metres, tint: the colour it multiplies by }
   ground: {
-    road_dirt: { tex: 'dirt', metres: 3, tint: '#f0dcc0' },
-    ground_dirt: { tex: 'dirt', metres: 3, tint: '#f0dcc0' },
-    open: { tex: 'dirt', metres: 3, tint: '#f0dcc0' },
-    yard: { tex: 'dirt', metres: 3, tint: '#d9c09c' },
-    lot: { tex: 'dirt', metres: 3, tint: '#e0c9a4' },
-    park: { tex: 'dirt', metres: 3, tint: '#a6d96a' }, // the kit has no grass: dirt grain under a green tint
-    walk_plank: { tex: 'worn_planks', metres: 2, tint: '#ffffff' },
+    road_dirt: { tex: 'dirt', metres: 3, tint: '#f3dfc2', gain: 1.75 },
+    ground_dirt: { tex: 'dirt', metres: 3, tint: '#f3dfc2', gain: 1.9 },
+    open: { tex: 'dirt', metres: 3, tint: '#f3dfc2', gain: 1.9 },
+    yard: { tex: 'dirt', metres: 3, tint: '#e6cda8', gain: 1.7 },
+    lot: { tex: 'dirt', metres: 3, tint: '#ead2ac', gain: 1.7 },
+    park: { tex: 'dirt', metres: 3, tint: '#a9d86e', gain: 2.0 }, // the kit has no grass: dirt grain under a green tint
+    walk_plank: { tex: 'worn_planks', metres: 2, tint: '#fff1dc', gain: 1.45 },
     plaza: { tex: 'concrete_floor_02', metres: 2.5, tint: '#ffffff' },
-    market: { tex: 'brick_pavement_02', metres: 2, tint: '#f4e8d6' },
+    market: { tex: 'brick_pavement_02', metres: 2, tint: '#f4e8d6', gain: 1.2 },
+    wall_perimeter: { tex: 'painted_plaster_wall', metres: 3.2, tint: '#e6bf8a', gain: 1.15 },
+    wall_retaining: { tex: 'brick_wall_001', metres: 2, tint: '#e9dfc8', gain: 1.1 },
   },
   // building material slot -> surface and tint (a roof takes the spec's colour as its tint)
   buildings: {
-    brick: { tex: 'red_brick_03', tint: '#ffffff' },
-    stone: { tex: 'brick_wall_001', tint: '#f2ead8' },
-    stucco: { tex: 'painted_plaster_wall', tint: '#f0d6b4' },
-    clapboard: { tex: 'distressed_painted_planks', tint: '#f0e0b8' },
+    brick: { tex: 'red_brick_03', tint: '#ffe6d6', gain: 1.35 },
+    stone: { tex: 'brick_wall_001', tint: '#f2ead8', gain: 1.2 },
+    stucco: { tex: 'painted_plaster_wall', tint: '#f6d9b2', gain: 1.2 },
+    clapboard: { tex: 'distressed_painted_planks', tint: '#f6e6c0', gain: 1.25 },
     roof: { tex: 'rusty_metal_02', tint: null },
   },
   roofLighten: 0.55, // a roof's spec colour is mixed this far toward white before it tints the rusty metal (the texture is dark)
@@ -53,8 +55,8 @@ export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecod
   };
   const pending = [];
   return {
-    bind(material, name, { tint = null } = {}) {
-      if (tint) material.color.set(tint);
+    bind(material, name, { tint = null, gain = 1 } = {}) {
+      if (tint) material.color.set(tint).multiplyScalar(gain); // gain: the scanned textures are dark; a colour above 1 lifts them
       if (S.roughness != null) material.roughness = S.roughness;
       const p = load(name).then((t) => { if (!t) return; material.map = t.diff; material.normalMap = t.nor; material.normalScale?.set(S.normalScale, S.normalScale); material.needsUpdate = true; });
       pending.push(p);

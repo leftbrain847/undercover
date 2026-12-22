@@ -919,6 +919,78 @@
      38.75
     ],
     "heading": 0
+   },
+   {
+    "id": "salute_cannon",
+    "kind": "salute_cannon",
+    "at": [
+     48,
+     72.4
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "ammo_1",
+    "kind": "ammo_stack",
+    "at": [
+     24.4,
+     2.7
+    ],
+    "heading": 0
+   },
+   {
+    "id": "ammo_2",
+    "kind": "ammo_stack",
+    "at": [
+     36.4,
+     43.6
+    ],
+    "heading": 1.571
+   },
+   {
+    "id": "pole_1",
+    "kind": "string_pole",
+    "at": [
+     35.8,
+     76
+    ],
+    "heading": 0
+   },
+   {
+    "id": "pole_2",
+    "kind": "string_pole",
+    "at": [
+     46.8,
+     76
+    ],
+    "heading": 0
+   },
+   {
+    "id": "pole_3",
+    "kind": "string_pole",
+    "at": [
+     35.8,
+     86.6
+    ],
+    "heading": 0
+   },
+   {
+    "id": "pole_4",
+    "kind": "string_pole",
+    "at": [
+     46.8,
+     86.6
+    ],
+    "heading": 0
+   },
+   {
+    "id": "firing_wall",
+    "kind": "firing_wall",
+    "at": [
+     40.6,
+     84.8
+    ],
+    "heading": 3.1416
    }
   ]
  },

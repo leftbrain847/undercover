@@ -13,11 +13,11 @@ export const PAD_ARMS = E.padArms([
   // J (2026-12-20): down engages: an item (pick up a bottle, pour) or a body (drag); down again releases what you drag
   { arm: 'down', label: 'Engage', types: ['hide_body', 'drop', 'use_item', 'pick_up', 'drag'] },
   { arm: 'left', label: 'Take outfit', types: ['dress_comrade', 'take_outfit'] },
-  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'enter', 'exit', 'vault'] },
+  { arm: 'right', label: 'Use', types: ['free', 'exfil', 'take_gun', 'sabotage', 'come_out', 'pass', 'hide_self', 'enter', 'exit', 'vault', 'holster', 'draw'] },
 ]);
 
 /** The word that flashes over the pad when an entry fires (the arm's own word if none). */
-export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', dress_comrade: 'Dress comrade', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out', vault: 'Climb' };
+export const FIRE_WORDS = { knockout: 'Tackle', eliminate: 'Tackle', drag: 'Drag', drop: 'Drop', hide_body: 'Hide', pick_up: 'Pick up', use_item: 'Use', take_outfit: 'Take outfit', dress_comrade: 'Dress comrade', free: 'Free', exfil: 'Escape', enter: 'Go in', exit: 'Go out', vault: 'Climb', take_gun: 'Take gun', holster: 'Gun away', draw: 'Draw gun', hide_self: 'Hide', come_out: 'Come out', sabotage: 'Loosen', pass: 'Go through' };
 
 export const armWords = (targets) => E.armWords(targets, PAD_ARMS, FIRE_WORDS);
 export const fireWord = (entry, arm) => E.fireWord(entry, arm, PAD_ARMS, FIRE_WORDS);
@@ -26,3 +26,5 @@ export const controlSpots = (w, h, side = E.DEFAULT_CONTROLS_SIDE) => E.controlS
 export const { classifyFlick, inFront, aimCost, padLitAt, padWordAt, sideWords, loadControlsSide, saveControlsSide, controlsSideKey, CONTROLS_SIDES, DEFAULT_CONTROLS_SIDE, padStickValue, padKnob, stickCue } = E;
 export const isDown = E.personDown;
 export const SIDE_GAME_ID = 'undercover';
+/** Which side the stick starts on for someone who has never chosen (the pause sheet's switch is remembered). */
+export const START_SIDE = 'stickLeft';

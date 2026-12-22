@@ -10,6 +10,7 @@ export const MINIMAP = {
   background: 'rgba(30,20,12,0.2)', road: 'rgba(255,240,210,0.18)', building: 'rgba(255,240,210,0.1)', edge: 'rgba(255,255,255,0.3)',
   opacity: 0.75, // the whole map
   exit: '#7fd16a', target: '#e5483a', down: 'rgba(229,72,58,0.55)', prisoner: '#5aa9e6', freed: '#7fd16a', me: '#ffffff',
+  areas: { ok: 'rgba(122,196,96,.75)', no: 'rgba(214,72,58,.6)' }, // buildings your clothes may go into, and may not
   dotPx: 2.2,
   spreadM: 6, // marks closer than this fan out (the map is small: about 2 px)
 };
@@ -69,6 +70,8 @@ export function createMinimap(host, plan, C = MINIMAP) {
       x.fillStyle = C.background; x.fillRect(0, 0, w, w);
       x.translate(c, c); x.rotate(yaw); x.scale(k, k); x.translate(-me.x, -me.z); // the town, turned so the camera's view is up
       x.drawImage(base, b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ);
+      const by = new Map(); for (const q of s.areas ?? []) by.set(q.place, by.get(q.place) || q.ok); // a building is green when any of its rooms takes your clothes
+      for (const f of plan.footprints ?? []) { const k2 = f.lot.replace(/_lot$/, ''); if (!by.has(k2)) continue; x.fillStyle = by.get(k2) ? C.areas.ok : C.areas.no; x.fillRect(f.rect[0], f.rect[1], f.rect[2] - f.rect[0], f.rect[3] - f.rect[1]); }
       x.restore(); x.save(); x.translate(c, c);
       const r = C.dotPx;
       for (const m of mapMarks(s)) {
