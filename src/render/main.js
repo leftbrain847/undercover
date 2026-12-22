@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RENDER } from './config.js';
 import { createSim } from '../sim/index.js';
-import { PLAY } from '../sim/config.js';
+import { gameConfig } from '../sim/config.js';
 import { createStage } from './stage.js';
 import { tapRay, restRecoil, kickRecoil, stepRecoil } from '../../vendor/3d_engine/shooter.js';
 import { toNdc } from '../../vendor/3d_engine/pick.js';
@@ -54,7 +54,7 @@ const hemi = new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, REND
 scene.add(sun, hemi);
 
 const town = makeTown();
-const sim = createSim({ seed: RENDER.seed, town, config: PLAY, start: startChoice() }); // first: the town's climb spot is built where the sim puts the entry
+const sim = createSim({ seed: RENDER.seed, town, config: gameConfig(), start: startChoice() }); // first: the town's climb spot is built where the sim puts the entry
 const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textures decode after the first frame and swap in (surfaces.js)
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);

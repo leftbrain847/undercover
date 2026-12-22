@@ -24,6 +24,15 @@ export function floodMetres(grid, from) {
   return dist;
 }
 
+/** The wall's gates other than the town's own: { x, z, side } on its centre line. The renderer fills the one at the exit with a low wall (town3d.js breachAt). */
+export function lowStretches(T) {
+  const W = T.perimeter, out = [];
+  for (const w of T.spec?.walls ?? []) if (w.kind === 'perimeter') for (const g of w.gates ?? []) {
+    const x = (g.at[0] + 0.5) * T.U - T.off, z = (g.at[1] + 0.5) * T.U - T.off; if (Math.hypot(x - W.gate.x, z - W.gate.z) < 1) continue;
+    out.push({ x, z, side: [['north', Math.abs(z - W.z0)], ['east', Math.abs(x - W.x1)], ['south', Math.abs(z - W.z1)], ['west', Math.abs(x - W.x0)]].sort((p, q) => p[1] - q[1])[0][0] });
+  } return out;
+}
+
 const cache = new WeakMap();
 
 /**
@@ -50,7 +59,10 @@ export function perimeterExit(T, P, jailAt, truckAt) {
   if (!ok.length) throw new Error('no walkable spot along the perimeter wall');
   const gap = (c) => Math.abs(c.fromJail - c.fromTruck), total = (c) => c.fromJail + c.fromTruck;
   const even = ok.filter((c) => gap(c) <= P.tolerance);
-  const best = even.length ? even.reduce((a, b) => (total(b) < total(a) ? b : a)) : ok.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+  let best = even.length ? even.reduce((a, b) => (total(b) < total(a) ? b : a)) : ok.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+  // the low stretch: the wall's other gate, when it is within P.lowWall m of that spot, is where you can really get over
+  const low = P.lowWall > 0 ? lowStretches(T).filter((g) => g.side === best.side).map((g) => ({ ...g, d: Math.hypot(best.x - g.x, best.z - g.z) })).filter((g) => g.d <= P.lowWall).sort((a, b) => a.d - b.d)[0] : null;
+  if (low) { const along = low.side === 'east' || low.side === 'west', x = along ? best.x : low.x, z = along ? low.z : best.z; if (T.walkable(x, z)) best = { side: low.side, x, z, fromJail: dJ[at(x, z)], fromTruck: dT[at(x, z)] }; }
   const out = { x: best.x, z: best.z, side: best.side, fromJail: +best.fromJail.toFixed(1), fromTruck: +best.fromTruck.toFixed(1) };
   if (!cache.has(T)) cache.set(T, new Map());
   cache.get(T).set(key, out);

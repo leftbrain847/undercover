@@ -2,6 +2,8 @@
 // Pure (no three.js, no DOM). The renderer calls tick(dt) each frame, draws the state it returns, and sends the
 // player's input through act(). Everything tunable is in ./config.js or the data files.
 import { roomGeometry, roomOpen, doorInside, pastDoor, seats } from '../town/room_walk.js';
+import { createComrade } from './comrade.js';
+import { brokenReel } from '../../vendor/3d_engine/takedowns.js';
 import DAY from '../../data/day.json' with { type: 'json' };
 import OUTFITS from '../../data/outfits.json' with { type: 'json' };
 import { makeTown } from '../town/world.js';
@@ -76,6 +78,7 @@ function buildSim(opts, C) {
   const gunHeld = () => (heldItem()?.kind === 'gun' ? heldItem() : null);
   const gunSpec = (i) => C.guns[i?.gun ?? 'rifle'];
   const loud = () => S.t < S.loudUntil;
+  const comradeRun = createComrade({ C, T, S, player, entry, say, together });
   const mark = (kind) => S.marks.push({ min: +(S.t / 60).toFixed(2), kind, x: +player.x.toFixed(1), z: +player.z.toFixed(1) });
 
   // ---------------------------------------------------------------- movement
@@ -160,6 +163,7 @@ function buildSim(opts, C) {
     if (!k) { p.moving = null; return; }
     if (k.kind === 'route') stepAlong(p, dt);
     else if (k.kind === 'follow') stepFollow(p, k, dt);
+    else if (k.kind === 'comrade') comradeRun.step(p, dt);
     else if (k.kind === 'wait') { p.moving = null; k.left -= dt; if (k.left <= 0) { p.task = null; k.then?.(); } }
   }
 
@@ -236,11 +240,11 @@ function buildSim(opts, C) {
   function stepSystems(dt) {
     player.coolIn = Math.max(0, player.coolIn - dt);
     if (S.t - (S.pathAt ?? -Infinity) >= C.path.every) { S.pathAt = S.t; S.path.push([+player.x.toFixed(1), +player.z.toFixed(1)]); }
-    if (C.noise.on && (player.gait === 'sprint' || player.gait === 'jog') && S.t - S.stepAt >= C.noise.every) { S.stepAt = S.t; noise('step', C.noise[player.gait]); }
+    if (C.noise.on && (player.gait === 'sprint' || player.gait === 'jog') && S.t - S.stepAt >= C.noise.every) { S.stepAt = S.t; noise('step', C.noise[player.gait] * C.noise.stepScale); }
     // seen or not: the trail, the way to lockdown, and hearts coming back
     const seen = witnesses().filter((o) => o.alarmed || S.combat || S.searchLeft > 0), armed = seen.filter((o) => o.weapon);
     if (seen.length) { S.lastSeen = { x: player.x, z: player.z, room: player.room }; S.unseenFor = 0; } else S.unseenFor += dt;
-    if (C.staged.on && !S.combat && armed.some((o) => o.alarmed)) { S.seenFor += dt; S.searchLeft = C.alert.searchSeconds; for (const o of armed) if (o.alarmed && o.role !== 'bodyguard' && !o.room) { o.override = 'search'; o.jobs = []; o.task = { kind: 'route', pts: T.findPath(o, player), i: 1, speed: 'run', anim: 'ready', loc: null, onArrive: (q) => { q.anim = 'ready'; q.task = { kind: 'wait', left: 1, then: () => nextJob(q) }; } }; } if (S.seenFor >= C.staged.toLockdown) enterCombat(); }
+    if (C.staged.on && !S.combat && armed.some((o) => o.alarmed)) { S.seenFor += dt; S.searchLeft = C.alert.searchSeconds; for (const o of armed) if (o.alarmed && o.role !== 'bodyguard' && !o.room) { o.override = 'search'; o.jobs = []; if (!player.room && dist(o, player) <= C.staged.standOff && sees(o, player) < Infinity) { o.task = { kind: 'wait', left: 0.3, then: () => nextJob(o) }; o.moving = null; o.anim = 'ready'; o.heading = headingTo(o, player); continue; } o.task = { kind: 'route', pts: T.findPath(o, player), i: 1, speed: 'run', anim: 'ready', loc: null, onArrive: (q) => { q.anim = 'ready'; q.task = { kind: 'wait', left: 1, then: () => nextJob(q) }; } }; } if (S.seenFor >= C.staged.toLockdown) enterCombat(); }
     else if (C.staged.on && !S.combat) S.seenFor = Math.max(0, S.seenFor - dt * 0.5);
     if (C.staged.on && !S.combat && S.searchLeft <= 0 && S.hunted) { S.hunted = false; for (const o of people) if (o.alarmed) { o.alarmed = false; o.suspicion = Math.min(o.suspicion, 0.4); } say('They give up the search. Everyone breathes out.'); }
     if (S.searchLeft > 0) S.hunted = true;
@@ -475,12 +479,29 @@ function buildSim(opts, C) {
   function stepBusy(dt) {
     const b = player.busy; if (!b) return;
     if (b.illegal) for (const o of witnesses([b.targetId])) alarm(o, b.why ?? 'What are you doing?', b.type);
-    b.left -= dt;
+    b.left -= dt; b.during?.(Math.min(1, 1 - b.left / b.total));
     if (b.left <= 0) { player.busy = null; b.done(); cleanAct(b.type, b.targetId); }
   }
 
+  /** A tackle he sees coming: you wrestle, he throws you off, and then he shouts. Neither of you can do anything else meanwhile. */
+  function struggle(p) {
+    const seat = player.room ? seatsHere()?.get(p.id) : p, me = player.room ? player.at : player, R = C.struggle;
+    const open = (x, z) => (player.room ? roomOpen(player.room, x, z) : T.walkable(x, z));
+    let along = null, reel = 0; // the line from him to you, and how much of the way back is clear
+    if (seat && me) {
+      const d = Math.hypot(me.x - seat.x, me.z - seat.z), u = d > 1e-3 ? { x: (me.x - seat.x) / d, z: (me.z - seat.z) / d } : { x: Math.sin(p.heading), z: Math.cos(p.heading) };
+      const put = (m) => ({ x: seat.x + u.x * m, z: seat.z + u.z * m });
+      if (open(put(R.apart).x, put(R.apart).z)) { along = put; while (reel < R.reel - 1e-9 && open(put(R.apart + reel + 0.1).x, put(R.apart + reel + 0.1).z)) reel += 0.1; }
+      player.heading = Math.atan2(-u.x, -u.z); if (!player.room) p.heading = Math.atan2(u.x, u.z);
+    }
+    p.seized = true; p.hold = true; p.task = null; p.moving = null; p.challenge = null; p.anim = 'idle';
+    startBusy('struggle', p.id, true, () => { p.seized = false; p.hold = false; p.beat = -1; say(`${p.name} throws you off!`); alarm(p, 'Get off me! Guards!', 'attacked'); }, 'He attacked him!');
+    player.busy.reel = reel; player.busy.during = (k) => { if (along) { const q = along(R.apart + brokenReel(k) * (reel / R.reel)); me.x = q.x; me.z = q.z; } };
+    return true;
+  }
   function attack(p, kill) {
     const melee = heldItem()?.kind === 'melee';
+    if (!(behind(p) || p.suspicion < 0.5 || melee) && C.actionSeconds.struggle > 0) return struggle(p);
     if (!(behind(p) || p.suspicion < 0.5 || melee)) { alarm(p, 'Get off me! Guards!', 'attacked'); return false; }
     p.seized = true; p.task = null; p.moving = null; p.anim = 'seized';
     player.heading = headingTo(player, p);
@@ -704,7 +725,9 @@ function buildSim(opts, C) {
       case 'free': {
         p.task = null; p.moving = null; p.override = 'freeing'; // he waits while you work the lock or the ropes
         startBusy('free', p.id, true, () => {
-          p.freed = true; p.room = null; p.override = 'freed';
+          p.freed = true;
+          if (C.freedPrisoner.follow) { comradeRun.start(p, people); say('You get your comrade free. He is right behind you: get him to the wall.'); if (S.t / 60 >= (day.events.find((e) => e.id === 'verdict')?.at ?? Infinity)) noticeMissing(); return; }
+          p.room = null; p.override = 'freed';
           routeTo(p, C.freedPrisoner.exitTo, 'walk', 'idle', (q) => { q.escaped = true; say('Your comrade slips over the wall. One less thing to worry about.'); });
           say('You get your comrade free. He limps off toward the wall.');
           if (S.t / 60 >= (day.events.find((e) => e.id === 'verdict')?.at ?? Infinity)) noticeMissing();
@@ -805,10 +828,10 @@ function buildSim(opts, C) {
     return {
       clockMin: +(S.t / 60).toFixed(3), alert: S.alert, alertness: S.alertness, warned: S.warned, over: S.over, log,
       people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, rank: p.rank, outfit: p.outfit, x: p.x, z: p.z, heading: p.heading, room: p.room,
-        anim: down(p) ? 'down' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
-        sidearm: p.sidearm, alarmed: p.alarmed, talking: p.talking > S.t, shot: p.shot ?? null, accident: p.accident, override: p.override, suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
+        anim: down(p) ? 'down' : p.climb ? 'climb' : p.seized ? 'seized' : p.moving ?? p.anim, seized: !!p.seized, alive: p.alive, conscious: p.conscious, hidden: p.hidden, boarded: p.boarded, escaped: p.escaped, freed: p.freed,
+        sidearm: p.sidearm, alarmed: p.alarmed, talking: p.talking > S.t, shot: p.shot ?? null, at: p.at ? { ...p.at } : null, climb: p.climb ? { t: +p.climb.t.toFixed(3), ...C.freedPrisoner.climb } : null, accident: p.accident, override: p.override, suspicion: +p.suspicion.toFixed(3), challenge: p.challenge ? { progress: +(1 - p.challenge.left / C.challenge.seconds).toFixed(3), seconds: C.challenge.seconds } : null, weapon: p.weapon })),
       player: { x: player.x, z: player.z, at: player.at ? { ...player.at } : null, heading: player.heading, room: player.room, outfit: player.outfit, hp: player.hp, item: player.held, items: [...player.items], carrying: player.carrying, dead: player.dead, gait: player.gait, hiding: player.hiding, gun: g ? { id: g.id, gun: g.gun ?? 'rifle', rounds: g.rounds ?? 0, drawn: player.drawn, ready: player.coolIn <= 0 } : null, hurtAgo: S.t - player.hurtAt,
-        busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total } : null },
+        busy: player.busy ? { type: player.busy.type, targetId: player.busy.targetId, progress: +(1 - player.busy.left / player.busy.total).toFixed(3), seconds: player.busy.total, ...(player.busy.reel != null ? { reel: player.busy.reel } : {}) } : null },
       // loose items only while picking up is allowed (tonight's MVP has no items: no markers to tease the player)
       items: (C.actions.includes('pick_up') ? items : []).filter((i) => i.holder == null && !i.used).map((i) => ({ id: i.id, kind: i.kind, label: i.label, x: i.x, z: i.z, room: i.room })),
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body

@@ -19,3 +19,12 @@ What PLAY switches on (J's picks, 2026-12-22):
 - **Overheard talk** (`data/talk.json`): plays near its speakers; puts events on the timeline (`state.timeline.events[].known`) and notes in the pause sheet.
 - **Passages** (`data/town.json` `passages`, action `pass`): kitchen, dining room and balcony join up inside.
 - **The end report** (`over.report`, `over.challenges`; `src/sim/challenges.js`) and other ways in (`day.starts`), opened by challenges, kept in localStorage.
+
+## Escape, struggles, footsteps, difficulty (J, 2026-12-22)
+
+- **Difficulty is its own layer.** The page runs on `gameConfig(level)` = SIM + PLAY + `DIFFICULTY[level]` (`src/sim/config.js`). One level so far, `normal`. `play_rules.test.mjs` pins PLAY's own figures; `escape_and_noise.test.mjs` pins what the page runs on.
+- **Footsteps carry half as far:** `noise.stepScale` 0.5, so sprint 4.5 m (was 9), jog 2 m (was 4). The ring on the ground is drawn from the same number. Shots, thuds and being seen running are unchanged.
+- **A tackle he sees coming is a struggle:** 1.8 s, 3D_engine `takedown_broken`. He throws you back up to 0.9 m (less by a wall), then shouts. Before, the alarm went up and nothing played.
+- **A guard who has caught up stops 2.2 m off** with his rifle up; he used to walk into you.
+- **The freed comrade runs with you** (`src/sim/comrade.js`): he follows your steps at your pace, creeps when you creep, comes through doors, and within 10 m of the exit runs for the wall, climbs it and drops over. His left arm is in a sling whatever he wears; he takes it out to climb.
+- **The exit is at the wall's low stretch** (`perimeter.lowWall`). It had drifted to a dead strip behind a building when the empty ground became walkable, which also left the gap in the wall open. It is 7 m from perfectly even between the jail and the truck.

@@ -1,5 +1,6 @@
 // What the renderer draws from a sim state: pure, so it is tested in node.
 import { interiorOf, ROOMS } from './rooms.js';
+import { wallMove } from '../../vendor/3d_engine/moves.js';
 
 /** Who is drawn: people in the player's room (or outdoors with them), not those gone through the gate. */
 export function visiblePeople(s) {
@@ -19,6 +20,12 @@ export function spreadOut(people, C = SPREAD) {
   } return out;
 }
 
+/** Someone going over a wall: the engine's climb at its foot, then off the top and down the far side (the wall hides the landing). Pure. */
+export function climbing(p, K = p.climb) {
+  const k = Math.min(1, Math.max(0, (K.t - K.seconds) / K.drop)), out = k * 1.1; // m past the wall's top as he drops
+  return { anim: 'climb', action: wallMove(K.height)?.action, x: p.x + Math.sin(p.heading) * out, z: p.z + Math.cos(p.heading) * out, y: -K.height * k * k };
+}
+
 /**
  * The scene to draw: { interior, people, me } where interior is the interior key the player is in (or null outdoors),
  * people are placed for drawing, and me overrides the player's drawn spot when it differs from the sim's.
@@ -30,11 +37,12 @@ export function sceneOf(s, balcony, rooms, C = ROOMS) {
   const gone = (p) => p.boarded || p.escaped;
   if (interior) {
     const simRooms = C.rooms[interior].rooms;
-    return { interior, people: rooms.seat(interior, s.people.filter((p) => !gone(p) && simRooms.includes(p.room))), me: null };
+    const here = s.people.filter((p) => !gone(p) && simRooms.includes(p.room)), up = rooms.frame?.(interior)?.y;
+    return { interior, people: [...rooms.seat(interior, here.filter((p) => !p.at)), ...here.filter((p) => p.at).map((p) => ({ ...p, ...rooms.player(interior, p.at, p.heading), ...(up ? { y: up } : {}) }))], me: null }; // at: walking about in here
   }
   const along = (u) => ({ x: balcony.x + Math.cos(balcony.heading) * u, z: balcony.z - Math.sin(balcony.heading) * u, y: balcony.y, heading: balcony.heading }); // side by side along the rail, whichever way it faces
   const onBalcony = s.people.filter((p) => !gone(p) && p.room === 'balcony').map((p, i) => ({ ...p, ...along((i - 0.5) * 0.9) }));
-  const outside = visiblePeople({ ...s, player: { ...s.player, room: null } }).filter((p) => !p.room);
+  const outside = visiblePeople({ ...s, player: { ...s.player, room: null } }).filter((p) => !p.room).map((p) => (p.climb ? { ...p, ...climbing(p) } : p));
   const me = room === 'balcony' ? along(1.5) : null;
   return { interior: null, people: [...spreadOut(outside), ...onBalcony], me };
 }

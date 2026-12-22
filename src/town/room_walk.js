@@ -1,7 +1,7 @@
 // Inside a room: where you can stand and where everyone stands, from 3D_engine's interior walk data (room.walk) and the
 // stations rooms.js gives people. Pure of rendering: the sim calls it (the engine rooms are built once, on first use, and the
 // renderer builds its own copies from the same seed, so both agree). Room frame: floor centred on the origin, door in +z.
-import { townWalkable } from '../../vendor/3d_engine/index.js';
+import { townWalkable, townFindPath } from '../../vendor/3d_engine/index.js';
 import { interiorOf, makeRoom, stations, ROOMS } from '../render/rooms.js';
 
 const built = new Map();
@@ -18,6 +18,9 @@ export const doorInside = (simRoom) => { const g = roomGeometry(simRoom); return
 /** Can someone stand at (x, z) in the room (floor, not on a wall or furniture)? */
 export const roomOpen = (simRoom, x, z) => { const g = roomGeometry(simRoom); return !!g && townWalkable(g.walk.grid, x, z); };
 
+/** A way from a to b inside the room, round the walls and furniture (null: none). */
+export const roomPath = (simRoom, a, b) => { const g = roomGeometry(simRoom); return g ? townFindPath(g.walk.grid, a, b) : null; };
+
 /** Have you walked out through the door gap (past the wall line, in line with the gap)? */
 export function pastDoor(simRoom, x, z) {
   const g = roomGeometry(simRoom); if (!g) return false;
@@ -29,6 +32,6 @@ export function pastDoor(simRoom, x, z) {
 export function seats(simRoom, people, C = ROOMS) {
   const g = roomGeometry(simRoom, C); if (!g) return new Map();
   const here = people.filter((p) => !p.boarded && !p.escaped && g.simRooms.includes(p.room));
-  return new Map(stations(g.key, here, g.spots, g.walk, C).map((p) => [p.id, { x: p.x, z: p.z }]));
+  return new Map(stations(g.key, here, g.spots, g.walk, C).map((p) => [p.id, p.at ? { x: p.at.x, z: p.at.z } : { x: p.x, z: p.z }])); // at: someone walking about in here (the freed comrade)
 }
 
