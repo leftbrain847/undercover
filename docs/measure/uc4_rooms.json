@@ -1,0 +1,164 @@
+{
+ "page": "split",
+ "note": "software renderer: times compare before with after, they are not phone times",
+ "viewport": {
+  "width": 430,
+  "height": 932
+ },
+ "load": {
+  "readyMs": 8586,
+  "bytesToFirstPlayable": 5215235,
+  "files": 86,
+  "longestTaskMs": 1630,
+  "bytesAll": 7739643,
+  "streaming": {
+   "loads": 22,
+   "failed": 0,
+   "worstJobMs": 12,
+   "slow": [
+    [
+     "room:telegraph:34",
+     12
+    ],
+    [
+     "folk:daisy:2",
+     8
+    ],
+    [
+     "room:cards:4",
+     12
+    ],
+    [
+     "room:tribunal:9",
+     10
+    ],
+    [
+     "room:telegraph:4",
+     12
+    ]
+   ]
+  }
+ },
+ "scenes": {
+  "street": {
+   "draws": 271,
+   "triangles": 153707,
+   "geometries": 286,
+   "textures": 104,
+   "programs": 68,
+   "heapMB": 68,
+   "longestTaskMs": 478,
+   "errors": []
+  },
+  "gate": {
+   "draws": 178,
+   "triangles": 239613,
+   "geometries": 426,
+   "textures": 146,
+   "programs": 72,
+   "heapMB": 105,
+   "longestTaskMs": 568,
+   "errors": []
+  },
+  "plaza": {
+   "draws": 165,
+   "triangles": 178311,
+   "geometries": 515,
+   "textures": 173,
+   "programs": 74,
+   "heapMB": 81,
+   "longestTaskMs": 579,
+   "errors": []
+  },
+  "tribunal": {
+   "draws": 158,
+   "triangles": 164315,
+   "geometries": 522,
+   "textures": 172,
+   "programs": 81,
+   "heapMB": 89,
+   "longestTaskMs": 565,
+   "errors": []
+  },
+  "jail": {
+   "draws": 211,
+   "triangles": 200944,
+   "geometries": 587,
+   "textures": 195,
+   "programs": 82,
+   "heapMB": 89,
+   "longestTaskMs": 590,
+   "errors": []
+  },
+  "kitchen": {
+   "draws": 120,
+   "triangles": 157504,
+   "geometries": 686,
+   "textures": 195,
+   "programs": 82,
+   "heapMB": 102,
+   "longestTaskMs": 688,
+   "errors": []
+  },
+  "dining": {
+   "draws": 135,
+   "triangles": 138095,
+   "geometries": 701,
+   "textures": 201,
+   "programs": 82,
+   "heapMB": 86,
+   "longestTaskMs": 641,
+   "errors": []
+  },
+  "quarters": {
+   "draws": 128,
+   "triangles": 128859,
+   "geometries": 711,
+   "textures": 204,
+   "programs": 82,
+   "heapMB": 86,
+   "longestTaskMs": 662,
+   "errors": []
+  },
+  "balcony": {
+   "draws": 198,
+   "triangles": 138600,
+   "geometries": 716,
+   "textures": 205,
+   "programs": 83,
+   "heapMB": 86,
+   "longestTaskMs": 624,
+   "errors": []
+  },
+  "telegraph": {
+   "draws": 110,
+   "triangles": 133023,
+   "geometries": 695,
+   "textures": 189,
+   "programs": 80,
+   "heapMB": 89,
+   "longestTaskMs": 541,
+   "errors": []
+  },
+  "barracks": {
+   "draws": 175,
+   "triangles": 210520,
+   "geometries": 713,
+   "textures": 192,
+   "programs": 81,
+   "heapMB": 82,
+   "longestTaskMs": 630,
+   "errors": []
+  },
+  "cards": {
+   "draws": 217,
+   "triangles": 216155,
+   "geometries": 720,
+   "textures": 201,
+   "programs": 81,
+   "heapMB": 83,
+   "longestTaskMs": 781,
+   "errors": []
+  }
+ }
+}
