@@ -4,6 +4,7 @@ import { createStreamer } from '../../vendor/3d_engine/stream.js';
 import { primeJobs } from '../../vendor/3d_engine/prime.js';
 import { fineArt, fineJobs, furnishAsk, fineSurfaces, hallJobs, surfaceTexture, unwear, wear } from './fine_rooms.js';
 import { bytesOf } from './assets.js';
+import { scaledPicture } from './pictures.js';
 import { SEWN } from './sewn.js';
 import { BAKED, splitFurniture, VEHICLES } from './baked.js';
 import { TOWN_ROOMS } from '../town/town_rooms.js';
@@ -25,7 +26,8 @@ export function createShelf(THREE, bytes, decode = pictureOf) {
     give(name) { const h = held.get(name); if (h && --h.count <= 0) { held.delete(name); h.ready.then((m) => { for (const t of Object.values(m)) { t.dispose(); t.image?.close?.(); } }, () => {}); } },
   };
 }
-export async function pictureOf(asset) { return createImageBitmap(new Blob([await bytesOf(asset)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); }
+/** px: no wider than this. */
+export async function pictureOf(asset, px = 0) { return scaledPicture(new Blob([await bytesOf(asset)], { type: 'image/webp' }), px, { colorSpaceConversion: 'none' }); }
 
 /** sewn: { jobs(kit, key, prime), near(kit, key, send) } from figures3d.js (passed in, so tests of this file need no bodies). */
 export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, sewn = null, riders = [], C = STREAMING }) {
