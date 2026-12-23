@@ -12,13 +12,22 @@
   #game { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #hud .btn { pointer-events: auto; }
-  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; letter-spacing: .04em; }
+  #loading { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: radial-gradient(120% 80% at 50% 30%, #4a3222, #2a1d14 70%); color: #f4ead2; text-align: center; }
+  #loading .card { width: min(80vw, 320px); }
+  #loading h1 { margin: 0; font: 700 40px/1.1 Georgia, "Times New Roman", serif; letter-spacing: .06em; }
+  #loading p { margin: 14px 0 34px; font: italic 17px/1.5 Georgia, "Times New Roman", serif; opacity: .85; }
+  #loading .bar { height: 4px; border-radius: 2px; background: #f4ead226; overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; background: #e0a83a; transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s ease-out; }
+  #loading .line { margin: 14px 0 0; min-height: 26px; font-weight: 600; font-size: 15px; letter-spacing: .03em; }
+  #loading ul { list-style: none; margin: 34px 0 0; padding: 0; font-size: 14px; line-height: 1.9; opacity: .8; }
+  #loading.ready .bar { opacity: 0; } #loading.ready .line { font-size: 21px; animation: tap 1.4s ease-in-out infinite; }
+  @keyframes tap { 50% { opacity: .35; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"></div>
-<div id="loading">Loading the town…</div>
+<div id="loading"><div class="card"><h1>Undercover</h1><p>General Bombasto dines tonight.<br>You were not invited.</p><div class="bar"><i></i></div><div class="line">Loading the town…</div><ul><li><b>Left</b> stick to move, gently to creep</li><li><b>Right</b> pad to act</li><li><b>Watch the guards.</b> A disguise buys time, not trust</li></ul></div></div>
 <!-- BUNDLE -->
 </body>
 </html>
