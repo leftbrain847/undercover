@@ -29,3 +29,15 @@ One line per merge: time (ET), repo and PR, what.
 04:17 | 3D_engine #203 | Detailed horse: four gaits, harness, saddle. Rebuilt once after scoring 2.5; now 3 of 5, under the bar, merged as better than the old one.
 04:18 | 3D_engine #210 | Barracks set (5 items).
 04:15 | PL gallery | https://claude.ai/artifact/EhN9nwZr6m11dBz61MzwDM (private), 19 items so far; it grows as sets merge.
+03:12 | 3D_engine #190 | Hands with real fingers and 22 grips.
+03:24 | 3D_engine #196 | The acts builder and 13 kitchen acts.
+03:30 | 3D_engine #197 | 28 acts at the table, on duty and in the office.
+03:34 | 3D_engine #198 | 31 climbing, stealth and everyday acts.
+03:59 | 3D_engine #205 | 8 riders and drivers; 7 starts, stops and turns.
+04:08 | 3D_engine #206 | Player makes about half the garbage a frame it did (not zero); every pose identical.
+04:24 | 3D_engine #209 | Wall climb rebuilt: his head no longer goes into the wall. 2 to 3 of 5, under the bar.
+04:26 | 3D_engine #212 | Runs: arms in time with the legs.
+04:33 | 3D_engine #215 | Two people: handshake, envelope, helping a hurt man, walking a prisoner. All at 3, under the bar.
+04:47 | 3D_engine #222 | Motion gallery people have faces, hair and their own skin.
+04:51 | 3D_engine #220 | Runs twist in the trunk, the stand shifts its weight. Jog, run and sprint score 4 of 5.
+04:57 | MO gallery | https://claude.ai/artifact/3gJn9X3KCMCvLPdoJ7jWH6 (private). 108 motions, 3 more that are variants (other wall heights), and the hands with 22 grips. 48 reach the bar of 4, 56 are at 3, 4 at 2, none at 5.
