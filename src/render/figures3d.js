@@ -21,6 +21,7 @@ import { createSewn, SEWN, isSewn } from './sewn.js';
 import { CLOTHES_BYTES } from './clothes_bytes.js';
 import { createGearWorker } from '../../vendor/3d_engine/gear_worker.js';
 import { startleFace } from './startle.js';
+import { ASH, ashed, ashKind } from './ash.js';
 import { motionFor, styled, scriptedActions, skinFor } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels } from '../../vendor/3d_engine/crowd.js';
 import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
@@ -46,7 +47,7 @@ import { PEOPLE_BYTES, DRESSED_CAST, HAIR_STYLES } from './people_bytes.js';
 const hashOf = (id) => { let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 export const FIG3D = {
-  soot: 0.2, // how much of their colour is left on someone covered in soot
+  ash: ASH, // soot from the cannon (ash.js)
   underwearKey: UNDERWEAR, // the sim's outfit key for a stripped body (drawn in the engine's underwear)
   device: 'phone',
   // 3D_engine's crowd knobs with Undercover's detail thresholds (share of the screen's height): headless profile, kitchen,
@@ -164,15 +165,23 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     if (!r.gun) return; r.gun.object.visible = true;
     if (p.gun.state === 'stow' && p.anim === 'sit') { r.gun.object.visible = false; return; } /* seated: he has put his rifle down; on his back it went through him and the chair */ if (p.gun.state === 'stow') r.gun.stow(r.fig); else r.gun.hold(r.fig, { aim: p.gun.state !== 'ready', pitch: p.gun.pitch ?? 0 });
   }
-  /** Black with soot (the cannon): everything but his eyes, so he blinks out of it. Each body gets its own materials for it, and its own back after. */
-  function soot(r, on) {
+  /** Dusted with ash (the cannon). Each body gets its own materials for it, and its own back after. blink: 0 open .. 1 shut; crooked: his cap. */
+  function soot(r, on, blink = 0, crooked = false) {
     if (!on && !r.sooted) return; r.sooted ??= new Map();
+    r.ash ??= { uAshBlink: { value: 0 }, uAshTilt: { value: 0 }, uAshEyes: { value: eyesOf(r) } };
+    r.ash.uAshBlink.value = blink; r.ash.uAshTilt.value = crooked ? C.ash.cap.tilt : 0;
     r.fig.root.traverse((o) => {
-      if (!o.isMesh || /eye/i.test(o.name)) return; const was = r.sooted.get(o);
-      if (on && !was) { const dark = (m) => { if (/eye/i.test(m.name)) return m; const k = m.clone(); k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.color?.multiplyScalar(C.soot); return k; }; const own = o.material; o.material = Array.isArray(own) ? own.map(dark) : dark(own); r.sooted.set(o, { own, black: o.material }); }
+      const kind = o.isMesh && ashKind(o); if (!kind) return; const was = r.sooted.get(o);
+      if (on && o.material !== was?.black) { for (const m of [was?.black ?? []].flat()) if (![was.own].flat().includes(m)) m.dispose(); /* not yet, or its clothes have changed since */ const own = o.material, black = Array.isArray(own) ? own.map((m) => ashed(THREE, m, kind, r.ash, C.ash)) : ashed(THREE, own, kind, r.ash, C.ash); o.material = black; r.sooted.set(o, { own, black }); }
       else if (!on && was) { if (o.material === was.black) o.material = was.own; for (const m of [was.black].flat()) if (![was.own].flat().includes(m)) m.dispose(); r.sooted.delete(o); }
     });
-    if (!on) r.sooted = null;
+    if (!on) r.sooted = r.ash = null;
+  }
+  /** The middle of his left and right eye at rest (the eyes' own mesh): [left, right]. */
+  function eyesOf(r) {
+    const sum = [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)];
+    r.fig.root.traverse((o) => { if (o.isMesh && o.name === 'eyes') { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const s = sum[p.getX(i) > 0 ? 0 : 1]; s.x += p.getX(i); s.y += p.getY(i); s.z = Math.max(s.z, p.getZ(i)); s.w++; } } });
+    return sum.map((s) => (s.w ? new THREE.Vector3(s.x / s.w, s.y / s.w, s.z) : new THREE.Vector3(0, -9, 0)));
   }
   const comesDressed = (p) => !!p.person && !!kit.dressed?.people.has(p.person), wanted = (p) => !p.hidden && (comesDressed(p) || !!outfitFor(kit, p.outfit));
   /** Are the clothes for level k made? If not, ask the worker (true without one: the page builds them, as it always did). */
@@ -249,7 +258,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         }
         r.motion.update(dt);
         if (p.noHead != null) { const b = (r.headBone ??= r.fig.skeleton.bones.find((q) => q.name === 'Head')); b.scale.setScalar(p.noHead ? 0.001 : 1); r.headless = p.noHead; }
-        soot(r, !!p.soot);
+        soot(r, !!p.soot, p.blink ?? 0, !!p.crooked);
         r.holder.updateMatrixWorld(true); r.sling?.hold(p.standing !== false && p.alive && !C.slingFree.includes(p.anim)); arm(r, p);
         const face = startleFace(p.face ?? p.suspicion), key = `${r.level}|${face ? JSON.stringify(face) : ''}`; // the level is in the key so a body that comes near gets its face
         if (r.faceKey !== key && r.fig.setExpression) { r.fig.setExpression(face ?? {}); r.faceKey = key; } // near level only; others keep the key unset

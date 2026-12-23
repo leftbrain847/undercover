@@ -23,8 +23,19 @@ export const PAYOFF = {
       // low in the street: down he comes, toward you, and the door guard sees it
       { seconds: 2, camera: [0.7, 0.45, 6.7], follow: 'victim', look: [0, 0.1, 0], fov: 46, to: { follow: null, look: [0.1, 1.35, 2.6], camera: [0.8, 0.8, 8.2], fov: 56 } },
     ] },
-    chandelier: { anchor: 'room', key: 'dining', room: 'dining_room', stream: ['room:dining', 'room:hall', 'baked:dining'], need: 'room:dining', camera: [0.85, 2.1, 1.15], look: [0, 1.62, -1.2], fov: 66 },
-    cannon: { anchor: 'line', object: 'salute_cannon', room: null, camera: [7.6, 5.8, -6.4], look: [0, 0.6, 1.25], fov: 68 },
+    // glass up, the rope goes, down with it onto him. hide: furniture that would stand before his face. clear: m round the lens kept free of people.
+    chandelier: { anchor: 'room', key: 'dining', room: 'dining_room', stream: ['room:dining', 'room:hall', 'baked:dining'], need: 'room:dining', hide: { room: 'dining', things: ['candelabra'] }, clear: 1.9, cuts: [
+      { seconds: 1.1, camera: [0.55, 1.78, 1.25], look: [-0.2, 1.4, -1.1], fov: 54, to: { camera: [0.3, 1.64, 0.3], look: [-0.17, 1.43, -1.15], fov: 46 } },
+      { seconds: 0.55, camera: [0.3, 1.64, 0.3], look: [-0.17, 1.43, -1.15], fov: 46, to: { camera: [0.55, 1.55, 0.7], look: [0, 2.55, -1.15], fov: 58 } },
+      { seconds: 0.6, camera: [0.55, 1.55, 0.7], look: [0, 2.55, -1.15], fov: 58, to: { camera: [0.6, 1.9, 0.85], look: [-0.05, 1.15, -1.0], fov: 54 } },
+      { seconds: 0.75, camera: [0.6, 1.9, 0.85], look: [-0.05, 1.15, -1.0], fov: 54, to: { camera: [0.45, 1.95, 0.45], look: [-0.05, 1.08, -0.9], fov: 48 } },
+    ] },
+    // the fuse, the salute; the bang from where they land; then the one who got away with it
+    cannon: { anchor: 'line', object: 'salute_cannon', room: null, clear: 2.4, cuts: [
+      { seconds: 0.8, slow: 0.55, camera: [1.05, 1.9, -6.0], look: [-0.8, 1.05, 2.5], fov: 48, to: { camera: [0.95, 1.85, -5.5], fov: 42 } },
+      { seconds: 1.45, camera: [0.35, 0.75, 8.2], look: [0, 1.3, 2.4], fov: 64, to: { camera: [0.25, 0.9, 7.8], look: [0, 0.85, 3.4] } },
+      { seconds: 0.75, slow: 0.55, ride: 'bodyguard_1', camera: [0.5, 0.95, -2.1], follow: 'bodyguard_1', look: [0, 0.6, 0], fov: 46, to: { camera: [0.3, 0.85, -1.55], fov: 38 } },
+    ] },
   },
   body: { middle: 0.9, lying: 0.3 }, // m up a drawn body that a following view looks at: standing or in the air, and down
 };
@@ -113,18 +124,20 @@ export function createPayoff({ sim, enabled = () => true, ready = () => true, pi
 const CSS = `
 #payoff{position:fixed;inset:0;z-index:4;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
 #payoff i{position:absolute;left:0;right:0;background:#000}
-#payoff i:first-child{top:0}#payoff i:last-child{bottom:0}
+#payoff i:first-of-type{top:0}#payoff i:last-of-type{bottom:0}
+#payoff b{position:absolute;inset:0;opacity:0;pointer-events:none}
 body.payoff #hud > :not(.sheet){visibility:hidden}
 `;
 
 /** The letterbox, and the tap (or key) that skips. The touch ends here: it fires nothing and moves nobody. -> { show(on) } */
 export function createPayoffScreen(onSkip, C = PAYOFF, doc = document) {
   const style = doc.createElement('style'); style.textContent = CSS; doc.head.appendChild(style);
-  const el = Object.assign(doc.createElement('div'), { id: 'payoff', className: 'sheet', innerHTML: '<i></i><i></i>' }); doc.body.appendChild(el); // .sheet: controls.js leaves its touches alone
-  for (const b of el.children) b.style.height = `${C.bars * 100}%`;
+  const el = Object.assign(doc.createElement('div'), { id: 'payoff', className: 'sheet', innerHTML: '<i></i><i></i><b></b>' }); doc.body.appendChild(el); // .sheet: controls.js leaves its touches alone
+  for (const b of el.querySelectorAll('i')) b.style.height = `${C.bars * 100}%`;
   let shown = false, down = null;
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); down = e.pointerId; });
   el.addEventListener('pointerup', (e) => { e.stopPropagation(); if (down === e.pointerId) { down = null; onSkip(); } });
   addEventListener('keydown', (e) => { if (!shown) return; e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat) onSkip(); }, { capture: true });
-  return { show(on) { if (on === shown) return; shown = on; down = null; el.style.display = on ? 'block' : 'none'; doc.body.classList.toggle('payoff', on); } };
+  const glare = el.querySelector('b');
+  return { flash(opacity, color) { glare.style.opacity = String(opacity); if (color) glare.style.background = color; }, show(on) { if (on === shown) return; shown = on; down = null; el.style.display = on ? 'block' : 'none'; doc.body.classList.toggle('payoff', on); } };
 }

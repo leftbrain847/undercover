@@ -10,3 +10,6 @@
 - **A shot is a list of cuts** (`PAYOFF.shots`): each with its own length, camera, look and lens, eased to `to`; `follow` and `ride` hang the look or the camera on a body as it is drawn. A one-view entry still works. Everyone moves by the shot's own clock.
 - **The other two.** The chandelier over the head of the dining table is the engine's own, hung alone so it can fall; he is alive and toasting until it lands. The cannon throws its victims (`throws` and `fan` in `data/day.json`: the sim moves them), and soot covers them and Ortiz, who stood nearest.
 - **Heads turn.** People nearby flinch, look for a few seconds and carry on (`REACT` in falls.js). Drawing only: nobody is alarmed.
+
+- Soot is grey dust in patches; skin and eyes always stay the person's own (`ASH` in `src/render/ash.js`, held by `tests/soot.test.mjs`).
+- The accidents' own effects are in `src/render/accident_fx.js` and `falls_fx.js`, all functions of the accident's age; a shot may hide things in a room (`hide`) and passers-by near the lens (`clear`).

@@ -3,6 +3,7 @@
 import { KITCHEN_ACTS } from '../../vendor/3d_engine/acts_kitchen.js';
 import { TABLE_ACTS } from '../../vendor/3d_engine/acts_table.js';
 import { DUTY_ACTS } from '../../vendor/3d_engine/acts_duty.js';
+import { tool } from '../../vendor/3d_engine/acts.js';
 import { EVERYDAY_ACTS } from '../../vendor/3d_engine/acts_everyday.js';
 import { RIDE_ACTS } from '../../vendor/3d_engine/acts_ride.js';
 import { OUTDOOR } from '../town/outdoor.js';
@@ -26,8 +27,10 @@ export const ACTING = {
 };
 // the general after the chandelier (falls.js): face down over the table, arms flat out. The engine's seated act, bent over
 const SEATED = TABLE_ACTS.find((a) => a.name === 'seated');
-export const ACCIDENT_ACTS = [{ ...SEATED, name: 'slump', seconds: 1, in: 0.3, pose: { ...SEATED.pose, back: [34, 0, 6], spine: [16, 0, 0], chest: [14, 0, 4], neck: [14, 18, 0], head: [20, 24, 8], handL: [0.36, 0.8, 0.46], handR: [-0.38, 0.8, 0.42], palmL: [0, 0, 1, 0, -1, 0, 1], palmR: [0, 0, 1, 0, -1, 0, 1] } }];
-const used = new Set(['slump', 'seated', ...OUTDOOR.riders.map((r) => r.act), ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
+const HIGH = tool('right', 'glass', { at: [-0.25, 1.52, 0.36], along: [0.05, 1, 0.05], palm: [0.95, 0, -0.3] });
+export const ACCIDENT_ACTS = [{ ...SEATED, name: 'toast_high', seconds: 1, in: 0.3, loop: [[0, {}]], grips: { left: 'relaxed', right: 'glass' }, pose: { ...SEATED.pose, ...HIGH, back: [2, 0, 0], neck: [-4, -6, 0], head: [-8, -8, 0] } },
+  { ...SEATED, name: 'slump', loop: [[0, {}]], seconds: 1, in: 0.3, pose: { ...SEATED.pose, back: [34, 0, 6], spine: [16, 0, 0], chest: [14, 0, 4], neck: [14, 18, 0], head: [20, 24, 8], handL: [0.36, 0.8, 0.46], handR: [-0.38, 0.8, 0.42], palmL: [0, 0, 1, 0, -1, 0, 1], palmR: [0, 0, 1, 0, -1, 0, 1] } }];
+const used = new Set(['slump', 'toast_high', 'seated', ...OUTDOOR.riders.map((r) => r.act), ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
 /** The acts the game uses, for the loader. */
 export const GAME_ACTS = [...KITCHEN_ACTS, ...TABLE_ACTS, ...DUTY_ACTS, ...EVERYDAY_ACTS, ...RIDE_ACTS, ...ACCIDENT_ACTS].filter((a) => used.has(a.name)).sort((a, b) => (b.name === 'seated') - (a.name === 'seated')); // sitting first: every act at a table comes back to it
 const BY_NAME = new Map(GAME_ACTS.map((a) => [a.name, a]));
