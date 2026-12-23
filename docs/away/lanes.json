@@ -1,5 +1,7 @@
 {"held_min": 45, "quiet_min": 90,
  "lanes": [
-  {"lane": "UC", "repo": "leftbrain847/undercover", "prefix": "u7-", "done": false},
-  {"lane": "EN", "repo": "leftbrain847/3D_engine", "prefix": "e7-", "done": true}
+  {"lane": "MO", "repo": "leftbrain847/3D_engine", "prefix": "mo-", "done": false},
+  {"lane": "CL", "repo": "leftbrain847/3D_engine", "prefix": "cl-", "done": false},
+  {"lane": "PL", "repo": "leftbrain847/3D_engine", "prefix": "pl-", "done": false},
+  {"lane": "UC", "repo": "leftbrain847/undercover", "prefix": "uc-", "done": false}
  ]}
