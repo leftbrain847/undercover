@@ -106,3 +106,7 @@ One line per merge: time (ET), repo and PR, what.
 08:05 | 3D_engine #287 | Flagpole, checkpoint gate and wire remade (third pass).
 08:05 | PL gallery | Updated with the third pass, same link, still 136 entries. It also shows the versions in #277, #280 and #288, which are finished but not on main.
 08:10 | PL waiting | 3D_engine #288 (flower buckets) joins #277 and #280: red only on the memory check's own test, waiting for #264. Everything else open and green has landed. No new work until J has looked; idle wake-ups on.
+08:00 | UC, merged | undercover #178 (speech bubbles stay on screen, seated soldiers put their rifles down), #182 (baked furniture one for one in the bank, diner, club and ironworks, the dining table laid, the play-through script), #187 (a fix for #182: the club's furniture could be asked for before its room was built).
+08:00 | UC8, play-through | Third run, alone on the machine: 22 places entered, run finished; it found the #182 bug and fell short once on the way to the dining room. Both fixed (the second was the script's steering). The house and a whole run then play clean. The full 22 places have not been run again since.
+08:00 | UC, held for J | #183 staff in sewn clothes; #184 long counters and pews in several pieces, independently reviewed, pass with nits, all taken. #172 is closed; they replace it.
+08:05 | UC, merged | undercover #190: engine copy at 32c3234, no skin through far clothes.
