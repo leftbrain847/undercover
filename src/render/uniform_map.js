@@ -10,9 +10,9 @@ import { gunAction } from '../../vendor/3d_engine/gun_moves.js';
 export const UNIFORM_MAP = {
   // J's rank colours (2026-12-20): general off-white + sash, colonel dark blue, sergeant tan, private green
   general: { set: 'uniforms', cut: 'general', cutPatch: { sash: true }, colors: { primary: '#ece6d6', secondary: '#ddd5c2', accent: '#a3322a', metal: '#c9a23a', leather: '#1b1a19' }, rank: 'generalissimo' },
-  colonel: { set: 'uniforms', cut: 'cadet', palette: 'navy', rank: 'colonel' },
-  sergeant: { set: 'uniforms', cut: 'field', colors: { primary: '#c2a878', secondary: '#a88f62', accent: '#7a1f1f', metal: '#c9a23a', leather: '#3a2a1c' }, rank: 'sergeant' },
-  private: { set: 'uniforms', cut: 'field', colors: { primary: '#4f6b3a', secondary: '#435c31', accent: '#2f4223', metal: '#5a6670', leather: '#1b1a19' }, rank: 'private' },
+  colonel: { set: 'uniforms', cut: 'cadet', cutPatch: { gloves: false }, palette: 'navy', rank: 'colonel' },
+  sergeant: { set: 'uniforms', cut: 'field', cutPatch: { gloves: false }, colors: { primary: '#c2a878', secondary: '#a88f62', accent: '#7a1f1f', metal: '#c9a23a', leather: '#3a2a1c' }, rank: 'sergeant' },
+  private: { set: 'uniforms', cut: 'field', cutPatch: { gloves: false }, colors: { primary: '#4f6b3a', secondary: '#435c31', accent: '#2f4223', metal: '#5a6670', leather: '#1b1a19' }, rank: 'private' },
   // the restaurant: kitchen (chef > line cook) and dining room (server > bus boy)
   chef: { set: 'staff', cut: 'chef', palette: 'kitchen' },
   line_cook: { set: 'staff', cut: 'kitchen_hand', palette: 'kitchen_plain' },

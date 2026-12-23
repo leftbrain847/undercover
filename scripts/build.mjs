@@ -15,7 +15,7 @@ const bytesPlugin = {
   name: 'bytes',
   setup(b) {
     b.onResolve({ filter: /\?bytes$/ }, (a) => ({ path: join(a.resolveDir, a.path.replace(/\?bytes$/, '')), namespace: 'bytes' }));
-    b.onLoad({ filter: /.*/, namespace: 'bytes' }, (a) => ({ contents: readFileSync(a.path), loader: 'binary' }));
+    b.onLoad({ filter: /.*/, namespace: 'bytes' }, (a) => (BUILD.oneFileWithout.some((r) => r.test(a.path)) ? { contents: 'export default null;', loader: 'js' } : { contents: readFileSync(a.path), loader: 'binary' }));
   },
 };
 
@@ -38,10 +38,11 @@ export const BUILD = {
   template: 'src/page/index.html',
   out: 'dist/undercover.html',
   marker: '<!-- BUNDLE -->',
+  oneFileWithout: [/\/clothes\/\w+_near\.bin$/, /\/clothes\/\w+_[ab]\.webp$/], // left out of the one-file page, which has to be downloaded whole: the sewn clothes' near level (the middle one shows)
   target: ['es2020', 'safari15'],
   // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
   define: { 'import.meta.url': '"file:///undercover/"' },
-  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
+  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//, /\/kits\/1924\/clothes\//], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
     first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/] }, // what the loading screen waits for longest: asked for with the page itself
 };
 

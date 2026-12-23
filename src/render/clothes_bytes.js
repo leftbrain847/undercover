@@ -1,0 +1,157 @@
+// The sewn clothes' files as assets (assets.js), written by scripts/list_clothes.mjs. Bundle only. The one-file page has no near level (null).
+import boards_bin from '../../vendor/3d_engine/kits/1924/clothes/boards.bin?bytes';
+import boards_near_bin from '../../vendor/3d_engine/kits/1924/clothes/boards_near.bin?bytes';
+import breeches_bin from '../../vendor/3d_engine/kits/1924/clothes/breeches.bin?bytes';
+import breeches_a_webp from '../../vendor/3d_engine/kits/1924/clothes/breeches_a.webp?bytes';
+import breeches_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/breeches_a_far.webp?bytes';
+import breeches_b_webp from '../../vendor/3d_engine/kits/1924/clothes/breeches_b.webp?bytes';
+import breeches_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/breeches_b_far.webp?bytes';
+import breeches_near_bin from '../../vendor/3d_engine/kits/1924/clothes/breeches_near.bin?bytes';
+import clothes_json from '../../vendor/3d_engine/kits/1924/clothes/clothes.json?bytes';
+import dress_trousers_bin from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers.bin?bytes';
+import dress_trousers_a_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers_a.webp?bytes';
+import dress_trousers_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers_a_far.webp?bytes';
+import dress_trousers_b_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers_b.webp?bytes';
+import dress_trousers_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers_b_far.webp?bytes';
+import dress_trousers_near_bin from '../../vendor/3d_engine/kits/1924/clothes/dress_trousers_near.bin?bytes';
+import dress_tunic_bin from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic.bin?bytes';
+import dress_tunic_a_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic_a.webp?bytes';
+import dress_tunic_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic_a_far.webp?bytes';
+import dress_tunic_b_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic_b.webp?bytes';
+import dress_tunic_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic_b_far.webp?bytes';
+import dress_tunic_near_bin from '../../vendor/3d_engine/kits/1924/clothes/dress_tunic_near.bin?bytes';
+import field_belt_bin from '../../vendor/3d_engine/kits/1924/clothes/field_belt.bin?bytes';
+import field_belt_near_bin from '../../vendor/3d_engine/kits/1924/clothes/field_belt_near.bin?bytes';
+import field_tunic_bin from '../../vendor/3d_engine/kits/1924/clothes/field_tunic.bin?bytes';
+import field_tunic_a_webp from '../../vendor/3d_engine/kits/1924/clothes/field_tunic_a.webp?bytes';
+import field_tunic_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/field_tunic_a_far.webp?bytes';
+import field_tunic_b_webp from '../../vendor/3d_engine/kits/1924/clothes/field_tunic_b.webp?bytes';
+import field_tunic_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/field_tunic_b_far.webp?bytes';
+import field_tunic_near_bin from '../../vendor/3d_engine/kits/1924/clothes/field_tunic_near.bin?bytes';
+import gear_a_webp from '../../vendor/3d_engine/kits/1924/clothes/gear_a.webp?bytes';
+import gear_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/gear_a_far.webp?bytes';
+import gear_b_webp from '../../vendor/3d_engine/kits/1924/clothes/gear_b.webp?bytes';
+import gear_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/gear_b_far.webp?bytes';
+import officer_belt_bin from '../../vendor/3d_engine/kits/1924/clothes/officer_belt.bin?bytes';
+import officer_belt_near_bin from '../../vendor/3d_engine/kits/1924/clothes/officer_belt_near.bin?bytes';
+import prison_shoes_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_shoes.bin?bytes';
+import prison_shoes_near_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_shoes_near.bin?bytes';
+import prison_smock_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_smock.bin?bytes';
+import prison_smock_a_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_smock_a.webp?bytes';
+import prison_smock_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_smock_a_far.webp?bytes';
+import prison_smock_b_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_smock_b.webp?bytes';
+import prison_smock_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_smock_b_far.webp?bytes';
+import prison_smock_near_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_smock_near.bin?bytes';
+import prison_trousers_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers.bin?bytes';
+import prison_trousers_a_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers_a.webp?bytes';
+import prison_trousers_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers_a_far.webp?bytes';
+import prison_trousers_b_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers_b.webp?bytes';
+import prison_trousers_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers_b_far.webp?bytes';
+import prison_trousers_near_bin from '../../vendor/3d_engine/kits/1924/clothes/prison_trousers_near.bin?bytes';
+import puttees_bin from '../../vendor/3d_engine/kits/1924/clothes/puttees.bin?bytes';
+import puttees_near_bin from '../../vendor/3d_engine/kits/1924/clothes/puttees_near.bin?bytes';
+import riding_boots_bin from '../../vendor/3d_engine/kits/1924/clothes/riding_boots.bin?bytes';
+import riding_boots_near_bin from '../../vendor/3d_engine/kits/1924/clothes/riding_boots_near.bin?bytes';
+import sash_bin from '../../vendor/3d_engine/kits/1924/clothes/sash.bin?bytes';
+import sash_near_bin from '../../vendor/3d_engine/kits/1924/clothes/sash_near.bin?bytes';
+import service_boots_bin from '../../vendor/3d_engine/kits/1924/clothes/service_boots.bin?bytes';
+import service_boots_near_bin from '../../vendor/3d_engine/kits/1924/clothes/service_boots_near.bin?bytes';
+import service_shoes_bin from '../../vendor/3d_engine/kits/1924/clothes/service_shoes.bin?bytes';
+import service_shoes_near_bin from '../../vendor/3d_engine/kits/1924/clothes/service_shoes_near.bin?bytes';
+import socks_bin from '../../vendor/3d_engine/kits/1924/clothes/socks.bin?bytes';
+import socks_near_bin from '../../vendor/3d_engine/kits/1924/clothes/socks_near.bin?bytes';
+import work_belt_bin from '../../vendor/3d_engine/kits/1924/clothes/work_belt.bin?bytes';
+import work_belt_near_bin from '../../vendor/3d_engine/kits/1924/clothes/work_belt_near.bin?bytes';
+import work_boots_bin from '../../vendor/3d_engine/kits/1924/clothes/work_boots.bin?bytes';
+import work_boots_near_bin from '../../vendor/3d_engine/kits/1924/clothes/work_boots_near.bin?bytes';
+import work_shirt_bin from '../../vendor/3d_engine/kits/1924/clothes/work_shirt.bin?bytes';
+import work_shirt_a_webp from '../../vendor/3d_engine/kits/1924/clothes/work_shirt_a.webp?bytes';
+import work_shirt_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/work_shirt_a_far.webp?bytes';
+import work_shirt_b_webp from '../../vendor/3d_engine/kits/1924/clothes/work_shirt_b.webp?bytes';
+import work_shirt_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/work_shirt_b_far.webp?bytes';
+import work_shirt_near_bin from '../../vendor/3d_engine/kits/1924/clothes/work_shirt_near.bin?bytes';
+import work_trousers_bin from '../../vendor/3d_engine/kits/1924/clothes/work_trousers.bin?bytes';
+import work_trousers_a_webp from '../../vendor/3d_engine/kits/1924/clothes/work_trousers_a.webp?bytes';
+import work_trousers_a_far_webp from '../../vendor/3d_engine/kits/1924/clothes/work_trousers_a_far.webp?bytes';
+import work_trousers_b_webp from '../../vendor/3d_engine/kits/1924/clothes/work_trousers_b.webp?bytes';
+import work_trousers_b_far_webp from '../../vendor/3d_engine/kits/1924/clothes/work_trousers_b_far.webp?bytes';
+import work_trousers_near_bin from '../../vendor/3d_engine/kits/1924/clothes/work_trousers_near.bin?bytes';
+export const CLOTHES_BYTES = {
+  'boards.bin': boards_bin,
+  'boards_near.bin': boards_near_bin,
+  'breeches.bin': breeches_bin,
+  'breeches_a.webp': breeches_a_webp,
+  'breeches_a_far.webp': breeches_a_far_webp,
+  'breeches_b.webp': breeches_b_webp,
+  'breeches_b_far.webp': breeches_b_far_webp,
+  'breeches_near.bin': breeches_near_bin,
+  'clothes.json': clothes_json,
+  'dress_trousers.bin': dress_trousers_bin,
+  'dress_trousers_a.webp': dress_trousers_a_webp,
+  'dress_trousers_a_far.webp': dress_trousers_a_far_webp,
+  'dress_trousers_b.webp': dress_trousers_b_webp,
+  'dress_trousers_b_far.webp': dress_trousers_b_far_webp,
+  'dress_trousers_near.bin': dress_trousers_near_bin,
+  'dress_tunic.bin': dress_tunic_bin,
+  'dress_tunic_a.webp': dress_tunic_a_webp,
+  'dress_tunic_a_far.webp': dress_tunic_a_far_webp,
+  'dress_tunic_b.webp': dress_tunic_b_webp,
+  'dress_tunic_b_far.webp': dress_tunic_b_far_webp,
+  'dress_tunic_near.bin': dress_tunic_near_bin,
+  'field_belt.bin': field_belt_bin,
+  'field_belt_near.bin': field_belt_near_bin,
+  'field_tunic.bin': field_tunic_bin,
+  'field_tunic_a.webp': field_tunic_a_webp,
+  'field_tunic_a_far.webp': field_tunic_a_far_webp,
+  'field_tunic_b.webp': field_tunic_b_webp,
+  'field_tunic_b_far.webp': field_tunic_b_far_webp,
+  'field_tunic_near.bin': field_tunic_near_bin,
+  'gear_a.webp': gear_a_webp,
+  'gear_a_far.webp': gear_a_far_webp,
+  'gear_b.webp': gear_b_webp,
+  'gear_b_far.webp': gear_b_far_webp,
+  'officer_belt.bin': officer_belt_bin,
+  'officer_belt_near.bin': officer_belt_near_bin,
+  'prison_shoes.bin': prison_shoes_bin,
+  'prison_shoes_near.bin': prison_shoes_near_bin,
+  'prison_smock.bin': prison_smock_bin,
+  'prison_smock_a.webp': prison_smock_a_webp,
+  'prison_smock_a_far.webp': prison_smock_a_far_webp,
+  'prison_smock_b.webp': prison_smock_b_webp,
+  'prison_smock_b_far.webp': prison_smock_b_far_webp,
+  'prison_smock_near.bin': prison_smock_near_bin,
+  'prison_trousers.bin': prison_trousers_bin,
+  'prison_trousers_a.webp': prison_trousers_a_webp,
+  'prison_trousers_a_far.webp': prison_trousers_a_far_webp,
+  'prison_trousers_b.webp': prison_trousers_b_webp,
+  'prison_trousers_b_far.webp': prison_trousers_b_far_webp,
+  'prison_trousers_near.bin': prison_trousers_near_bin,
+  'puttees.bin': puttees_bin,
+  'puttees_near.bin': puttees_near_bin,
+  'riding_boots.bin': riding_boots_bin,
+  'riding_boots_near.bin': riding_boots_near_bin,
+  'sash.bin': sash_bin,
+  'sash_near.bin': sash_near_bin,
+  'service_boots.bin': service_boots_bin,
+  'service_boots_near.bin': service_boots_near_bin,
+  'service_shoes.bin': service_shoes_bin,
+  'service_shoes_near.bin': service_shoes_near_bin,
+  'socks.bin': socks_bin,
+  'socks_near.bin': socks_near_bin,
+  'work_belt.bin': work_belt_bin,
+  'work_belt_near.bin': work_belt_near_bin,
+  'work_boots.bin': work_boots_bin,
+  'work_boots_near.bin': work_boots_near_bin,
+  'work_shirt.bin': work_shirt_bin,
+  'work_shirt_a.webp': work_shirt_a_webp,
+  'work_shirt_a_far.webp': work_shirt_a_far_webp,
+  'work_shirt_b.webp': work_shirt_b_webp,
+  'work_shirt_b_far.webp': work_shirt_b_far_webp,
+  'work_shirt_near.bin': work_shirt_near_bin,
+  'work_trousers.bin': work_trousers_bin,
+  'work_trousers_a.webp': work_trousers_a_webp,
+  'work_trousers_a_far.webp': work_trousers_a_far_webp,
+  'work_trousers_b.webp': work_trousers_b_webp,
+  'work_trousers_b_far.webp': work_trousers_b_far_webp,
+  'work_trousers_near.bin': work_trousers_near_bin,
+};

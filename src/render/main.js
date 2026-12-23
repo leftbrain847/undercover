@@ -19,7 +19,7 @@ import { createSurfaces, STREETS } from './surfaces.js';
 import { createContacts } from './contact.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people3d.js';
-import { loadFigures, createRealCrowd, FIG3D, LATER_HAIR } from './figures3d.js';
+import { loadFigures, createRealCrowd, FIG3D, LATER_HAIR, sewnJobs, sewnNearJobs } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
 import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO, clearTurn } from './intro.js';
@@ -29,6 +29,7 @@ import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
 import { createStreaming, createShelf } from './streaming.js';
+import { clothTexture } from '../../vendor/3d_engine/cloth_weave.js';
 import { createFurnisher } from './furnish.js';
 import { ROOM_SURFACE_BYTES, ROOM_LIGHT_BYTES } from './room_bytes.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -104,8 +105,9 @@ let kitDressed = false, staging = null, streaming = null, indoorEnv = null; cons
 const finishLoading = async (kit = null) => {
   try {
     { const pm = new THREE.PMREMGenerator(renderer), rm = new RoomEnvironment(); indoorEnv = pm.fromScene(rm, 0.04).texture; rm.dispose?.(); pm.dispose(); } // what polished things indoors mirror
+    renderer.initTexture(clothTexture()); await nextTick(); // the weaves of the sewn clothes (drawn once, ~50 ms), so that putting them on costs no frame
     for (const k of interiors.keys) { if (TOWN_ROOMS[k]) continue; /* built when you come near (streaming.js) */ interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
-    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, fine: { furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);
   } catch (e) { console.warn('warm-up skipped', e); }
@@ -213,6 +215,8 @@ let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town
 const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, turn: 0, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player) + intro.turn, heading: introHeading(introWall, sim.state.player) };
 intro.turn = clearTurn(intro.yawAt(), sim.state.player, town3d.info.buildings.map((b) => b.rect)); intro.heading += intro.turn; if (!view && !at) controls.setYaw(intro.yawAt()); // nothing between the camera and him in the first picture
 
+if (at && !sim.state.player.room) { const W = town.perimeter, t = 1, walls = [[W.x0 - t, W.z0 - t, W.x1 + t, W.z0 + t], [W.x0 - t, W.z1 - t, W.x1 + t, W.z1 + t], [W.x0 - t, W.z0 - t, W.x0 + t, W.z1 + t], [W.x1 - t, W.z0 - t, W.x1 + t, W.z1 + t]], y = controls.yaw; controls.setYaw(y + clearTurn(y, sim.state.player, [...town3d.info.buildings.map((b) => b.rect), ...walls], { most: Math.PI })); } // a test spot by a wall: look along it, not into it
+
 /** What a person of the sim holds, for the crowd: at the shoulder when he aims, across the chest on alert, else slung. */
 const npcShots = new Map();
 function withGun(p, s, now) {
@@ -296,7 +300,7 @@ renderer.setAnimationLoop((now) => {
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov });
-  if (ready && !paused) streaming?.update(at3, dt);
+  if (ready && !paused && streaming) { streaming.wearers([s.player, ...s.people], at3); streaming.update(at3, dt); }
   const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
