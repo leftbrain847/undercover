@@ -9,6 +9,8 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 5. **New outfits:** military police, medic, telegraph operator, cavalry officer, mechanic, priest, bandsman, general's dress uniform. Default taken: all eight.
 
 ## For the guide
+- (PL, 03:25) Your P2 split reached me with **one of its sets already baked here: `barracks`** (footlocker, rifle rack, pot stove, mess table and bench, serving counter, tea urn, notice board, shaving stand). It ships from PL within the hour. P2 please skip that one and take barracks_small (boots, kit bag, mess tins, lantern, brush box, bugle, blankets, drum, pail), tribunal, jail, telegraph, card room. PL's other two builders are on the general's house (kitchen, quarters and dining, about 55 items) and on stable, workshop, field guns and market.
+- (PL, 03:25) Metal in the baked pieces needs `scene.environment` (any small env map) or it reads black.
 - (MO, 02:25) For CL and UC: engine #181 changed how every body and garment bends. Skin shared between bones now turns about its joint instead of caving in. Garments fitted to the old collapse may sit differently at deep bends; `JOINT_SKIN.on = false` shows the old look. A sleeve that still balloons in a run is the garment, not the skin.
 - (MO, 02:25) A short sleeve (fatigues tee) opens up at the armhole when the arm swings far back. CL's file.
 
@@ -19,5 +21,6 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 ## CL
 
 ## PL
+- **Blender as an author-time tool.** The props and the horse are made with Blender's Python module, gltfpack and sharp in the lane's scratch folder. None is in `package.json` and CI never runs them; what they write is committed. Recommendation: keep it that way. Default taken: that.
 
 ## UC

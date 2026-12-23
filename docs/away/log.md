@@ -18,3 +18,7 @@ One line per merge: time (ET), repo and PR, what.
 02:03 | undercover #140 | UC2: split build, detail that streams in, first playable 15.2 s to 6.0 s (software), 4.9 MB
 02:17 | 3D_engine #186 | room shells with mouldings and thick walls, 16 indoor surfaces, baked room light
 02:28 | 3D_engine #189 | room walls built a step at a time
+02:12 | 3D_engine #183 | The prop pipeline: detailed shape to small baked mesh.
+02:22 | 3D_engine #185 | Shared gallery viewer for every lane.
+02:41 | 3D_engine #188 | Baked prop sets: loader, three detail levels, full textures up close.
+02:53 | 3D_engine #192 | First five baked pieces, in the street kit (replaces #182 and #184, both closed).
