@@ -9,10 +9,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-test('every rank, the hero and the prisoner wear sewn clothes the kit has', () => {
-  assert.deepEqual(Object.keys(SEWN.sets).sort(), ['colonel', 'general', 'hero', 'prisoner', 'private', 'sergeant']);
+test('every rank, the staff, the hero and the prisoner wear sewn clothes the kit has', () => {
+  assert.deepEqual(Object.keys(SEWN.sets).sort(), ['bus_boy', 'chef', 'colonel', 'general', 'hero', 'line_cook', 'prisoner', 'private', 'sergeant', 'server']);
   for (const [i, k] of Object.keys(SEWN.sets).entries()) { assert.ok(UNIFORM_MAP[k], k); assert.ok(WORN[i]?.wear.length > 1, k); const s = sewnSet(k); for (const n of s.wear) assert.ok(s.looks[n], `${k}: ${n}`); }
-  assert.equal(sewnSet('private').looks.field_tunic.cloth.color, SEWN.sets.private.recolor['#6b6e4e']); assert.equal(sewnSet('chef'), null);
+  assert.equal(sewnSet('private').looks.field_tunic.cloth.color, SEWN.sets.private.recolor['#6b6e4e']); assert.equal(sewnSet('underwear'), null);
 });
 
 test('nobody in uniform wears white gloves', () => { for (const k of ['colonel', 'sergeant', 'private']) assert.equal(UNIFORM_MAP[k].cutPatch.gloves, false, k); });
