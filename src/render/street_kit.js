@@ -7,6 +7,7 @@ import { STREET_PROPS, pickStreetProp } from '../../vendor/3d_engine/kits/street
 import { makeCar, makeTruck, makeCart, CARS } from '../../vendor/3d_engine/kits/street_1924/vehicles3d.js';
 import { prepareHorse, makeHorse, HORSE } from '../../vendor/3d_engine/kits/street_1924/horse.js';
 import { parseGltf } from '../../vendor/3d_engine/gltf.js';
+import { bytesOf as assetBytes } from './assets.js';
 import { STREET_KINDS, STREET_CART } from '../town/objects.js';
 
 export const STREET_KIT = {
@@ -42,7 +43,7 @@ export function meshMaterials(json, scene) {
   return out;
 }
 
-async function defaultDecode(bytes) { return createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })); }
+async function defaultDecode(asset) { return createImageBitmap(new Blob([await assetBytes(asset)], { type: 'image/jpeg' })); }
 
 /**
  * The kit's loader. bytes: STREET_BYTES. -> { prop(name): Promise<Group> (a fresh clone), horse(): Promise<model> }.
@@ -53,11 +54,11 @@ export function createStreetLoader(THREE, bytes, o = {}) {
   const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
   const parse = async (file) => {
     const b = bytes[file]; if (!b) throw new Error(`street kit: no bytes for ${file}`);
-    const json = JSON.parse(text(b.gltf));
-    const g = await parseGltf(json, { bin: b.bin });
+    const [gltf, bin] = await Promise.all([assetBytes(b.gltf), assetBytes(b.bin)]), json = JSON.parse(text(gltf));
+    const g = await parseGltf(json, { bin });
     return { json, g, b };
   };
-  const texture = (b, uri, srgb) => once(`${b.gltf.length}:${uri}`, async () => {
+  const texture = (b, uri, srgb) => once(uri, async () => {
     const bytesOf = b.images[uri]; if (!bytesOf) return null;
     const t = new THREE.Texture(await decode(bytesOf)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = C.anisotropy;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;

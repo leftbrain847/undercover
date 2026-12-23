@@ -16,6 +16,7 @@ import { latheStandIn, createFarSwap } from '../../vendor/3d_engine/lathe_lod.js
 import { createHorizon } from '../../vendor/3d_engine/horizon.js';
 import { createBang } from '../../vendor/3d_engine/bang.js';
 import { createFireworks } from './fireworks.js';
+import { primeFirstView } from './streaming.js';
 import { buildCourtyard } from './courtyard.js';
 
 export const STAGE = {
@@ -49,8 +50,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   // lamps: the wall lanterns by the street doors and the street lamps; a room's bulbs give up their own lights to the pool
   const L = C.lights; pool.set('street', [...lanternSpots(town3d.info.doors).map((q) => ({ x: q.x, y: q.y + 0.2, z: q.z, ...L.lantern })), ...town.objects.filter((o) => o.kind === 'st_lamp').map((o) => ({ x: o.x, z: o.z, ...L.lamp }))]);
   const doorOf = (k) => town3d.info.doors.find((d) => d.key === C.roofKeys[k]);
-  for (const key of Object.keys(interiors.groups)) {
-    const g = interiors.groups[key], own = []; g.traverse((o) => { if (o.isLight) own.push(o); }); for (const o of own) o.removeFromParent();
+  interiors.each((key, g) => { const own = []; g.traverse((o) => { if (o.isLight) own.push(o); }); for (const o of own) o.removeFromParent(); });
+  for (const key of interiors.keys) {
     const d = doorOf(key); if (d) interiors.placeAt(key, d, town.surfaceY(d.x - Math.sin(d.heading) * 2, d.z - Math.cos(d.heading) * 2) + 0.02); // the room stands in its building
   }
   const roomLights = (key) => { const f = interiors.frame(key), [w, dd] = interiors.size(key); return [[-w / 4, -dd / 4], [w / 4, -dd / 4], [-w / 4, dd / 4], [w / 4, dd / 4]].map(([x, z]) => ({ ...interiors.toWorld(key, { x, z }), y: (f.y ?? 0) + L.room.y, ...L.room })); };
@@ -79,12 +80,9 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   let open = null, shake = 0, night = 0; const v = new THREE.Vector3(), a = new THREE.Vector3();
   const watching = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.hidden && p.role !== 'prisoner';
   return {
-    day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
-    /** Behind the loading screen: build the shaders the rooms, shots and rings need, so walking in or firing never stalls. */
-    warm() {
-      const hidden = [], show = (o) => o.traverse((q) => { if (!q.visible) { hidden.push(q); q.visible = true; } }); for (const g of Object.values(interiors.groups)) show(g); for (const g of [shots.group, rings.group, works.group, cones.mesh, marks.group]) show(g);
-      try { renderer.compile(scene, camera); } catch (e) { console.warn('warm-up skipped', e); } for (const q of hidden) q.visible = false;
-    },
+    doorOf, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
+    /** Behind the loading screen: build the shaders the view, shots and rings need, so firing never stalls. */
+    warm() { return primeFirstView({ renderer, scene, camera, show: [shots.group, rings.group, works.group, cones.mesh, marks.group] }); }, // resolves when the drivers have them; the rooms' are streamed (streaming.js)
     /**
      * s: the sim's state; f: { dt, now, interior, people (as drawn: x, z, y, id), me, camera, crowd (the real bodies: head, muzzle), first }.
      */

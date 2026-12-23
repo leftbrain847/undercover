@@ -4,12 +4,8 @@
 // asset is built into the page (scripts/build.mjs `?bytes`), so nothing is requested.
 import * as THREE from 'three';
 import { readFigureAssets, makeFigure, teamCache } from '../../vendor/3d_engine/figures.js';
-import { tailoredOutfit } from '../../vendor/3d_engine/tailored.js';
-import { underwearOutfit } from '../../vendor/3d_engine/underwear.js';
 import { createMotion, readMotionLibrary } from '../../vendor/3d_engine/motion.js';
 import { footballMotionTable } from '../../vendor/3d_engine/kits/football/motions.js';
-import { uniforms } from '../../vendor/3d_engine/kits/1924/uniforms.js';
-import { staff } from '../../vendor/3d_engine/kits/1924/staff.js';
 import motionsMeta from '../../vendor/3d_engine/kits/football/assets/players/motions.json';
 import body from '../../vendor/3d_engine/kits/football/assets/players/body.gltf?bytes';
 import bodyBin from '../../vendor/3d_engine/kits/football/assets/players/body.bin?bytes';
@@ -19,11 +15,12 @@ import motions from '../../vendor/3d_engine/kits/football/assets/players/motions
 import motionsBin from '../../vendor/3d_engine/kits/football/assets/players/motions.bin?bytes';
 import medium from '../../vendor/3d_engine/kits/football/assets/players/skin_medium.webp?bytes';
 import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_normal.webp?bytes';
-import { casualOutfit } from '../../vendor/3d_engine/casual_outfit.js';
-import { TOWNSFOLK } from './townsfolk.js';
+import { bufferOf } from './assets.js';
+import { outfitOf, BODY, UNDERWEAR } from './outfits3d.js';
+import { createGearWorker } from '../../vendor/3d_engine/gear_worker.js';
 import { startleFace } from './startle.js';
-import { engineOutfitOf, motionFor, scriptedActions, skinFor } from './uniform_map.js';
-import { CROWD, STAND_IN, screenShare, pickCrowdLevels, runSlice } from '../../vendor/3d_engine/crowd.js';
+import { motionFor, scriptedActions, skinFor } from './uniform_map.js';
+import { CROWD, STAND_IN, screenShare, pickCrowdLevels } from '../../vendor/3d_engine/crowd.js';
 import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
 import { withMoves, hitReaction } from '../../vendor/3d_engine/moves.js';
 import { withGunMoves, gunAction } from '../../vendor/3d_engine/gun_moves.js';
@@ -38,7 +35,7 @@ import { PEOPLE_BYTES, DRESSED_CAST, HAIR_STYLES } from './people_bytes.js';
 const hashOf = (id) => { let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 export const FIG3D = {
-  underwearKey: 'underwear', // the sim's outfit key for a stripped body (drawn in the engine's underwear)
+  underwearKey: UNDERWEAR, // the sim's outfit key for a stripped body (drawn in the engine's underwear)
   device: 'phone',
   // 3D_engine's crowd knobs with Undercover's detail thresholds (share of the screen's height): headless profile, kitchen,
   // 3 bodies: level 1 27 fps, level 2 40 fps, and level 2 reads fine under about a third of the screen
@@ -54,30 +51,40 @@ const FILES = {
   'players/body.gltf': body, 'players/body.bin': bodyBin, 'players/body.morphs.json': morphs, 'players/body.morphs.bin': morphsBin,
   'players/motions.gltf': motions, 'players/motions.bin': motionsBin,
 };
-const bytesOf = (u8) => u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
 async function read(path) {
   const k = path.replace(/^\.\//, '');
   if (!FILES[k]) throw new Error(`figures3d: no inlined file ${path}`);
-  return bytesOf(FILES[k]);
+  return bufferOf(FILES[k]);
 }
 
-/** Decode the bodies and motions (a second or two on a phone): call behind the loading screen. */
+const FIRST_HAIR = ['crop']; // the style nearly everyone has; the others come with the townsfolk
+const WORKER = typeof __GEAR_WORKER__ === 'undefined' ? null : __GEAR_WORKER__; // the split build's clothes worker (scripts/build.mjs); the one-file page has none
+
+/**
+ * Decode the bodies and motions (a second or two on a phone): call behind the loading screen. The townsfolk who come dressed
+ * are not in it: ask for each with kit.person(name) when he is wanted.
+ */
 export async function loadFigures() {
-  const assets = await readFigureAssets({ body: 'players/body.gltf', read, skins: { [CROWD_SKIN.base]: medium }, normal });
+  const body = read('players/body.gltf'), kit = { assets: null, lib: null, dressed: null, outfits: new Map(), teams: new Map(), gear: null };
+  const files = Object.fromEntries(await Promise.all(['players/body.gltf', 'players/body.bin', 'players/body.morphs.json', 'players/body.morphs.bin'].map(async (k) => [k, k === 'players/body.gltf' ? await body : await read(k)])));
+  let worker = null; if (WORKER) try { worker = new Worker(new URL(WORKER, document.baseURI), { type: 'module' }); worker.postMessage({ files }); } catch (e) { console.warn('no clothes worker, fitting on the page', e); worker = null; } // it starts on its own copy while the page reads its
+  const [assets, football] = await Promise.all([readFigureAssets({ body: 'players/body.gltf', read: async (p) => files[p.replace(/^\.\//, '')] ?? read(p), skins: { [CROWD_SKIN.base]: await skinOf(medium) }, normal: await skinOf(normal) }), readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read })]);
+  kit.assets = assets; kit.gear = createGearWorker(worker, assets, { device: FIG3D.device });
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
-  const lib = withStandMoves(withGunMoves(withMoves(await readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read }), assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too
-  let dressed = null; // the townsfolk's period clothes, and hair; without them the casual looks stay
-  try { dressed = await readDressedPeople(people1924, DRESSED_CAST, { hair: HAIR_STYLES, read: async (path) => { const b = PEOPLE_BYTES[path.split('/').pop()]; if (!b) throw new Error(`no bytes for ${path}`); return bytesOf(b); } }); } catch (e) { console.warn('period townsfolk failed, casual looks stay', e); }
-  return { assets, lib, dressed, outfits: new Map(), teams: new Map() };
+  kit.lib = withStandMoves(withGunMoves(withMoves(football, assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too
+  // the townsfolk's period clothes, and hair; without them the casual looks stay
+  const files1924 = async (path) => { const b = PEOPLE_BYTES[path.split('/').pop()]; if (!b) throw new Error(`no bytes for ${path}`); return bufferOf(b); }, asked = new Map();
+  try { kit.dressed = await readDressedPeople(people1924, [], { hair: FIRST_HAIR, read: files1924 }); } catch (e) { console.warn('period clothes and hair failed, casual looks stay', e); }
+  /** Someone who comes dressed ('jake'), or a hair style ({ hair: 'bob' }): resolves once kit.dressed has it. */
+  kit.person = (name) => { const h = name.hair, k = h ? `hair:${h}` : name; if (!asked.has(k)) asked.set(k, readDressedPeople(people1924, h ? [] : [name], { hair: h ? [h] : [], read: files1924 }).then((d) => { for (const [n, v] of d.people) kit.dressed.people.set(n, v); for (const [n, v] of d.hair) kit.dressed.hair.set(n, v); return true; })); return asked.get(k); };
+  return kit;
 }
+const skinOf = (asset) => bufferOf(asset);
+
+export const TOWN_CAST = DRESSED_CAST, LATER_HAIR = HAIR_STYLES.filter((h) => !FIRST_HAIR.includes(h));
 
 function outfitFor(kit, key) {
-  if (!kit.outfits.has(key)) {
-    if (TOWNSFOLK.looks[key]) { kit.outfits.set(key, casualOutfit(TOWNSFOLK.looks[key])); kit.teams.set(key, teamCache()); return kit.outfits.get(key); } // townsfolk: the engine's casual clothes
-    const o = engineOutfitOf(key, { uniforms, staff });
-    kit.outfits.set(key, key === FIG3D.underwearKey ? underwearOutfit() : o ? tailoredOutfit(o.cut, { colors: o.colors, rank: o.rank }) : null); // stripped: the engine's underwear
-    kit.teams.set(key, teamCache());
-  }
+  if (!kit.outfits.has(key)) { kit.outfits.set(key, outfitOf(key)); kit.teams.set(key, teamCache()); }
   return kit.outfits.get(key);
 }
 
@@ -96,13 +103,13 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   function drop(id) { const r = live.get(id); if (!r) return; r.gun?.remove(); r.sling?.remove(); scene.remove(r.holder); r.motion.dispose?.(); r.fig.dispose?.(); live.delete(id); }
   // everyone draws a shade from the engine's one shared tan range (crowd_skin.js), varied by his id and nothing else: no tone belongs to a side, rank or role
   function make(p, seed, level) {
-    if (p.person && kit.dressed) { // comes dressed: one mesh, no detail levels
+    if (p.person && kit.dressed?.people.has(p.person)) { // comes dressed: one mesh, no detail levels
       const holder = new THREE.Group(), fig = makeDressedPerson(kit.dressed, p.person); fig.setLevel = () => true; fig.hasLevel = () => true; holder.add(fig.root); holder.visible = false; scene.add(holder); stats.built++;
       return { holder, fig, motion: createMotion(fig, kit.lib, { facing: false, plant: false }), outfit: p.outfit, action: null, level };
     }
     const outfit = outfitFor(kit, p.outfit); if (!outfit) return null;
     const holder = new THREE.Group();
-    const fig = makeFigure(kit.assets, { spec: { kind: 'character', values: {} }, ...skinFor(p.id), outfit, team: kit.teams.get(p.outfit), device: C.device,
+    const fig = makeFigure(kit.assets, { spec: BODY, ...skinFor(p.id), outfit, team: kit.teams.get(p.outfit), device: C.device,
       lazyLevels: true, level, onGround: (g) => { fig.root.position.y = g; } });
     fig.root.position.y = fig.ground;
     holder.add(fig.root); holder.visible = false; scene.add(holder);
@@ -112,8 +119,9 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   }
   /** Hair for an uncovered head; a cap gets the short crop under it. */
   function comb(r, p) {
-    const H = C.hair; if (!kit.dressed || !H.outfits.includes(p.outfit)) { if (r.hair) r.hair.visible = false; return; }
+    const H = C.hair; r.noHair = false; if (!kit.dressed || !H.outfits.includes(p.outfit)) { if (r.hair) r.hair.visible = false; return; }
     const capped = H.capped.includes(p.outfit), n = hashOf(p.id), style = capped ? H.underCap.style : H.fixed[p.id] ?? H.bare, key = `${style}|${capped}`;
+    if (!kit.dressed.hair.has(style)) { r.noHair = true; return; } // still on its way: sync() combs again
     if (r.hairStyle !== key) { r.hair?.remove(); r.hair = wearHair(r.fig, kit.dressed, style, { color: H.shades[(n >> 3) % H.shades.length], below: capped ? H.underCap.below : null }); r.hairStyle = key; }
     r.hair.visible = true;
   }
@@ -123,7 +131,9 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     if (!r.gun) return; r.gun.object.visible = true;
     if (p.gun.state === 'stow') r.gun.stow(r.fig); else r.gun.hold(r.fig, { aim: p.gun.state !== 'ready', pitch: p.gun.pitch ?? 0 });
   }
-  const wanted = (p) => !p.hidden && (!!(p.person && kit.dressed) || !!outfitFor(kit, p.outfit));
+  const comesDressed = (p) => !!p.person && !!kit.dressed?.people.has(p.person), wanted = (p) => !p.hidden && (comesDressed(p) || !!outfitFor(kit, p.outfit));
+  /** Are the clothes for level k made? If not, ask the worker (true without one: the page builds them, as it always did). */
+  const fitted = (p, k) => { if (comesDressed(p) || !kit.gear?.alive) return true; const o = outfitFor(kit, p.outfit); if (!o || kit.gear.has(o, k, BODY)) return true; kit.gear.want(o, p.outfit, k, BODY); return false; };
   const asks = [], levels = [];
   return {
     stats, live,
@@ -132,16 +142,17 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     head(id, v) { const r = live.get(id); if (!r?.holder.visible) return null; const b = (r.headBone ??= r.fig.skeleton.bones.find((q) => q.name === 'Head')); return v.setFromMatrixPosition(b.matrixWorld); },
     /** Build everyone's body at cfg.preloadLevel, in ticks: call step() a frame under the loading screen. */
     preload(people, hash) {
-      const jobs = people.filter(wanted).map((p) => () => { if (!live.has(p.id)) { const r = make(p, hash(p.id), cfg.preloadLevel); if (r) live.set(p.id, r); } });
+      if (kit.gear?.alive) for (const k of new Set([cfg.preloadLevel, 2])) for (const key of new Set(people.filter((p) => wanted(p) && !comesDressed(p)).map((p) => p.outfit))) kit.gear.want(outfitFor(kit, key), key, k, BODY); // the worker starts on everyone's clothes
+      const jobs = people.filter(wanted).map((p) => Object.assign(() => { if (!live.has(p.id)) { const r = make(p, hash(p.id), cfg.preloadLevel); if (r) live.set(p.id, r); } }, { p }));
       const total = jobs.length;
-      return { step() { if (jobs.length) runSlice(jobs, now, cfg.preloadMs[C.device]); return total ? 1 - jobs.length / total : 1; }, get done() { return !jobs.length; } };
+      return { step() { const t0 = now(); do { const i = jobs.findIndex((j) => fitted(j.p, cfg.preloadLevel)); if (i < 0) break; jobs.splice(i, 1)[0](); } while (now() - t0 < cfg.preloadMs[C.device]); return total ? 1 - jobs.length / total : 1; }, get done() { return !jobs.length; } };
     },
     clear() { for (const id of [...live.keys()]) drop(id); },
     sync(people, standIns, eye, dt, hash, fov = 55) {
       clock += dt;
       for (const [id, r] of live) {
         const p = people.find((q) => q.id === id);
-        if (p && p.outfit !== r.outfit) { // take_outfit: the same body changes clothes (3D_engine fig.setOutfit), else rebuilt
+        if (p && p.outfit !== r.outfit && fitted(p, r.level ?? 1)) { // take_outfit: the same body changes clothes (3D_engine fig.setOutfit), else rebuilt
           const next = outfitFor(kit, p.outfit);
           if (next && r.fig.setOutfit) { r.fig.setOutfit(next, { team: kit.teams.get(p.outfit) }); r.outfit = p.outfit; r.level = r.fig.level ?? r.level; comb(r, p); } else drop(id);
         }
@@ -159,10 +170,11 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         const p = cands[i], k = levels[i], f = standIns.get(p.id);
         if (k === STAND_IN) continue;
         let r = live.get(p.id);
+        if (r?.noHair) comb(r, p);
         const canBuild = () => builds === 0 || now() - t0 < budget;
-        if (!r) { if (!canBuild()) { stats.waiting++; continue; } r = make(p, hash(p.id), k); builds++; if (!r) continue; live.set(p.id, r); }
+        if (!r) { if (!canBuild() || !fitted(p, k)) { stats.waiting++; continue; } r = make(p, hash(p.id), k); builds++; if (!r) continue; live.set(p.id, r); }
         if (r.fig.setLevel(k, { build: false }) === false) {
-          if (canBuild()) { r.fig.setLevel(k); builds++; } else { stats.waiting++; if (r.level == null || !r.fig.hasLevel?.(r.level)) continue; r.fig.setLevel(r.level, { build: false }); }
+          if (canBuild() && fitted(p, k)) { r.fig.setLevel(k); builds++; } else { stats.waiting++; if (r.level == null || !r.fig.hasLevel?.(r.level)) continue; r.fig.setLevel(r.level, { build: false }); }
         }
         r.level = r.fig.level ?? k;
         const sc = scripted.get(p.id), at = sc?.place ?? { x: f.x, z: f.z, heading: f.h };

@@ -4,6 +4,8 @@
 // Textures decode after the first frame and swap in (nothing waits on them); a failed decode keeps the flat colour.
 // Pure config here; the jpg bytes come from surface_bytes.js (bundle only), so this file also runs in node tests.
 
+import { bytesOf } from './assets.js';
+
 export const SURFACES = {
   // ground slot -> { tex: street kit surface, metres: one tile per this many metres, tint: the colour it multiplies by }
   ground: {
@@ -59,11 +61,11 @@ export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecod
       if (tint) material.color.set(tint).multiplyScalar(gain); // gain: the scanned textures are dark; a colour above 1 lifts them
       if (S.roughness != null) material.roughness = S.roughness;
       const p = load(name).then((t) => { if (!t) return; material.map = t.diff; material.normalMap = t.nor; material.normalScale?.set(S.normalScale, S.normalScale); material.needsUpdate = true; });
-      pending.push(p);
+      pending.push(p); return p;
     },
     get ready() { return Promise.all(pending); },
     names: () => [...loading.keys()],
   };
 }
 
-async function defaultDecode(bytes) { return createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })); }
+async function defaultDecode(asset) { return createImageBitmap(new Blob([await bytesOf(asset)], { type: 'image/jpeg' })); }
