@@ -23,7 +23,7 @@ export const BAKED = {
     bank: { split: { counter: 3 }, /* so many of the item end to end */ swap: { counter: 'bank_counter', vault: 'vault_door', desk: 'clerk_desk', cabinet: 'filing_cabinet' } },
     diner: { swap: { stool: 'bar_stool' } },
     club: { split: { counter: 2 }, swap: { counter: 'bar_counter', stool: 'bar_stool', chair: 'bentwood_chair' } },
-    church: { split: { pew: 2 }, drawnShade: true, /* the drawn pews, the same size, cast the shade: with the baked ones its light is over its 30 KB */ swap: { altar: 'church_altar', pew: 'church_pew' }, add: [{ item: 'votive_stand', x: -4.5, z: -3.6, ry: Math.PI / 2 }] },
+    church: { split: { pew: 2 }, drawnShade: ['pew'], /* the drawn pews, much the same size, cast the shade: with the baked ones its light is over its 30 KB */ swap: { altar: 'church_altar', pew: 'church_pew' }, add: [{ item: 'votive_stand', x: -4.5, z: -3.6, ry: Math.PI / 2 }] },
     ironworks: { swap: { bench: 'workbench' }, add: [{ item: 'tool_board', wall: 'back', u: -2.2, y: 1.45 }] },
     quarters: { swap: { desk: 'writing_desk', chair: 'leather_chair', bed: 'canopy_bed', wardrobe: 'wardrobe', cabinet: 'commode' },
       add: [{ item: 'bankers_lamp', on: 'desk', dx: -0.5, dz: -0.08 }, { item: 'humidor', on: 'desk', dx: 0.5, dz: -0.05, ry: -0.2 }, { item: 'ashtray', on: 'desk', dx: 0.3, dz: 0.2 }, { item: 'radio_set', on: 'cabinet', dx: 0, dz: 0 }, { item: 'binoculars', on: 'table', dx: 0.15, dz: 0.05, ry: 0.7 }] },
