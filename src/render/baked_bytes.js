@@ -39,6 +39,10 @@ import quarters_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/qu
 import quarters_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters/quarters_color.s.webp?bytes';
 import quarters_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters/quarters_normal.s.webp?bytes';
 import quarters_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters/quarters_orm.s.webp?bytes';
+import quarters_desk_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_desk/quarters_desk.glb?bytes';
+import quarters_desk_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_desk/quarters_desk_color.s.webp?bytes';
+import quarters_desk_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_desk/quarters_desk_normal.s.webp?bytes';
+import quarters_desk_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_desk/quarters_desk_orm.s.webp?bytes';
 import quarters_small_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_small/quarters_small.glb?bytes';
 import quarters_small_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_small/quarters_small_color.s.webp?bytes';
 import quarters_small_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/quarters_small/quarters_small_normal.s.webp?bytes';
@@ -100,6 +104,10 @@ export const BAKED_BYTES = {
   'quarters_color.s.webp': quarters_color_s_webp,
   'quarters_normal.s.webp': quarters_normal_s_webp,
   'quarters_orm.s.webp': quarters_orm_s_webp,
+  'quarters_desk.glb': quarters_desk_glb,
+  'quarters_desk_color.s.webp': quarters_desk_color_s_webp,
+  'quarters_desk_normal.s.webp': quarters_desk_normal_s_webp,
+  'quarters_desk_orm.s.webp': quarters_desk_orm_s_webp,
   'quarters_small.glb': quarters_small_glb,
   'quarters_small_color.s.webp': quarters_small_color_s_webp,
   'quarters_small_normal.s.webp': quarters_small_normal_s_webp,

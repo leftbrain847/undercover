@@ -18,7 +18,7 @@ export const BAKED = {
     kitchen: { swap: { table: 'kitchen_table', sink: 'enamel_sink', stove: 'iron_range', crates: 'flour_sacks' },
       add: [{ item: 'knife_board', on: 'table', dx: 0.42, dz: 0.12, ry: 0.4 }, { item: 'copper_stockpot', on: 'counter', dx: -0.5, dz: 0 }, { item: 'soup_tureen', on: 'counter', dx: 0.05, dz: 0.02 }, { item: 'produce_basket', on: 'counter', dx: 0.55, dz: 0 }, { item: 'bell_board', wall: 'left', u: 2.1, y: 1.75 }] },
     dining: { least: 0.52, /* the table is modelled for ten */ swap: { sideboard: 'sideboard', table: 'dining_table', chair: 'dining_chair', wardrobe: 'wardrobe' } },
-    quarters: { swap: { desk: 'writing_desk', chair: 'leather_chair', bed: 'canopy_bed', wardrobe: 'wardrobe', cabinet: 'commode', flag: 'flag_on_stand' },
+    quarters: { swap: { desk: 'writing_desk', chair: 'leather_chair', bed: 'canopy_bed', wardrobe: 'wardrobe', cabinet: 'commode' },
       add: [{ item: 'bankers_lamp', on: 'desk', dx: -0.5, dz: -0.08 }, { item: 'humidor', on: 'desk', dx: 0.5, dz: -0.05, ry: -0.2 }, { item: 'ashtray', on: 'desk', dx: 0.3, dz: 0.2 }, { item: 'radio_set', on: 'cabinet', dx: 0, dz: 0 }, { item: 'binoculars', on: 'table', dx: 0.15, dz: 0.05, ry: 0.7 }] },
     cards: { swap: { table: 'card_table', chair: 'bentwood_chair', counter: 'bar_counter' },
       add: [{ item: 'chip_stacks', on: 'table', dx: 0.1, dz: 0.05 }, { item: 'card_hand', on: 'table', dx: -0.12, dz: 0.3 }, { item: 'card_hand', on: 'table', dx: 0.28, dz: -0.22, ry: 2.2 }, { item: 'bottle_row', on: 'counter', dx: -0.6, dz: 0 }] },
