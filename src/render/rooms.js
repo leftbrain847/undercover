@@ -142,9 +142,9 @@ export function buildRooms(C0 = ROOMS, o = {}) {
   const groups = {}, built = {}, fits = new Map(), at = {}; // at: where each room stands (originOf until placeAt moves it to its building's door)
   const cutX = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6), cutZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e6); // the cutaway (view)
   const frame = (key) => (at[key] ??= { ...originOf(key, C), turn: 0, y: 0 });
-  let surf = null; const after = [];
+  let surf = null; const after = [], makeHall = o.hall;
   const build = (k) => {
-    if (built[k]) return groups[k]; if (k === 'hall') return keep(k, o.hall()); const R = C.rooms[k], { room } = makeRoom(k, C), g = room.group, o = frame(k);
+    if (built[k]) return groups[k]; if (k === 'hall') return keep(k, makeHall()); const R = C.rooms[k], { room } = makeRoom(k, C), g = room.group, o = frame(k);
     g.userData.walls = {}; g.userData.size = R.size;
     for (const side of ['back', 'left', 'right', 'front']) {
       const m = g.getObjectByName(`wall_${side}`); if (!m) continue;
@@ -175,7 +175,7 @@ export function buildRooms(C0 = ROOMS, o = {}) {
     /** Stand a room at a place of its own: { x, z, turn, y } in the world. */
     stand(key, f) {
       at[key] = f; fits.clear();
-      const g = groups[key]; if (g) { g.position.set(f.x, y, f.z); g.rotation.y = f.turn; g.updateMatrixWorld(true); }
+      const g = groups[key]; if (g) { g.position.set(f.x, f.y ?? 0, f.z); g.rotation.y = f.turn; g.updateMatrixWorld(true); }
     },
     /** the middle of a room's floor, in the world */
     middle(key) { const w = roomToWorld(frame(key), C.rooms[key].middle ?? { x: 0, z: 0 }); return { x: w.x, z: w.z, y: frame(key).y ?? 0 }; },

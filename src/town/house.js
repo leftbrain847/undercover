@@ -14,7 +14,7 @@ export const HOUSE = {
   stairs: { x: -6.25, z: -5.4, width: 1.3, turn: 'left', C: { ...STAIRCASE, landing: 1.3 } }, // the foot of the first flight
   doors: { street: { x: 0, z: 0, y: 0, along: 'x' }, kitchen: { x: -1, z: -7, y: 0, along: 'x' }, dining: { x: -4, z: -5, y: 5, along: 'z' }, quarters: { x: -8, z: -7, y: 5, along: 'x' }, balcony: { x: 0.8, z: 0, y: 5, along: 'x' } },
   doorHalf: 0.36, doorDeep: 0.62, // how wide the way through a door is each side of its middle, and how far it reaches into both rooms
-  solid: [{ x0: 1.55, x1: 2.85, z0: -4.6, z1: -2.4 }, { x0: -4.9, x1: -3.5, z0: -0.7, z1: -0.15 }, { x0: 0.95, x1: 1.55, z0: -6.85, z1: -6.35 }], // things standing in the hall: the settle and table by the east wall, the console, the clock
+  solid: [], // things standing in the hall that you walk round: { x0, x1, z0, z1 }
   inside: { x: 0, z: -0.9, y: 0 }, // just in from the street
 };
 export const HOUSE_ROOMS = ['hall', 'kitchen', 'dining_room', 'general_quarters', 'balcony'];

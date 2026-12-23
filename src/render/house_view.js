@@ -17,7 +17,7 @@ export const HOUSE_VIEW = {
   // each part of the hall is a shell of its own with its own baked light: at: its middle in the house, and its floor
   parts: {
     hall_low: { at: { x: -2.75, y: 0, z: -3.5 }, spec: { w: 11.5, d: 7, h: 5, doors: [{ wall: 'front', u: 2.75, w: 1.3, h: 2.6, leaf: 'open', hinge: 1 }, { wall: 'back', u: 1.75, deep: 0.16 }], windows: [{ wall: 'front', u: -0.35, curtain: true, w: 1.2, sill: 0.8, top: 2.7 }, { wall: 'front', u: -4.25, w: 1.3, sill: 3.3, top: 4.6 }, { wall: 'right', u: -1.9, w: 1.2, sill: 0.8, top: 2.7, curtain: true }], style: { panel: 1.1, ceiling: 'none', cornice: false } } },
-    hall_up: { at: { x: -6.25, y: U0, z: -3.5 }, spec: { w: 4.5, d: 7, h: 3.4, noFloor: true, doors: [{ wall: 'back', u: -1.75, deep: 0.16 }, { wall: 'right', u: -1.5, deep: 0.16 }], windows: [{ wall: 'front', u: 0.9, curtain: true }, { wall: 'left', u: -2.4 }], style: { panel: 1.0, ceiling: 'plain' } } },
+    hall_up: { at: { x: -6.25, y: U0, z: -3.5 }, spec: { w: 4.5, d: 7, h: 3.4, noFloor: true, doors: [{ wall: 'back', u: -1.75, deep: 0.16 }, { wall: 'right', u: -1.5, deep: 0.16 }], windows: [{ wall: 'front', u: 0.9, curtain: true }], style: { panel: 1.0, ceiling: 'plain' } } },
   },
   lamps: [{ x: -0.6, y: 3.7, z: -3.2, r: 0.32, power: 5.2, up: 0.1 }, { x: -6.6, y: 7.2, z: -3.4, r: 0.26, power: 3.6, up: 0.1 }, { x: -4.1, y: 2.0, z: -6.7, r: 0.06, power: 0.35, up: 0 }, { x: 2.7, y: 2.0, z: -5.4, r: 0.06, power: 0.35, up: 0 }],
   chandeliers: [{ x: -0.6, y: 3.7, z: -3.2, top: 4.7, r: 0.62, arms: 8 }, { x: -6.6, y: 7.2, z: -3.4, top: 8.4, r: 0.5, arms: 6 }],
