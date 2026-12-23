@@ -9,7 +9,10 @@ import { buildTown } from '../../vendor/3d_engine/towns.js';
 import { buildBuilding } from '../../vendor/3d_engine/buildings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBuilder } from './geo.js';
+import { boxUV } from '../../vendor/3d_engine/box_uv.js';
 import { buildVehicles } from './street_kit.js';
+import { marketStalls } from '../../vendor/3d_engine/kits/street_1924/market.js';
+import { townDressing } from '../../vendor/3d_engine/town_dress.js';
 import { mergedProps } from './props.js';
 import { townObjects, wireRuns } from '../town/objects.js';
 import { SURFACES, groundUvMetres } from './surfaces.js';
@@ -52,7 +55,7 @@ function groundMaterials(C, surf = null) {
   const out = {};
   for (const [slot, color] of Object.entries(C.colors)) {
     out[slot] = new THREE.MeshStandardMaterial({ color, roughness: slot === 'water' ? 0.2 : C.roughness });
-    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint, gain: g.gain }); // a textured ground slot (surfaces.js)
+    const g = SURFACES.ground[slot]; if (surf && g) surf.bind(out[slot], g.tex, { tint: g.tint, gain: g.gain, slot }); // a textured ground slot (surfaces.js)
   }
   return out;
 }
@@ -64,8 +67,8 @@ function buildingMaterials(C, surf = null) {
   const m = {};
   for (const slot of C.slots) m[slot] = std(colors[slot]);
   m.glass.transparent = true; m.glass.opacity = 0.85;
-  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain });
-  for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle() }); return x; };
+  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain, slot });
+  for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle(), slot: 'roof' }); return x; };
   m.sign = (c) => new THREE.MeshBasicMaterial({ color: c });
   return m;
 }
@@ -119,12 +122,19 @@ function breachAt(town, entry, C) {
   return { a: vertical ? { x: wx, z: wz - h } : { x: wx - h, z: wz }, b: vertical ? { x: wx, z: wz + h } : { x: wx + h, z: wz }, height: Q.height, top: Q.height, thick: P.thickness, side: best.side };
 }
 
+/** The market's stalls in full (the street kit's), in place of the town builder's plain boxes: same spots, same footprint, so walking and cover are unchanged. */
+function dressMarket(world, plain, town, surfaces) {
+  const stalls = townDressing(town.plan).flatMap((d) => d.stalls); if (!stalls.length) return; const gone = []; plain.traverse((o) => { if (o.isMesh && /^town_stall/.test(o.name)) gone.push(o); });
+  const m = marketStalls(THREE, { mergeGeometries }, stalls.map((s) => ({ ...s, y: town.surfaceY(s.x - town.off, s.z - town.off) }))); surfaces.bind(m.wood, 'worn_planks', { tint: '#ffe9cf', gain: 2.6 }); for (const o of gone) o.removeFromParent(); world.add(m.group);
+}
+
 export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const off = town.off, group = new THREE.Group(), world = new THREE.Group(); world.position.set(-off, 0, -off); group.add(world);
   // the engine's ground, roads, walls, parks, market and river (buildings and objects are drawn below: each on its own; a building's plot is open ground, not a yard, which would fence it in across its own door)
   const bare = { ...town.spec, objects: undefined, lots: town.spec.lots.map((l) => (l.use === 'building' ? { ...l, use: 'open' } : l)) };
   const ground = buildTown(bare, groundMaterials(C, opts.surfaces), C.seed, { device: 'phone', uvMetres: opts.surfaces ? groundUvMetres() : undefined });
   world.add(ground.group);
+  if (opts.surfaces) dressMarket(world, ground.group, town, opts.surfaces);
   const info = { roles: {}, doors: [], balcony: { ...C.balcony }, buildings: [], wall: { ...town.perimeter }, retaining: town.retaining, stashes: [], vehicles: [], signs: [] };
   for (const p of town.data.places) (info.roles[p.role ?? 'shell'] ??= []).push(p.key);
   // each building on its own materials
@@ -166,7 +176,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   for (const v of buildVehicles(THREE, { THREE, mergeGeometries }, spots.map((q) => ({ ...q, kind: q.kind === 'jeep' ? 'car' : q.kind, y: town.surfaceY(q.x, q.z) })))) group.add(v.group);
   info.gate = { towers: [gx - (gw / 2 + 1.4), gx + (gw / 2 + 1.4)], z: z0, height: W + C.gate.towerExtra }; // the gate's two flag-pole towers (x), the wall's z
   info.vehicles = spots.map(({ kind, x, z }) => ({ kind, x, z }));
-  group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+  { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), o = B.mesh(m); if (opts.surfaces) { boxUV(o.geometry, 3.2); opts.surfaces.bind(m, 'painted_plaster_wall', { tint: '#ffffff', gain: 1.1, slot: 'gate' }); } group.add(o); } // the gate and the corner towers
   if (typeof document !== 'undefined') {
     const sign = makeSign(C.gate.sign, gw - 0.4, 1.0); sign.position.set(gx, W + 1.9, z0 + 0.82); group.add(sign);
     const sb = sign.clone(); sb.position.z = z0 - 0.82; sb.rotation.y = Math.PI; group.add(sb);

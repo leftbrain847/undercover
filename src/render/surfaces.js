@@ -5,6 +5,7 @@
 // Pure config here; the jpg bytes come from surface_bytes.js (bundle only), so this file also runs in node tests.
 
 import { bytesOf } from './assets.js';
+import { weathered } from '../../vendor/3d_engine/weather.js';
 
 export const SURFACES = {
   // ground slot -> { tex: street kit surface, metres: one tile per this many metres, tint: the colour it multiplies by }
@@ -33,6 +34,20 @@ export const SURFACES = {
   normalScale: 0.7, roughness: 0.92, anisotropy: 4,
 };
 
+/**
+ * The town as it is now (2026-12-23): some slots take a surface of 3D_engine's drawn grounds instead (kits/street_1924/ground), on the same UVs, and everything outdoors
+ * is weathered (weather.js). slot -> { tex, tint, gain, weather }. The page hands this to createSurfaces; without it a slot is what SURFACES says.
+ */
+export const STREETS = {
+  slots: {
+    road_dirt: { tex: 'earth', tint: '#f0dcc0', gain: 1.0 }, ground_dirt: { tex: 'earth', tint: '#f7e6cc', gain: 1.06 }, open: { tex: 'earth', tint: '#f7e6cc', gain: 1.06 }, yard: { tex: 'earth', tint: '#ead3b2', gain: 0.98 }, lot: { tex: 'earth', tint: '#f0dcba', gain: 1.0 },
+    park: { tex: 'grass', tint: '#ffe3b4', gain: 1.3 }, walk_plank: { tex: 'stone_slabs', tint: '#fff2de', gain: 1.25 }, plaza: { tex: 'cobbles', tint: '#fff4e2', gain: 1.35 }, market: { tex: 'cobbles', tint: '#ffeed6', gain: 1.3 },
+    wall_perimeter: { tex: 'stucco_old', tint: '#e2bf8c', gain: 1.0 }, wall_retaining: { tex: 'brick_wall_001', tint: '#e9dfc8', gain: 1.1 }, stucco: { tex: 'stucco_old', tint: null, gain: 1.0 }, gate: { tex: 'stucco_old', tint: null, gain: 1.0 },
+  },
+  weather: { ground: { broad: 0.6, grime: 0 }, wall: { broad: 0.4, grime: 0.42, low: 1.3 }, roof: { broad: 0.5, grime: 0 } }, // by kind of slot
+  walls: new Set(['wall_perimeter', 'wall_retaining', 'stucco', 'gate', 'brick', 'stone', 'clapboard']),
+};
+
 /** The engine's `uvMetres` option for the ground slots above. Pure. */
 export const groundUvMetres = (S = SURFACES) => Object.fromEntries(Object.entries(S.ground).map(([slot, g]) => [slot, g.metres]));
 
@@ -43,7 +58,7 @@ export const surfaceNames = (S = SURFACES) => [...new Set([...Object.values(S.gr
  * The binder. bytes: { <surface>: { diff: Uint8Array, nor: Uint8Array } }. bind(material, surface, { tint }) tints the material now
  * and gives it the colour and normal maps once they have decoded. `ready` resolves when every requested surface has loaded.
  */
-export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecode) {
+export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecode, now = null) {
   const loading = new Map(), waiting = new Map(); // surface -> Promise<{ diff, nor }>; surface -> [materials]
   const load = (name) => {
     if (!loading.has(name)) {
@@ -57,7 +72,9 @@ export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecod
   };
   const pending = [];
   return {
-    bind(material, name, { tint = null, gain = 1 } = {}) {
+    bind(material, name, { tint = null, gain = 1, slot = null } = {}) {
+      const N = slot && now?.slots[slot]; if (N && bytes[N.tex]) { name = N.tex; tint = N.tint ?? tint; gain = N.gain ?? gain; }
+      if (slot && now) weathered(material, now.weather[slot === 'roof' ? 'roof' : now.walls.has(slot) ? 'wall' : 'ground']);
       if (tint) material.color.set(tint).multiplyScalar(gain); // gain: the scanned textures are dark; a colour above 1 lifts them
       if (S.roughness != null) material.roughness = S.roughness;
       const p = load(name).then((t) => { if (!t) return; material.map = t.diff; material.normalMap = t.nor; material.normalScale?.set(S.normalScale, S.normalScale); material.needsUpdate = true; });
