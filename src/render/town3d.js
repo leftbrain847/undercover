@@ -63,7 +63,7 @@ function groundMaterials(C, surf = null) {
 }
 
 /** One building's own materials (so one building can fade alone): plain slots as materials, spec-coloured slots as makers. */
-function buildingMaterials(C, surf = null, wash = null) {
+export function buildingMaterials(C, surf = null, wash = null) {
   const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: C.roughness });
   const colors = { brick: '#b46a50', stone: '#d8c9a8', clapboard: '#d9c9a8', stucco: '#e8c9a8', glass: '#34454f', door: '#4a2e1e', floor_slab: '#2a2622' };
   const m = {};
