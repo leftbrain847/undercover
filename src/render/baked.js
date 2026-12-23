@@ -20,9 +20,10 @@ export const BAKED = {
     dining: { least: 0.52, /* the table is modelled for ten */ swap: { sideboard: 'sideboard', table: 'dining_table', chair: 'dining_chair', wardrobe: 'wardrobe' },
       add: [...[-0.75, 0, 0.75].flatMap((dz) => [{ item: 'place_setting', on: 'table', dx: -0.36, dz, ry: Math.PI / 2 }, { item: 'place_setting', on: 'table', dx: 0.36, dz, ry: -Math.PI / 2 }]), { item: 'candelabra', on: 'table', dx: 0, dz: -0.38 }, { item: 'candelabra', on: 'table', dx: 0, dz: 0.38 }, { item: 'decanter_set', on: 'sideboard', dx: -0.55, dz: 0.05 }] },
     // the town's other buildings (town/town_rooms.js): the pieces one baked piece can stand in for
-    bank: { swap: { vault: 'vault_door', desk: 'clerk_desk', cabinet: 'filing_cabinet' } },
+    bank: { split: { counter: 3 }, /* so many of the item end to end */ swap: { counter: 'bank_counter', vault: 'vault_door', desk: 'clerk_desk', cabinet: 'filing_cabinet' } },
     diner: { swap: { stool: 'bar_stool' } },
-    club: { swap: { stool: 'bar_stool', chair: 'bentwood_chair' } },
+    club: { split: { counter: 2 }, swap: { counter: 'bar_counter', stool: 'bar_stool', chair: 'bentwood_chair' } },
+    church: { split: { pew: 2 }, drawnShade: true, /* the drawn pews, the same size, cast the shade: with the baked ones its light is over its 30 KB */ swap: { altar: 'church_altar', pew: 'church_pew' }, add: [{ item: 'votive_stand', x: -4.5, z: -3.6, ry: Math.PI / 2 }] },
     ironworks: { swap: { bench: 'workbench' }, add: [{ item: 'tool_board', wall: 'back', u: -2.2, y: 1.45 }] },
     quarters: { swap: { desk: 'writing_desk', chair: 'leather_chair', bed: 'canopy_bed', wardrobe: 'wardrobe', cabinet: 'commode' },
       add: [{ item: 'bankers_lamp', on: 'desk', dx: -0.5, dz: -0.08 }, { item: 'humidor', on: 'desk', dx: 0.5, dz: -0.05, ry: -0.2 }, { item: 'ashtray', on: 'desk', dx: 0.3, dz: 0.2 }, { item: 'radio_set', on: 'cabinet', dx: 0, dz: 0 }, { item: 'binoculars', on: 'table', dx: 0.15, dz: 0.05, ry: 0.7 }] },
@@ -56,6 +57,7 @@ export function bakedPlaces(key, room, C = BAKED) {
   for (const f of go) {
     const [sw, sh, sd] = ITEMS[f.item].size, side = Math.abs(Math.sin(f.heading)) > 0.5, W = f.box.maxX - f.box.minX, D = f.box.maxZ - f.box.minZ, w = side ? D : W, d = side ? W : D, long = d > w * 1.15 !== sd > sw * 1.15 && Math.max(d / w, w / d) > 1.15 && Math.max(sd / sw, sw / sd) > 1.15; // modelled the other way round: turn it
     const sx = least(f.kind, (long ? d : w) / sw), sz = clamp((long ? w : d) / sd), sy = /table|desk|counter|sink/.test(f.kind) && f.top ? clamp(f.top / sh) : 1; f.sy = sy;
+    const n = R.split?.[f.kind]; if (n) { const L = long ? d : w, ry = f.heading + (long ? Math.PI / 2 : 0); for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * L; out.push({ item: f.item, x: f.x + Math.cos(ry) * u, y: 0, z: f.z - Math.sin(ry) * u, ry, scale: [L / n / sw, sy, sz] }); } continue; } // a long counter or pew: several end to end
     out.push({ item: f.item, x: f.x, y: 0, z: f.z, ry: f.heading + (long ? Math.PI / 2 : 0), scale: C.asIs.test(f.kind) ? [1, 1, 1] : [sx, sy, sz] });
   }
   for (const a of R?.add ?? []) {
