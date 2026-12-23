@@ -13,7 +13,7 @@ export const MEASURE = {
   viewport: { width: 430, height: 932 }, loadTimeoutMs: 240000, settleMs: 1600,
   wide: { inset: 0.45, y: 1.9, lookY: 0.8, viewport: { width: 760, height: 600 } }, // the wide picture of a room: from a corner, at eye height
   // name -> the page's debug start (#at=): the game's rooms, and the street where the run starts
-  scenes: { street: 'entry', gate: 'gate', plaza: 'execution_watch', tribunal: 'tribunal_room', jail: 'jail_office', kitchen: 'kitchen', dining: 'dining_room', quarters: 'general_quarters', balcony: 'balcony', telegraph: 'telegraph_office', barracks: 'barracks', cards: 'card_room' },
+  scenes: { street: 'entry', gate: 'gate', plaza: 'execution_watch', tribunal: 'tribunal_room', jail: 'jail_office', hall: 'hall', kitchen: 'kitchen', dining: 'dining_room', quarters: 'general_quarters', balcony: 'balcony', telegraph: 'telegraph_office', barracks: 'barracks', cards: 'card_room' },
   types: { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.glb': 'application/octet-stream' },
   gzip: new Set(['.html', '.js', '.json', '.glb', '.bin']), // what a normal host compresses on the wire
 };
@@ -57,7 +57,7 @@ async function main() {
     // and the whole room from a corner at eye height
     const wide = await p.evaluate((C) => { const d = globalThis.undercoverDebug, g = d.scene.children.find((o) => o.visible && o.userData.walls); if (!g) return false; const V = d.camera.position.constructor, [w, dd] = g.userData.size ?? [8, 7], P = (x, y, z) => { const q = g.localToWorld(new V(x, y, z)); return [q.x, q.y, q.z]; }; d.look = { pos: P(w / 2 - C.inset, C.y, dd / 2 - C.inset), at: P(-w / 4, C.lookY, -dd / 4) }; return true; }, C.wide);
     if (wide) { await p.waitForTimeout(C.settleMs / 2); await p.setViewportSize(C.wide.viewport); await p.waitForTimeout(C.settleMs / 2); await p.screenshot({ path: `${out}/${name}_wide.png` }); await p.setViewportSize(C.viewport); }
-    scenes[name] = { ...s, longestTaskMs: Math.max(0, ...(await p.evaluate(() => globalThis.__long)).map((l) => l[1])), errors: errs.slice(had) }; void t1;
+    scenes[name] = { ...s, longestTaskMs: Math.max(0, ...(await p.evaluate(() => globalThis.__long)).map((l) => l[1])), errors: [...new Set(errs.slice(had))] }; void t1;
     console.log(name.padEnd(10), JSON.stringify(scenes[name]));
   }
   load.bytesAll = sum(web.sent()); const st = await p.evaluate(() => globalThis.undercoverDebug.streaming?.S.stats); if (st) { console.log('streaming', JSON.stringify(st)); load.streaming = { loads: st.loads, failed: st.failed, worstJobMs: Math.round(st.worstJobMs), slow: st.slow?.slice(0, 12) }; }
