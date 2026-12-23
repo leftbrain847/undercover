@@ -34,6 +34,8 @@ export const STAGE = {
   halo: { y: 3.35, size: 2.3, color: '#ffcf86', opacity: 0.85 }, // the glow round a street lamp's head once it is lit
   leaves: { tint: '#ffffff', cards: 190, size: 0.85, grow: 1.05, bush: 1.12 },
   hearHead: 14, // m: talk further than this shows no bubble
+  tone: { on: true, outdoors: 1.4, night: 1.5, indoors: 0.92, ease: 2.5 }, // the picture's exposure: outside by day, by nightfall, in a room; it follows you in like an eye (per second)
+  rooms: { lamps: ['#ffcf96', 3.0], day: 0.55, sky: ['#cfdcec', 2.7], dark: 0.05, cap: 0.5 }, // a room's own light (fine_rooms.js): the lamps' colour and strength, their share by day, the daylight at the windows and what is left of it at night; how far the lid that keeps the sun out reaches past the walls
   shake: { hurt: 0.05, own: 0.03, fade: 7 },
 };
 
@@ -66,6 +68,14 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
     town3d.group.traverse((o) => { if (o.isMesh && !o.material?.transparent) o.receiveShadow = true; });
     for (const b of town3d.info.buildings) b.group.traverse((o) => { if (o.isMesh && !o.material?.transparent && o.geometry.type !== 'PlaneGeometry') o.castShadow = true; });
   }
+  if (C.tone.on) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = C.tone.outdoors; }
+  // the sun does not come through a ceiling: the building is lifted away while you are in it, so an unseen lid shades the people in the room
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); lid.castShadow = true; lid.visible = false; lid.name = 'room_lid'; scene.add(lid);
+  const lampC = new THREE.Color(C.rooms.lamps[0]), skyC = new THREE.Color(C.rooms.sky[0]);
+  const lightRooms = (interior, night) => {
+    const f = interior && interiors.fine.get(interior); lid.visible = !!interior; if (interior) { const F = interiors.frame(interior), [w, d] = interiors.size(interior), k = C.rooms.cap; lid.position.set(F.x, (F.y ?? 0) + 3.55, F.z); lid.rotation.y = F.turn; lid.scale.set(w + k, 1, d + k); }
+    if (f) { f.light.lamps.value.copy(lampC).multiplyScalar(C.rooms.lamps[1] * (C.rooms.day + (1 - C.rooms.day) * night)); f.light.sky.value.copy(skyC).multiplyScalar(C.rooms.sky[1] * Math.max(C.rooms.dark, 1 - night)); }
+  };
   const glass = []; for (const b of town3d.info.buildings) b.group.traverse((o) => { const m = o.material; if (m && m.transparent && m.emissive && !glass.includes(m)) { m.emissive.set(C.windows.color); m.emissiveIntensity = 0; glass.push(m); } });
 
   // the street kit's props are heavy (a lamp post is 30,000 triangles): far ones are swapped for a lathe of their outline
@@ -96,7 +106,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       for (const m of glass) m.emissiveIntensity = Math.max(0, night - C.windows.from) * C.windows.strength;
       if (interior !== open) { open = interior; pool.set('room', interior ? roomLights(interior) : null); }
       const key = interior ? C.roofKeys[interior] : null; if (key) { const b = town3d.info.buildings.find((q) => q.key === key); if (b) roof.open(key, b.group); } else roof.close(); roof.update(dt);
-      pool.update(me, dt);
+      pool.update(me, dt); lightRooms(interior, night);
+      if (C.tone.on) { const T = C.tone, want = interior ? T.indoors : T.outdoors + (T.night - T.outdoors) * night; renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * T.ease); }
       // what they see: outdoors on the ground, stopped by walls; inside, everyone sees the room, so no fans
       const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision;
       cones.update(interior ? [] : f.people.filter((p) => watching(p) && p.role && !p.y && !p.room).map((p) => ({ id: p.id, x: p.x, z: p.z, heading: p.heading, range: V.range * 0.62, fovDeg: V.fovDeg * 0.62, level: lvl(p) })), { eye: me, dt, blocked: (x, z) => !town.seesThrough(x, z), groundY: town.surfaceY });

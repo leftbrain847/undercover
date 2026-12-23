@@ -19,11 +19,13 @@ import { bufferOf } from './assets.js';
 import { outfitOf, BODY, UNDERWEAR } from './outfits3d.js';
 import { createGearWorker } from '../../vendor/3d_engine/gear_worker.js';
 import { startleFace } from './startle.js';
-import { motionFor, scriptedActions, skinFor } from './uniform_map.js';
+import { motionFor, styled, scriptedActions, skinFor } from './uniform_map.js';
 import { CROWD, STAND_IN, screenShare, pickCrowdLevels } from '../../vendor/3d_engine/crowd.js';
 import { CROWD_SKIN } from '../../vendor/3d_engine/crowd_skin.js';
 import { withMoves, hitReaction } from '../../vendor/3d_engine/moves.js';
 import { withGunMoves, gunAction } from '../../vendor/3d_engine/gun_moves.js';
+import { withGaits } from '../../vendor/3d_engine/gaits.js';
+import { withGaitStyles, personPhase } from '../../vendor/3d_engine/gait_styles.js';
 import { withStandMoves } from '../../vendor/3d_engine/stand_moves.js';
 import { readDressedPeople, makeDressedPerson, wearHair } from '../../vendor/3d_engine/dressed_person.js';
 import { wearSling } from '../../vendor/3d_engine/arm_sling.js';
@@ -71,7 +73,7 @@ export async function loadFigures() {
   const [assets, football] = await Promise.all([readFigureAssets({ body: 'players/body.gltf', read: async (p) => files[p.replace(/^\.\//, '')] ?? read(p), skins: { [CROWD_SKIN.base]: await skinOf(medium) }, normal: await skinOf(normal) }), readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read })]);
   kit.assets = assets; kit.gear = createGearWorker(worker, assets, { device: FIG3D.device });
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
-  kit.lib = withStandMoves(withGunMoves(withMoves(football, assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too
+  kit.lib = withGaitStyles(withGaits(withStandMoves(withGunMoves(withMoves(football, assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too; the gaits last, they take over stand, walk and run
   // the townsfolk's period clothes, and hair; without them the casual looks stay
   const files1924 = async (path) => { const b = PEOPLE_BYTES[path.split('/').pop()]; if (!b) throw new Error(`no bytes for ${path}`); return bufferOf(b); }, asked = new Map();
   try { kit.dressed = await readDressedPeople(people1924, [], { hair: FIRST_HAIR, read: files1924 }); } catch (e) { console.warn('period clothes and hair failed, casual looks stay', e); }
@@ -182,7 +184,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         if (sc?.fall) r.fell = sc.fall;
         if (p.shot && !p.standing && r.fell == null) r.fell = hitReaction(p.shot, { x: at.x, z: at.z, heading: at.heading }, { hard: true }); // falls away from the shot
         if (p.standing) r.fell = null;
-        const m = motionFor(p, scripted, r.fell);
+        const m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
         if (p.gun?.state === 'fire' && p.gun.shotAt !== r.shotAt) { r.shotAt = p.gun.shotAt; const h = p.gun.kind === 'pistol' ? 'hand' : 'long'; r.motion.setAction(gunAction(h, 'fire', m.params?.speed ?? 0), { ...(m.params ?? {}), restart: true }); r.action = 'shot'; r.shotEnd = clock + 0.4; }
         if (r.shotEnd > clock) { /* the kick plays out */ } else if (m.action !== r.action || m.params?.speed !== r.speed) {
           const fresh = r.action === null; r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed;

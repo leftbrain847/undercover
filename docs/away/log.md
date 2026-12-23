@@ -12,3 +12,9 @@ One line per merge: time (ET), repo and PR, what.
 - 02:11 3D_engine #183 base kit pipeline
 - 02:15 3D_engine #186 rooms with mouldings, real floors, baked light
 - 02:23 3D_engine #187 gaits rebuilt, stand to sprint, and nine ways of walking (jog, run and sprint still score 3 of 5: a second pass is coming)
+02:01 | undercover #138 | UC1: a script that measures bytes, load, draws and memory by scene, and the first numbers
+01:50 | 3D_engine #179 | streaming detail (one controller) and clothes fitted in a worker
+01:57 | 3D_engine #180 | shaders, textures and geometry reach the GPU before they are seen
+02:03 | undercover #140 | UC2: split build, detail that streams in, first playable 15.2 s to 6.0 s (software), 4.9 MB
+02:17 | 3D_engine #186 | room shells with mouldings and thick walls, 16 indoor surfaces, baked room light
+02:28 | 3D_engine #189 | room walls built a step at a time

@@ -20,14 +20,14 @@ const bytesPlugin = {
 };
 
 // the same import in the split build: the file is copied beside the page under a name with its hash, and the import is { url, bytes }
-const filesPlugin = (out, dir, seen) => ({
+const filesPlugin = (out, S, seen, streamed) => ({
   name: 'files',
   setup(b) {
     b.onResolve({ filter: /\?bytes$/ }, (a) => ({ path: join(a.resolveDir, a.path.replace(/\?bytes$/, '')), namespace: 'file-url' }));
     b.onLoad({ filter: /.*/, namespace: 'file-url' }, (a) => {
-      const body = readFileSync(a.path), dot = basename(a.path).indexOf('.'), name = basename(a.path), ext = name.slice(name.lastIndexOf('.'));
+      const body = readFileSync(a.path), dot = basename(a.path).indexOf('.'), name = basename(a.path), ext = name.slice(name.lastIndexOf('.')), late = S.streamed.some((r) => r.test(a.path)), dir = late ? S.later : S.assets, list = late ? streamed : seen;
       const url = `${dir}/${name.slice(0, dot)}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}${ext === '.gltf' ? '.json' : ext}`; // .json: hosts compress it
-      if (!seen.has(url)) { seen.set(url, body.length); mkdirSync(join(out, dir), { recursive: true }); writeFileSync(join(out, url), body); }
+      if (!list.has(url)) { list.set(url, body.length); mkdirSync(join(out, dir), { recursive: true }); writeFileSync(join(out, url), body); }
       return { contents: `export default ${JSON.stringify({ url, bytes: body.length })};`, loader: 'js' };
     });
   },
@@ -41,7 +41,7 @@ export const BUILD = {
   target: ['es2020', 'safari15'],
   // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
   define: { 'import.meta.url': '"file:///undercover/"' },
-  split: { out: 'dist/split', assets: 'a', worker: 'src/render/gear.worker.js', // the page's own files; assets/ in it
+  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//], worker: 'src/render/gear.worker.js', // the page's own files; assets/ in it
     first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/] }, // what the loading screen waits for longest: asked for with the page itself
 };
 
@@ -58,12 +58,12 @@ export async function buildPage(root, C = BUILD) {
   return tpl.replace(C.marker, () => `<script>${js}</script>`);
 }
 
-/** Write the split build into a folder. Returns { out, files: Map(url -> bytes) }. */
+/** Write the split build into a folder. Returns { out, files: Map(url -> bytes), streamed: the same for what only comes as you near a room }. */
 export async function buildSplit(root, C = BUILD, out = join(root, C.split.out)) {
-  const S = C.split, seen = new Map(); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  const S = C.split, seen = new Map(), streamed = new Map(); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
   const res = await esbuild({
     entryPoints: { main: join(root, C.entry), worker: join(root, S.worker) }, bundle: true, format: 'esm', splitting: true, minify: !process.env.PLAIN, outdir: out, write: true, metafile: true,
-    entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [filesPlugin(out, S.assets, seen)],
+    entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [filesPlugin(out, S, seen, streamed)],
     define: { ...C.define, __GEAR_WORKER__: '"worker.js"' },
   });
   const made = Object.entries(res.metafile.outputs).map(([f, o]) => ({ f: basename(f), entry: o.entryPoint, needs: o.imports.map((i) => basename(i.path)) }));
@@ -72,12 +72,12 @@ export async function buildSplit(root, C = BUILD, out = join(root, C.split.out))
   const tpl = readFileSync(join(root, C.template), 'utf8'), first = [...seen.keys()].filter((u) => S.first.some((r) => r.test(basename(u))));
   const head = [...main.needs.map((f) => `<link rel="modulepreload" href="${f}">`), ...first.map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`)].join('\n');
   writeFileSync(join(out, 'index.html'), tpl.replace('</head>', () => `${head}\n</head>`).replace(C.marker, () => `<script type="module" src="${main.f}"></script>`));
-  return { out, files: seen };
+  return { out, files: seen, streamed };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  if (process.argv.includes('--split')) { const r = await buildSplit(root); console.log(`build: ${r.out} (${r.files.size} assets)`); process.exit(0); }
+  if (process.argv.includes('--split')) { const r = await buildSplit(root); console.log(`build: ${r.out} (${r.files.size} assets, ${r.streamed.size} for the rooms)`); process.exit(0); }
   const html = await buildPage(root);
   const out = join(root, BUILD.out);
   mkdirSync(dirname(out), { recursive: true });
