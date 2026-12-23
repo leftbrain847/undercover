@@ -27,7 +27,7 @@ export function serve(root, C = MEASURE) {
     const ext = extname(f), zip = C.gzip.has(ext);
     if (!cache.has(f)) { const raw = readFileSync(f); cache.set(f, zip ? gzipSync(raw) : raw); }
     const body = cache.get(f); log.push({ file: rel, bytes: body.length, at: Date.now() });
-    r.writeHead(200, { 'content-type': C.types[ext] ?? 'application/octet-stream', 'content-length': body.length, ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(body);
+    r.writeHead(200, { 'content-type': C.types[ext] ?? 'application/octet-stream', 'content-length': body.length, 'cache-control': 'max-age=600', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(body);
   });
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}`, sent: () => log, close: () => srv.close() })));
 }

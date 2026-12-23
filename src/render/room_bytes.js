@@ -77,8 +77,11 @@ import cards_json from '../../data/light/cards.json?bytes';
 import quarters_image from '../../data/light/quarters.webp?bytes';
 import quarters_way from '../../data/light/quarters_d.webp?bytes';
 import quarters_json from '../../data/light/quarters.json?bytes';
+import art_pictures from '../../vendor/3d_engine/kits/street_1924/rooms/art/pictures.webp?bytes';
+import art_rug from '../../vendor/3d_engine/kits/street_1924/rooms/art/rug.webp?bytes';
 
 export const ROOM_SURFACE_BYTES = {
+  art_pictures: { c: art_pictures }, art_rug: { c: art_rug },
   parquet: { c: parquet_c, n: parquet_n, r: parquet_r },
   boards_oak: { c: boards_oak_c, n: boards_oak_n, r: boards_oak_r },
   boards_dark: { c: boards_dark_c, n: boards_dark_n, r: boards_dark_r },

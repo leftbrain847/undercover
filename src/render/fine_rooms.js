@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { roomShellSteps } from '../../vendor/3d_engine/room_shell.js';
 import { roomLight, litByMap, litByAir } from '../../vendor/3d_engine/room_light.js';
 import { dressRoom } from '../../vendor/3d_engine/room_dressing.js';
-import { boxUV } from '../../vendor/3d_engine/box_uv.js';
 import { finishesFor, roomMaterial, surfaceTexture, surfacesFor } from '../../vendor/3d_engine/kits/street_1924/rooms/index.js';
+import { shapePen } from '../../vendor/3d_engine/shape_pen.js';
+import { furnishSteps, hangPictures, FURNITURE_SLOTS } from '../../vendor/3d_engine/kits/street_1924/rooms/furniture.js';
 import { ROOMS } from './rooms.js';
 import { HOUSE_VIEW } from './house_view.js';
 
@@ -23,7 +24,7 @@ export const FINE = {
     cards: { finish: 'saloon', style: { panel: 1.05, picture: 2.7, ceiling: 'plain' }, leaf: 'open', power: 3 },
     quarters: { finish: 'quarters', style: { panel: 0.95, picture: 2.72, ceiling: 'plain' }, curtain: true, leaf: 'open', power: 3.6 },
   },
-  furniture: { wood: { tex: 'mahogany', color: '#ffffff' }, trim: { tex: 'mahogany', color: '#ffe2c4' }, metal: { color: '#6a665e', rough: 0.42, metal: 0.9 }, fabric: null, goods: null, ceiling: null, glass: { glass: true } }, // null: the room's own colour, plain
+  furniture: FURNITURE_SLOTS, // what the furniture is made of (the street kit's recipes, on the plain room's own places)
   byMap: new Set(['wall', 'panel', 'trim', 'floor', 'ceiling', 'cornice', 'reveal']), overhead: new Set(['ceiling', 'beam', 'cornice']), // lit by the light map; hidden when the camera is above the ceiling
   sconcePower: 0.35, lamp: { r: 0.12, up: 0.55 }, chandelier: { r: 0.3, y: 0.62 },
 };
@@ -46,8 +47,14 @@ export function fineLamps(key, room, C = FINE, R = ROOMS) {
   return out;
 }
 
+/** The plain room's wood and metal pieces put on the drawn furniture's shape and surface, and take it off again. q: { mesh, material, shape? }. */
+export const wear = (q) => { if (q.shape) { q.plainShape ??= q.mesh.geometry; q.mesh.geometry = q.shape; } q.mesh.material = q.material; };
+export const unwear = (q) => { if (q.plainShape) q.mesh.geometry = q.plainShape; if (q.was) q.mesh.material = q.was; };
+
+/** The painted pictures and the rug, for rooms that have any; kept apart from the surfaces because each is a single picture. */
+export const fineArt = (key) => { const D = ROOMS.rooms[key]?.dress ?? {}; return [...(D.pictures?.length ? ['art_pictures'] : []), ...(D.rugs?.length ? ['art_rug'] : [])]; };
 /** The surfaces a room needs, by name. */
-export const fineSurfaces = (key, C = FINE) => key === 'hall' ? [...new Set([...surfacesFor('hall'), ...Object.values(HALL_FINISH).map((f) => f.tex).filter(Boolean)])] : [...new Set([...surfacesFor(C.rooms[key].finish), ...Object.values(C.furniture).map((f) => f?.tex).filter(Boolean)])];
+export const fineSurfaces = (key, C = FINE) => key === 'hall' ? [...new Set([...surfacesFor('hall'), ...Object.values(HALL_FINISH).map((f) => f.tex).filter(Boolean)])] : [...new Set([...surfacesFor(C.rooms[key].finish), ...Object.values(C.furniture).map((f) => f?.tex).filter((t) => t && !t.startsWith('art_'))])];
 
 /**
  * Put the fine room in the plain one's place, a step at a time: small functions for the streamer. g: the room's group (rooms.js groups[key]); room: its engine room;
@@ -57,24 +64,27 @@ export function fineJobs({ key, g, room, maps, light, env, cut }, C = FINE) {
   const H = new THREE.Group(); H.name = 'fine'; H.visible = false; const made = [], F = finishesFor(C.rooms[key].finish); const S = roomShellSteps(fineSpec(key, room)); let shell = null, L = null;
   const own = (m, slot) => { m.envMap = env; if (cut) m.clippingPlanes = cut; (C.byMap.has(slot) ? litByMap : litByAir)(m, L); made.push(m); return m; };
   const add = (geo, m, name) => { const o = new THREE.Mesh(geo, m); o.name = name; o.userData.fine = true; H.add(o); return o; };
-  const plain = g.children.filter((o) => /^(floor|ceiling|windows|wall_.*|dressing_floor)$/.test(o.name)), swap = []; // what the shell replaces
+  const plain = g.children.filter((o) => /^(floor|ceiling|windows|wall_.*|dressing_floor|kit_(?!lamp|wood$|metal$).*)$/.test(o.name)), swap = []; // what the shell and the drawn furniture replace
+  const pen = shapePen(ROOMS.seed), D = furnishSteps(pen, ROOMS.rooms[key].kind, room);
   return [
     ...S.steps, () => { shell = S.result(); g.add(H); },
     () => { L = roomLight(light.json, light.image, light.way); L.place(g); },
     () => { // pictures, wall lights and rugs again, for the new walls
-      const D = ROOMS.rooms[key].dress ?? {}, fake = { size: room.size, door: room.door, windows: room.windows, group: H };
-      dressRoom(fake, { pictures: D.pictures, sconces: D.sconces, rugs: D.rugs, brass: D.brass, skirting: false });
+      const Q = ROOMS.rooms[key].dress ?? {}, fake = { size: room.size, door: room.door, windows: room.windows, group: H };
+      dressRoom(fake, { sconces: Q.sconces, brass: Q.brass, skirting: false });
       for (const o of H.children) { o.userData.fine = true; o.castShadow = false; if (o.name.includes('_lit')) { if (cut) o.material.clippingPlanes = cut; made.push(o.material); } else own(o.material, 'dressing'); }
     },
     ...['floor', 'wall', 'panel', 'trim', 'ceiling', 'beam', 'cornice', 'reveal', 'frame', 'leaf', 'metal', 'curtain', 'glass'].map((slot) => () => {
       const geo = shell.geometry[slot]; if (!geo) return; const f = F[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); if (slot === 'curtain') m.side = THREE.DoubleSide;
       if (slot === 'glass') { if (cut) m.clippingPlanes = cut; m.envMap = env; made.push(m); } else own(m, slot); add(geo, m, C.overhead.has(slot) ? `dressing_ceiling_${slot}` : `fine_${slot}`);
     }),
-    () => { // the furniture: the same shapes, in real wood and the room's own light
-      const wear = (o) => { const slot = o.name.split('_').at(-1), was = o.material, S = C.furniture[slot], f = S ?? { color: `#${was.color.getHexString()}`, rough: 0.8 }; if (slot === 'lamp') return; const m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); if (f.tex) boxUV(o.geometry, 1); own(m, 'furniture'); swap.push({ mesh: o, material: m }); };
-      for (const o of g.children) if (o.isMesh && (o.name.startsWith('kit_') || o.name.startsWith('dressing_ceiling') && !o.userData.fine && !o.name.includes('_lit')) ) if (o.name.startsWith('kit_')) wear(o); else { own(o.material, 'dressing'); o.material.needsUpdate = true; }
-    },
-    () => ({ lights: [L], swap, plain, made, show() { H.visible = true; for (const q of swap) q.mesh.material = q.material; for (const o of plain) o.visible = false; g.userData.fine = true; }, dispose() { for (const q of swap) if (q.was) q.mesh.material = q.was; H.removeFromParent(); H.traverse((o) => o.geometry?.dispose()); for (const o of plain) o.visible = true; g.userData.fine = false; for (const m of made) m.dispose(); L.dispose(); } }),
+    ...D.steps, () => hangPictures(pen, room.size, ROOMS.rooms[key].dress), // the furniture, a piece at a time
+    ...Object.keys(C.furniture).map((slot) => () => {
+      const geo = pen.shape(THREE, slot); if (!geo) return; const f = C.furniture[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); m.vertexColors = !f.glass;
+      if (f.glass) { m.opacity = 0.34; m.envMap = env; if (cut) m.clippingPlanes = cut; made.push(m); } else own(m, 'furniture'); const same = g.children.find((o) => o.name === `kit_${slot}`); if (same) { swap.push({ mesh: same, material: m, shape: geo }); return; } const o = add(geo, m, `fine_kit_${slot}`); o.castShadow = o.receiveShadow = false;
+    }),
+    () => { for (const o of g.children) if (o.isMesh && !o.userData.fine && o.name.startsWith('dressing_ceiling') && !o.name.includes('_lit')) { own(o.material, 'dressing'); o.material.needsUpdate = true; } },
+    () => ({ lights: [L], swap, plain, made, show() { H.visible = true; for (const q of swap) wear(q); for (const o of plain) o.visible = false; g.userData.fine = true; }, dispose() { for (const q of swap) { unwear(q); q.shape?.dispose(); } H.removeFromParent(); H.traverse((o) => o.geometry?.dispose()); for (const o of plain) o.visible = true; g.userData.fine = false; for (const m of made) m.dispose(); L.dispose(); } }),
   ];
 }
 

@@ -6,7 +6,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import * as THREE from 'three';
 import { Matrix4, Mesh } from 'three';
+import { shapePen } from '../vendor/3d_engine/shape_pen.js';
+import { furnishRoom } from '../vendor/3d_engine/kits/street_1924/rooms/furniture.js';
 import { HOUSE_VIEW, buildHall } from '../src/render/house_view.js';
 import { HOUSE } from '../src/town/house.js';
 import { roomShell } from '../vendor/3d_engine/room_shell.js';
@@ -23,12 +26,12 @@ export function hallHalf(name) {
   group.traverse((o) => { if (!o.isMesh || /glass|lit|candle|rod|metal/.test(o.name) || (o.parent.name === name && o.name.startsWith('shell_'))) return; if (o.parent.name !== name && /shell_(trim|panel|frame|cornice|curtain)/.test(o.name)) return; const m = new Mesh(o.geometry); m.matrixAutoUpdate = false; m.matrix.copy(back).multiply(o.matrixWorld); m.matrixWorld.copy(m.matrix); m.updateWorldMatrix = () => {}; m.userData.albedo = /wall|ceiling|riser|string/.test(o.name) ? 0.65 : 0.3; loose.push(m); });
   return { shell: roomShell(HOUSE_VIEW.parts[name].spec), loose, lamps: HOUSE_VIEW.lamps.map((l) => ({ ...l, x: l.x - at.x, y: l.y - at.y, z: l.z - at.z })) };
 }
-/** What stands in the room, as meshes that cast shade. */
-export const looseOf = (room) => room.group.children.filter((o) => o.isMesh && /^kit_/.test(o.name) && !/lamp|glass/.test(o.name));
+/** What stands in the room, as meshes that cast shade: the furniture as it is drawn. */
+export function looseOf(room, key) { const pen = shapePen(ROOMS.seed); furnishRoom(pen, ROOMS.rooms[key].kind, room); return Object.entries(pen.shapes(THREE)).filter(([k]) => !/clear|art|rug/.test(k)).map(([, g]) => new Mesh(g)); }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [engine, ...only] = process.argv.slice(2), { bakeRoom } = await import(pathToFileURL(resolve(engine, 'tools/bake/bake.mjs')).href), file = 'data/light/made.json', made = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  for (const key of only.length ? only.filter((k) => FINE.rooms[k]) : Object.keys(FINE.rooms)) { const { room } = makeRoom(key), t = Date.now(); const r = await bakeRoom({ shell: roomShell(fineSpec(key, room)), loose: looseOf(room), lamps: fineLamps(key, room), file: `data/light/${key}` }); made[key] = lightPrint(key); console.log(key.padEnd(10), `${r.width}x${r.height}`, `${(r.bytes / 1024).toFixed(0)} KB`, `${((Date.now() - t) / 1000).toFixed(1)} s`, r.range.join(' ')); }
+  for (const key of only.length ? only.filter((k) => FINE.rooms[k]) : Object.keys(FINE.rooms)) { const { room } = makeRoom(key), t = Date.now(); const r = await bakeRoom({ shell: roomShell(fineSpec(key, room)), loose: looseOf(room, key), lamps: fineLamps(key, room), file: `data/light/${key}` }); made[key] = lightPrint(key); console.log(key.padEnd(10), `${r.width}x${r.height}`, `${(r.bytes / 1024).toFixed(0)} KB`, `${((Date.now() - t) / 1000).toFixed(1)} s`, r.range.join(' ')); }
   for (const key of only.length ? only.filter((k) => k.startsWith('hall')) : Object.keys(HOUSE_VIEW.parts)) { const t = Date.now(), r = await bakeRoom({ ...hallHalf(key), file: `data/light/${key}` }); made[key] = hallPrint(); console.log(key.padEnd(10), `${r.width}x${r.height}`, `${(r.bytes / 1024).toFixed(0)} KB`, `${((Date.now() - t) / 1000).toFixed(1)} s`, r.range.join(' ')); }
   writeFileSync(file, JSON.stringify(Object.fromEntries([...Object.keys(ROOMS.rooms), ...Object.keys(HOUSE_VIEW.parts)].filter((k) => made[k]).map((k) => [k, made[k]])), null, 1) + '\n');
 }
