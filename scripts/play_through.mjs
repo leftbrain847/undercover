@@ -5,7 +5,7 @@
 // People cannot see the player while it runs: it checks that places work, not that the game is hard.
 import { mkdirSync } from 'node:fs';
 import { serve } from './measure.mjs';
-import { houseFloors, HOUSE, toHouse } from '../src/town/house.js';
+import { frameOf, houseFloors, HOUSE, inHouse, toHouse } from '../src/town/house.js';
 import { ROOMS } from '../src/render/rooms.js';
 import { TOWN_ROOMS } from '../src/town/town_rooms.js';
 
@@ -20,14 +20,16 @@ const settle = async () => { await wait(400); await p.waitForFunction(() => unde
 const face = (y) => p.evaluate((v) => undercoverDebug.controls.setYaw(v), y), spot = (q) => q.at ?? q;
 /** Which way a camera turn takes him in the room he is in: found by trying, so nothing here knows how rooms are turned. */
 async function compass() { for (const y of [0, 1.57, 3.14, 4.71]) { const a = spot(await me()); await face(y); await p.keyboard.down('KeyW'); await wait(500); await face(y); await wait(300); await p.keyboard.up('KeyW'); const q = spot(await me()), d = Math.hypot(q.x - a.x, q.z - a.z); if (d > 0.3) { const way = Math.atan2(q.x - a.x, q.z - a.z), off = Math.atan2(Math.sin(way - y), Math.cos(way - y)), turns = [0, Math.PI / 2, Math.PI, -Math.PI / 2]; return turns.find((t) => Math.abs(Math.atan2(Math.sin(off - t), Math.cos(off - t))) < 0.12) ?? off; } } return null; }
+/** The same without trying, inside the general's house, once it is known for one of its rooms: along a wall a trial step slides off sideways and points the wrong way. */
+let house = null; async function heading(room) { if (!inHouse(room)) return compass(); if (house == null) { const off = await compass(); if (off == null) return null; house = off + frameOf(room).turn; } return house - frameOf(room).turn; }
 /** Walk until somewhere in the room's own frame is reached. */
 async function walkTo(goal, name, most = 45000) {
-  const t0 = Date.now(); let d = 1e9, off = null, room = null; while (Date.now() - t0 < most) { const q = await me(), to = goal(q); if (!to) break; if (q.room !== room) { await p.keyboard.up('KeyW'); room = q.room; off = await compass(); if (off == null) { bad.push(`${name}: cannot move in ${room}`); return false; } continue; } const a = spot(q); d = Math.hypot(to.x - a.x, to.z - a.z); if (d < 0.4) break; await face(Math.atan2(to.x - a.x, to.z - a.z) - off); await p.keyboard.down('KeyW'); await wait(Math.min(120, d * 150)); }
+  const t0 = Date.now(); let d = 1e9, off = null, room = null; while (Date.now() - t0 < most) { const q = await me(), to = goal(q); if (!to) break; if (q.room !== room) { await p.keyboard.up('KeyW'); room = q.room; off = await heading(room); if (off == null) { bad.push(`${name}: cannot move in ${room}`); return false; } continue; } const a = spot(q); d = Math.hypot(to.x - a.x, to.z - a.z); if (d < 0.4) break; await face(Math.atan2(to.x - a.x, to.z - a.z) - off); await p.keyboard.down('KeyW'); await wait(Math.min(120, d * 150)); }
   await p.keyboard.up('KeyW'); if (d >= 0.4) bad.push(`${name}: stuck ${d.toFixed(1)} m short`); return d < 0.4;
 }
 
 const simRooms = [...Object.entries(ROOMS.rooms).map(([k, r]) => [k, r.rooms[0]]), ...Object.entries(TOWN_ROOMS).map(([k, r]) => [k, r.rooms[0]])].filter(([k]) => !['dining', 'kitchen', 'quarters'].includes(k));
-for (const [k, room] of simRooms) {
+for (const [k, room] of process.argv.includes('--house') ? [] : simRooms) { // --house: only the general's house and the run
   await p.evaluate((r) => { const d = undercoverDebug; d.sim.act({ type: 'exit' }); const T = d.sim.town.room(r).door; d.sim.teleport({ x: T.x, z: T.z }); }, room); await wait(200);
   if (!await act({ type: 'enter', room })) { bad.push(`${k}: the door did not open`); continue; } await wait(400); const off = await compass(); if (off == null) bad.push(`${k}: cannot move inside`); const q = await me(); if (q.room !== room) { await p.evaluate((r) => undercoverDebug.sim.teleport({ x: 0, z: 0, room: r }), room); } await shot(k); if (!await act({ type: 'exit' })) bad.push(`${k}: no way out`); if ((await me()).room) bad.push(`${k}: still inside after leaving`);
 }
