@@ -24,7 +24,8 @@ export async function scaledPicture(blob, px, opts, on = globalThis) {
 }
 
 /** The textures whose pictures are looked after. uploaded(t): does the GPU have it. */
-export function createKeeper({ uploaded, C = PICTURES }) {
+/** packer: 3D_engine pack_textures.js's, when pictures are packed: a lost one is unpacked, decoded and packed again. */
+export function createKeeper({ uploaded, packer = null, C = PICTURES }) {
   const held = new Map(); let due = 0, lost = false;
   const letGo = (t) => { const im = t.image, again = from.get(im); held.set(t, again); t.addEventListener('dispose', function gone() { held.delete(t); t.removeEventListener('dispose', gone); }); t.image = { width: im.width, height: im.height }; im.close(); };
   const each = (root, f) => { const seen = new Set(), look = (t) => { if (t?.isTexture && !seen.has(t)) { seen.add(t); f(t); } else if (Array.isArray(t)) t.forEach(look); }; root.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (seen.has(m)) continue; seen.add(m); for (const k in m) if (m[k]?.isTexture) look(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) look(u?.value); for (const u of Object.values(m.userData?.uniforms ?? {})) look(u?.value); } }); };
@@ -33,15 +34,15 @@ export function createKeeper({ uploaded, C = PICTURES }) {
     /** Now and then: let go of what the GPU has. root: the scene. -> how many. */
     sweep(root, dt = Infinity) {
       if (lost || (due -= dt) > 0) return 0; due = C.everyS; const ready = new Map(); // by picture: copies of a texture share one, and all of them must be up
-      each(root, (t) => { if (from.has(t.image)) { const l = ready.get(t.image) ?? ready.set(t.image, []).get(t.image); l.push(t); } });
+      const seen = new Set(), see = (t) => { if (!seen.has(t) && from.has(t.image)) { seen.add(t); const l = ready.get(t.image) ?? ready.set(t.image, []).get(t.image); l.push(t); } }; each(root, see); for (const t of packer?.all ?? []) see(t); // packed ones a hand-written shader keeps to itself too
       let n = 0; for (const [im, l] of ready) { if (n >= C.perSweep) break; if (!l.every(uploaded)) continue; const again = from.get(im); for (const [i, t] of l.entries()) { if (i === 0) letGo(t); else { held.set(t, again); t.addEventListener('dispose', function gone() { held.delete(t); t.removeEventListener('dispose', gone); }); } } n++; } return n;
     },
     /** The graphics are gone: nothing may try to send a picture that is no longer here. */
-    onLost() { lost = true; for (const t of held.keys()) t.version = 0; },
+    onLost() { lost = true; for (const t of [...packer?.all ?? []]) if (!held.has(t)) { packer.unpack(t); t.needsUpdate = true; } /* its picture is still here */ for (const t of held.keys()) t.version = 0; },
     /** They are back: decode every picture again and send it. -> how many could not be. */
     async onRestored() {
       const by = new Map(); for (const [t, again] of held) { const l = by.get(t.source) ?? by.set(t.source, { again, l: [] }).get(t.source); l.l.push(t); } let bad = 0;
-      const todo = [...by.values()].reverse(), one = async () => { while (todo.length) { const { again, l } = todo.pop(); try { const im = await again(), live = l.filter((t) => held.has(t)); if (!live.length) { im.close(); continue; } live[0].image = im; for (const t of live) { held.delete(t); t.needsUpdate = true; } } catch { bad++; } } };
+      const todo = [...by.values()].reverse(), one = async () => { while (todo.length) { const { again, l } = todo.pop(); try { const im = await again(), live = l.filter((t) => held.has(t)); if (!live.length) { im.close(); continue; } const packed = !!packer && live.some((t) => t.userData.packed); for (const t of live) packer?.unpack(t); live[0].image = im; for (const t of live) { held.delete(t); if (packed) await packer.pack(t); if (!t.userData.packed) t.needsUpdate = true; } } catch { bad++; } } };
       await Promise.all(Array.from({ length: C.atOnce }, one)); // the first held (the town, the hero) come first
       lost = false; due = 0; return bad;
     },
