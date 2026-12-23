@@ -1,5 +1,5 @@
 // flame.js: the body of a flame, the glow round it and the mouth it comes from, all one mesh.
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cos, dot, float, length, mix, modelViewMatrix, normalLocal, positionGeometry, property, sin, smoothstep, transformNormalToView, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, dot, length, mix, modelViewMatrix, normalLocal, positionGeometry, sin, smoothstep, transformNormalToView, varying, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import { FLAME } from '../../../vendor/3d_engine/flame.js';
 
 /** ember, outer, middle, hot, core, by heat 0..1 */
@@ -11,7 +11,7 @@ const noise = wgslFn(`fn fNoise(x: vec3<f32>) -> f32 { let i = floor(x); var f =
 
 export function flame(m, V) {
   const K = FLAME.shader, f = (k) => V.u(k, 'float'), v = (k, n) => V.u(k, `vec${n}`), kind = attribute('aKind', 'float'), info = attribute('aInfo', 'vec3'), t = f('uTime'), s = f('uSeed'), on = f('uOn'), warn = f('uWarn'), off = on.oneMinus(), warnOnly = warn.mul(off), burn = on.max(warn.mul(f('uPilot')));
-  const vN = property('vec3', 'flameN'), vP = property('vec3', 'flameP'), vV = property('vec3', 'flameV'), G = v('uGlow', 4), W = v('uGlowWarn', 3), P0 = positionGeometry, rad = f('uRad');
+  const vN = varyingProperty('vec3', 'flameN'), vP = varyingProperty('vec3', 'flameP'), vV = varyingProperty('vec3', 'flameV'), G = v('uGlow', 4), W = v('uGlowWarn', 3), P0 = positionGeometry, rad = f('uRad');
   const corner = Fn(() => {
     const p = vec3(P0).toVar(), mv = vec4(0, 0, 0, 1).toVar(); vN.assign(transformNormalToView(normalLocal).normalize()); vP.assign(vec3(P0.x.div(rad), P0.z.div(rad), 0));
     If(kind.lessThan(0.5), () => {
@@ -26,7 +26,7 @@ export function flame(m, V) {
     }).Else(() => { mv.assign(modelViewMatrix.mul(vec4(p, 1))); });
     vV.assign(mv.xyz); return cameraProjectionMatrix.mul(mv);
   });
-  m.vertexNode = corner(); const N = varying(vN), P = varying(vP), S = varying(vV), kindF = varying(kind), I = varying(info), T = K.throat; void cos;
+  m.vertexNode = corner(); const N = vN, P = vP, S = vV, kindF = varying(kind), I = varying(info), T = K.throat;
   m.colorNode = Fn(() => {
     const col = vec3(0).toVar();
     If(kindF.lessThan(0.5), () => {
@@ -36,5 +36,5 @@ export function flame(m, V) {
     }).ElseIf(kindF.lessThan(1.5), () => { const g = length(I.xy).oneMinus().max(0), L = v('uGlowI', 2); col.assign(V.u('uGlowCol', 'color').mul(L.x.mul(on).add(L.y.mul(off).mul(warnOnly.oneMinus()))).add(V.u('uTele', 'color').mul(W.y.mul(warnOnly))).mul(g.mul(g))); })
       .Else(() => { const n = noise(vec3(P.xy.mul(T.noiseScale), t.mul(T.noiseRate).add(s))).toVar(), H = v('uThroat', 2), line = (l) => n.mul(l[1]).add(l[0]); col.assign(flameRamp(V, line(T.ember)).mul(H.x.mul(off).mul(warnOnly.oneMinus())).add(V.u('uTele', 'color').mul(W.z.mul(warnOnly)).mul(line(T.warn))).add(flameRamp(V, line(T.burn)).mul(H.y.mul(on))).mul(smoothstep(T.rimStart, 1, length(P.xy)).oneMinus())); });
     return vec4(col, 1);
-  })(); void float;
+  })();
 }

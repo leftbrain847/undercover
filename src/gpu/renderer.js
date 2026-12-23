@@ -62,7 +62,7 @@ class Renderer extends WebGPURenderer {
 /** Start the graphics; throws when there is none. */
 export async function startRenderer(canvas) {
   if (!navigator.gpu || !await navigator.gpu.requestAdapter({ powerPreference: GPU.power })) throw new Error('no graphics adapter');
-  const r = new Renderer({ canvas, antialias: true, samples: GPU.samples, powerPreference: GPU.power }); await r.init(); setStarted(r);
+  const r = new Renderer({ canvas, alpha: false, antialias: true, samples: GPU.samples, powerPreference: GPU.power }); await r.init(); setStarted(r);
   const N = r._nodes; N.getForRenderAsync = (o) => Promise.resolve(N.getForRender(o)); const write = N.getForRender; r.written = { n: 0, ms: 0 }; N.getForRender = function (o, f) { const t = performance.now(), had = N.nodeBuilderCache.size, q = write.call(this, o, f); if (N.nodeBuilderCache.size !== had) { r.written.n++; r.written.ms += performance.now() - t; } return q; }; // a shader is written in one go: three.js's own pauses let a frame in between, which changes the pictures it is looking at
   const B = r.backend, send = B.updateTexture; B.updateTexture = function (t, o) { const f = t.flipY, bitmap = typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap; if (bitmap) t.flipY = false; try { return send.call(this, t, o); } finally { t.flipY = f; } }; // WebGL never turns an ImageBitmap over, whatever flipY says: the game's pictures are laid out for that
   return r;
