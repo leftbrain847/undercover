@@ -9,3 +9,11 @@
   and the townsfolk who come dressed. A walker first appears at least 35 m off or behind you, so nobody pops up in view.
 - **Clothes** are fitted in a worker (`gear.worker.js`). Until a near level is ready the middle one stays. The one-file page has no worker and fits on the page as before.
 - **Budget:** `tests/split_build.test.mjs` fails above 5 MB (gzipped) before the first playable frame.
+
+## The rooms in full (2026-12-23)
+
+- `src/render/rooms.js` still builds each room plainly at the start: it owns the walk grid, the spots and the furniture's places. `src/render/fine_rooms.js` puts the
+  real walls, floor, ceiling, windows and mouldings in their place (3D_engine `room_shell.js`, `kits/street_1924/rooms`) when you come within 32 m of the door, and lets go of them again further off.
+- **Light:** each room's is baked (`data/light/`, about 12 KB). After changing a room's size, furniture, windows or lamps run `node scripts/bake_rooms.mjs ../3d_engine <room>`; `tests/fine_rooms.test.mjs` fails until you do.
+- The sun does not come through a ceiling: an unseen lid shades the people in the room you are in (`stage.js`).
+- **Exposure:** the picture is tone mapped (ACES) and the exposure follows you in and out of doors, `STAGE.tone`.

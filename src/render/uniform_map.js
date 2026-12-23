@@ -82,3 +82,11 @@ export const MOTION_MAP = {
 
 /** A person's skin: { skin, skinTint } for makeFigure, from the engine's one shared tan range (crowd_skin.js). The id is the only input: no tone belongs to a side, rank or role (J, #13). */
 export function skinFor(id, C = crowdSkin) { const k = C(id); return { skin: k.skin, skinTint: k.tint, t: k.t }; }
+
+/** How each kind of person walks when he is only walking (3D_engine gait_styles.js): role, or how he moves in the sim -> the walk's name. Townsfolk draw one by id. */
+export const WALKS = { march: 'march', roles: { target: 'stroll', prisoner: 'limp' }, outfits: { chef: 'tired', line_cook: 'tired' }, folk: ['move', 'stroll', 'move', 'hurry', 'old', 'move'], upTo: 1.7 }; // upTo: m/s; faster than this everyone just goes
+/** The walk for a person whose motion is a plain 'move'; anything else comes back as it is. n: a number from his id. Pure. */
+export function styled(m, p, n = 0, C = WALKS) {
+  if (m.action !== 'move' || !(m.params?.speed <= C.upTo) || p.id === 'player') return m;
+  const w = p.anim === 'march' ? C.march : p.role ? C.outfits[p.outfit] ?? C.roles[p.role] : C.folk[n % C.folk.length]; return w && w !== 'move' ? { action: w, params: { ...m.params } } : m;
+}

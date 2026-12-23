@@ -49,7 +49,7 @@ async function main() {
   for (const [name, at] of Object.entries(C.scenes)) {
     if (want && !want.includes(name)) continue;
     const had = errs.length, t1 = Date.now(); await p.evaluate(() => { globalThis.__long.length = 0; delete globalThis.undercoverDebug.look; });
-    await p.evaluate((k) => { const d = globalThis.undercoverDebug; d.sim.teleport(k); }, at); await p.waitForTimeout(C.settleMs);
+    await p.evaluate((k) => { const d = globalThis.undercoverDebug; d.sim.teleport(k); }, at); await p.waitForTimeout(C.settleMs); await p.waitForFunction(() => globalThis.undercoverDebug.streaming?.S.settled() ?? true, null, { timeout: 60000 }).catch(() => console.log('  still streaming'));
     await p.evaluate(() => { const c = globalThis.undercoverDebug.controls; if (globalThis.undercoverDebug.sim.state.player.room) c.setYaw(c.yaw + Math.PI); }); await p.waitForTimeout(C.settleMs); // indoors: turn from the door to face the room
     // one frame counted whole, shadow pass included
     const s = await p.evaluate(() => new Promise((ok) => { const r = globalThis.undercoverDebug.renderer, n = r.info.autoReset, now = () => ({ c: r.info.render.calls, t: r.info.render.triangles, f: r.info.render.frame }); r.info.autoReset = false; requestAnimationFrame(() => { const a = now(), k = 4; let i = 0; const next = () => { if (++i <= k) return requestAnimationFrame(next); const z = now(), m = z.f - a.f || 1; r.info.autoReset = n; ok({ draws: Math.round((z.c - a.c) / m), triangles: Math.round((z.t - a.t) / m), geometries: r.info.memory.geometries, textures: r.info.memory.textures, programs: r.info.programs?.length ?? 0, heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576) }); }; requestAnimationFrame(next); }); }));
@@ -60,7 +60,7 @@ async function main() {
     scenes[name] = { ...s, longestTaskMs: Math.max(0, ...(await p.evaluate(() => globalThis.__long)).map((l) => l[1])), errors: errs.slice(had) }; void t1;
     console.log(name.padEnd(10), JSON.stringify(scenes[name]));
   }
-  load.bytesAll = sum(web.sent());
+  load.bytesAll = sum(web.sent()); const st = await p.evaluate(() => globalThis.undercoverDebug.streaming?.S.stats); if (st) { console.log('streaming', JSON.stringify(st)); load.streaming = { loads: st.loads, failed: st.failed, worstJobMs: Math.round(st.worstJobMs), slow: st.slow?.slice(0, 12) }; }
   const res = { page: basename(page), note: 'software renderer: times compare before with after, they are not phone times', viewport: C.viewport, load, scenes };
   console.log(JSON.stringify(load)); if (flag('json')) writeFileSync(flag('json'), JSON.stringify(res, null, 1) + '\n');
   await b.close(); web.close();

@@ -2,18 +2,39 @@
 // reach a door, and the townsfolk who come dressed (each has his own mesh and picture). One queue, one slice of each frame.
 import { createStreamer } from '../../vendor/3d_engine/stream.js';
 import { primeJobs } from '../../vendor/3d_engine/prime.js';
+import { fineJobs, fineSurfaces, surfaceTexture } from './fine_rooms.js';
+import { bytesOf } from './assets.js';
 
 export const STREAMING = {
   device: 'phone',
-  room: { near: 34 }, // m from a room's door at which its things go to the GPU
+  room: { near: 32 }, // m from a room's door at which it is dressed (fine_rooms.js); let go of again a fifth further off, once out of view
   folk: { near: 90, showFrom: 35 }, // m to a walker at which he is asked for; he first appears at least this far off, or behind you
 };
 
-export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, C = STREAMING }) {
+/** Pictures shared between rooms: each surface is decoded when the first room wants it and let go when the last one is done with it. */
+export function createShelf(THREE, bytes, decode = pictureOf) {
+  const held = new Map(); // name -> { count, ready: Promise<{ c, n, r }> }
+  return {
+    held,
+    take(name) { let h = held.get(name); if (!h) { h = { count: 0, maps: null }; h.ready = Promise.all(Object.entries(bytes[name]).map(async ([m, b]) => [m, surfaceTexture(THREE, await decode(b), name, m)])).then((l) => (h.maps = Object.fromEntries(l))); h.ready.catch(() => held.delete(name)); held.set(name, h); } h.count++; return h.ready; },
+    give(name) { const h = held.get(name); if (h && --h.count <= 0) { held.delete(name); h.ready.then((m) => { for (const t of Object.values(m)) { t.dispose(); t.image?.close?.(); } }, () => {}); } },
+  };
+}
+export async function pictureOf(asset) { return createImageBitmap(new Blob([await bytesOf(asset)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); }
+
+export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, C = STREAMING }) {
   const S = createStreamer({ device: C.device, onError: (id, k, e) => console.warn(`stream ${id} failed`, e) }), here = new Set(), shown = new Set(); const failed = !kit?.dressed;
   for (const k of interiors.keys) {
     const d = doorOf(k); if (!d) continue; const g = () => interiors.groups[k];
-    S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{ jobs: () => [() => interiors.build(k), () => g().userData.textured, ...primeJobs(renderer, g, scene, camera), () => k] }] });
+    const plain = () => [() => interiors.build(k), () => g().userData.textured, ...primeJobs(renderer, g, scene, camera), () => k];
+    if (!fine?.light[k]) { S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{ jobs: plain }] }); continue; }
+    const names = fineSurfaces(k), text = new TextDecoder();
+    S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{
+      load: async () => { const B = fine.light[k], [image, way, json, ...sheets] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json), ...names.map((n) => fine.shelf.take(n))]); return { light: { image, way, json: JSON.parse(text.decode(json)) }, maps: Object.fromEntries(names.map((n, i) => [n, sheets[i]])) }; },
+      jobs: (q) => { let room = null; const steps = fineJobs({ key: k, g: interiors.build(k), room: interiors.rooms[k], maps: (n) => q.maps[n], light: q.light, env: fine.env(), cut: interiors.cut }); return [...steps.slice(0, -1), () => { room = steps.at(-1)(); }, () => { for (const o of room.swap) { o.was ??= o.mesh.material; o.mesh.material = o.material; } }, ...primeJobs(renderer, g, scene, camera), () => { for (const o of room.swap) o.mesh.material = o.was; return room; }]; },
+      show: (r) => { r.show(); interiors.fine.set(k, r); }, drop: () => { for (const n of names) fine.shelf.give(n); },
+      free: (r) => { interiors.fine.delete(k); r.dispose(); for (const n of names) fine.shelf.give(n); },
+    }] });
   }
   let walkers = []; const at = new Map();
   if (kit?.dressed) for (const name of new Set(folk.lanes.map((l) => l.person).filter(Boolean))) {
