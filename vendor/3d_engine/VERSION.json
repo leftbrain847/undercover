@@ -1,7 +1,7 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "f024c54fa8f232556739e546b5190fa6577c99e9",
+  "commit": "a643b5dffdc4f5ceae95773d66f765134b9ffb79",
   "branch": "main",
   "dirty": false,
   "kits": [
@@ -14,7 +14,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "9d08b8c646aa859e6520d1bd115f1b6a9c5bea3dccccd8e32510ca5ded0ff412",
+    "README.md": "f274f531fdae4be417972a1c0b41bab5f8407e42c17c7402d3420df8a1d7f3bc",
     "acts.js": "600b0bd23d862c829949589f8549ad9be4b2deb0642f5bbbce404dc57929221b",
     "acts_climb.js": "668e903ccaa505ad850c716e564c28703c94ae0fd59b44e86ff517bd71e25e7e",
     "acts_duty.js": "6b32074c5a32540eb7c14f958c2b91c361dc58349896aea7d7bda1fc23e31217",
@@ -54,6 +54,7 @@
     "creature_parts.js": "103554bbe26c33308eb1ff339a603431c1449a076e54be728df7935cd4d23fbf",
     "crowd.js": "5a5f8ba8eb4752920801e89debf85a24e1e9fd2e36847036bf446ac72f330868",
     "crowd_skin.js": "ac30b38e46e813f66797846abb29ce1100fdf23c6225b81f1b6009cb6b7809a9",
+    "cut_opening.js": "2c51c2a9f00b666b305f13e683d829ada2266a8476a7f8816c7a90399ce1188a",
     "day_light.js": "aa012be047c24ab4d057ce2cea7aa32cbc98f4a041154f2f1969acb6c690db0b",
     "dentition.js": "0de3f1a9f3b60b5e7799bd6dd9428f2d8ea48f7b92b87718f1f98f237fd69b38",
     "dollhouse_camera.js": "9dcfa04c5ec34b549de99fcd962ab589d9dab1ecb5ec3ebcd0ac5d47204c7f10",
@@ -94,7 +95,7 @@
     "hands.js": "71c81e9587884858194d46df57283b962442f1f81632375c8e1ea2a2e3cc39c2",
     "held_gun.js": "a42aa3a74c25580978145d078169c758a724b947d05ca582bc3c1ef577db3710",
     "horizon.js": "ad41a5c3cbd177343b93c1fce1effb2f4100be901c850c4c1bfd8523abe88bd1",
-    "index.js": "dc8b062530b2b21b6786450e173a272b286a72ca7eeef0d1ef7f6550fc476473",
+    "index.js": "47e8d32a9be452d4756b533ae55f02d3f78ede00851535ff0facbd816b1202dd",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "8f1073438735fb127bc56009a6aa75f722d4dc4b040fda9c7913ca61151a66eb",
     "joint_skin.js": "967c2e5e4067131fa14a45f2b79f50cf4018d09790f4f75defab216a575bd9ca",
