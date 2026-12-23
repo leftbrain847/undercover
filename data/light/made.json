@@ -1,10 +1,12 @@
 {
  "tribunal": "5a7c6c298b2b",
  "jail": "33ce1f22aa5f",
- "dining": "dc4c695a2718",
- "kitchen": "e77fd016eb86",
+ "dining": "8c831b770905",
+ "kitchen": "9bae82f43cda",
  "telegraph": "dfbacc1d5736",
  "barracks": "81cece3bed90",
  "cards": "72088d3b31c1",
- "quarters": "56e6a7e7f4af"
+ "quarters": "b2a4709bd1a1",
+ "hall_low": "a134d24889de",
+ "hall_up": "a134d24889de"
 }

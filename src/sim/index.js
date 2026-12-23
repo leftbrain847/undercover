@@ -1,6 +1,8 @@
 // The game's rules, headless: who walks where and when, who notices what, alerts, combat, objectives and score.
 // Pure (no three.js, no DOM). The renderer calls tick(dt) each frame, draws the state it returns, and sends the
 // player's input through act(). Everything tunable is in ./config.js or the data files.
+import { createHouseRun } from './house_run.js';
+import { HOUSE } from '../town/house.js';
 import { roomGeometry, roomOpen, doorInside, pastDoor, seats } from '../town/room_walk.js';
 import { createComrade } from './comrade.js';
 import { brokenReel } from '../../vendor/3d_engine/takedowns.js';
@@ -66,7 +68,7 @@ function buildSim(opts, C) {
     items: [], held: null, carrying: null, input: { dx: 0, dz: 0 }, dead: false, busy: null, gait: null, at: null, hiding: null, hidAt: -Infinity, drawn: true, coolIn: 0, hurtAt: -Infinity, hot: 0 };
   const from = opts.start ? (day.starts ?? []).find((q) => q.id === opts.start) : null; // another way in (unlocked by challenges)
   if (from) { const at = place(from.at); Object.assign(player, { x: at.x, z: at.z, room: at.room, outfit: from.outfit ?? player.outfit }); }
-  if (player.room) player.at = doorInside(player.room);
+  if (player.room) player.at = player.room === 'hall' ? { ...HOUSE.inside } : player.room === 'balcony' && C.house?.on ? { x: 0, z: 0 } : doorInside(player.room);
   S.worn.add(player.outfit);
 
   /** Two sim rooms you can stand in together (the jail's office and its cell). */
@@ -78,11 +80,13 @@ function buildSim(opts, C) {
   const gunHeld = () => (heldItem()?.kind === 'gun' ? heldItem() : null);
   const gunSpec = (i) => C.guns[i?.gun ?? 'rifle'];
   const loud = () => S.t < S.loudUntil;
-  const comradeRun = createComrade({ C, T, S, player, entry, say, together });
+  const houseRun = C.house?.on ? createHouseRun({ C, T, S, player, people, goStraight }) : null;
+  const comradeRun = createComrade({ C, T, S, player, entry, say, together, house: houseRun });
   const mark = (kind) => S.marks.push({ min: +(S.t / 60).toFixed(2), kind, x: +player.x.toFixed(1), z: +player.z.toFixed(1) });
 
   // ---------------------------------------------------------------- movement
   function routeTo(p, loc, speed, anim, onArrive) {
+    const H = houseRun; if (H && !p.freed && H.has(p.room)) { if (H.has(loc)) H.go(p, loc, speed, anim, onArrive); else H.leave(p, speed, () => routeTo(p, loc, speed, anim, onArrive)); return; } // through the house on foot
     if (isRoom(loc) && p.room && rooms[p.room].place === rooms[loc].place) { // next room in the same building: no walk outside
       p.room = loc; p.task = null; p.moving = null; p.anim = anim ?? 'idle'; onArrive?.(p); return;
     }
@@ -103,6 +107,7 @@ function buildSim(opts, C) {
     p.moving = v > C.speed.walk ? 'run' : k.speed === 'march' ? 'march' : 'walk';
     if (k.i >= k.pts.length) {
       p.moving = null; p.task = null;
+      if (houseRun?.has(k.loc)) { houseRun.enter(p, k.loc, k.speed, k.anim, k.onArrive); return; }
       if (isRoom(k.loc)) p.room = k.loc;
       p.anim = k.anim ?? 'idle';
       k.onArrive?.(p);
@@ -111,6 +116,7 @@ function buildSim(opts, C) {
   function stepFollow(p, k, dt) {
     const L = byId[k.who];
     if (!L || down(L) || L.escaped) { p.moving = null; return; }
+    if (houseRun && !L.boarded && houseRun.follow(p, L, k, dt)) return;
     if (L.boarded) { if (dist(p, L) < 3) { p.boarded = true; p.room = null; } else { goStraight(p, L, C.speed.run, dt); } return; }
     if (L.room && (k.waitOutside ?? []).includes(L.room)) { p.moving = null; return; } // hang back a few steps
     if (L.room) {
@@ -152,6 +158,7 @@ function buildSim(opts, C) {
     if (p.override || p.freed) return;
     const sch = p.schedule ?? [], min = S.t / 60;
     let i = -1; for (let k = 0; k < sch.length; k++) if (sch[k].at <= min) i = k;
+    if (houseRun?.has(p.room)) { const n = sch[i + 1]; if (n && n.at <= min + C.house.lead && (n.board || (n.go && !houseRun.has(n.go)))) i++; } // it is a walk down the stairs and out: he sets off in time
     if (i !== p.beat) { p.beat = i; if (i >= 0) { p.patrol = null; startBeat(p, sch[i]); } }
   }
   function stepPerson(p, dt) {
@@ -162,6 +169,7 @@ function buildSim(opts, C) {
     const k = p.task;
     if (!k) { p.moving = null; return; }
     if (k.kind === 'route') stepAlong(p, dt);
+    else if (k.kind === 'house') houseRun.step(p, k, dt);
     else if (k.kind === 'follow') stepFollow(p, k, dt);
     else if (k.kind === 'comrade') comradeRun.step(p, dt);
     else if (k.kind === 'wait') { p.moving = null; k.left -= dt; if (k.left <= 0) { p.task = null; k.then?.(); } }
@@ -427,6 +435,7 @@ function buildSim(opts, C) {
     const { dx, dz } = player.input, m = Math.hypot(dx, dz);
     if (player.hiding) { player.gait = null; if (m > 0.6 && S.t - player.hidAt > 0.8) player.hiding = null; else return; } // a firm push brings you out
     if (m < C.stick.deadzone || player.dead || player.busy) { player.gait = null; return; }
+    if (houseRun?.has(player.room)) { const g = C.gaits.find((q) => m <= q.upTo) ?? C.gaits.at(-1); player.gait = player.carrying ? 'walk' : g.name; if (houseRun.walk(dx / m, dz / m, Math.min(player.carrying ? C.speed.playerCarrying : g.speed, C.rooms.speedCap) * dt) === 'street') leaveRoom(); return; }
     if (player.room && roomGeometry(player.room)) { moveInRoom(dx / m, dz / m, m, dt); return; } // in a room the stick walks you round it
     if (player.room && C.rooms.exitReach != null) { player.gait = null; return; } // PLAY: you leave the balcony by its door, not over the rail with the stick
     if (player.room) player.room = null; // the balcony has no floor plan: moving steps you off it
@@ -456,7 +465,7 @@ function buildSim(opts, C) {
   // where a dragged body lies: just behind the hero (as the renderer draws it), on walkable ground
   const behindPlayer = () => { const d = C.interact.dragBehind, x = player.x - Math.sin(player.heading) * d, z = player.z - Math.cos(player.heading) * d; return T.walkable(x, z) ? { x, z } : { x: player.x, z: player.z }; };
   /** Where people stand in the player's room (room frame), at their stations. */
-  const seatsHere = () => (player.room && C.rooms.roomReach != null ? seats(player.room, people) : null);
+  const seatsHere = () => (houseRun?.has(player.room) ? houseRun.here() : player.room && C.rooms.roomReach != null ? seats(player.room, people) : null);
   const reachable = (p, S0 = seatsHere()) => together(p.room, player.room) && (player.room ? !S0 || !S0.has(p.id) || !player.at || Math.hypot(S0.get(p.id).x - player.at.x, S0.get(p.id).z - player.at.z) <= C.rooms.roomReach : dist(p, player) <= C.interact.reach);
   const behind = (p) => angleDiff(headingTo(p, player), p.heading) > C.interact.behindDeg * DEG;
   const nearItem = (i) => i.holder == null && (i.room ? i.room === player.room : !player.room && dist(i, player) <= C.interact.reach);
@@ -488,7 +497,7 @@ function buildSim(opts, C) {
   /** A tackle he sees coming: you wrestle, he throws you off, and then he shouts. Neither of you can do anything else meanwhile. */
   function struggle(p) {
     const seat = player.room ? seatsHere()?.get(p.id) : p, me = player.room ? player.at : player, R = C.struggle;
-    const open = (x, z) => (player.room ? roomOpen(player.room, x, z) : T.walkable(x, z));
+    const open = (x, z) => (houseRun?.has(player.room) ? houseRun.open(player.room, x, z) : player.room ? roomOpen(player.room, x, z) : T.walkable(x, z));
     let along = null, reel = 0; // the line from him to you, and how much of the way back is clear
     if (seat && me) {
       const d = Math.hypot(me.x - seat.x, me.z - seat.z), u = d > 1e-3 ? { x: (me.x - seat.x) / d, z: (me.z - seat.z) / d } : { x: Math.sin(p.heading), z: Math.cos(p.heading) };
@@ -581,7 +590,7 @@ function buildSim(opts, C) {
     if (held?.kind === 'poison') for (const pz of poisonable) if (pz.room === player.room && !pz.poisoned) out.push({ type: 'use_item', itemId: held.id, targetId: pz.id, label: `Poison the ${pz.label.toLowerCase()}` });
     if (held?.kind === 'distraction') out.push({ type: 'use_item', itemId: held.id, label: `Throw the ${held.label.toLowerCase()}` });
     if (held?.kind === 'gun') for (const p of people) if (canShoot(p)) out.push({ type: 'shoot', targetId: p.id, label: `Shoot ${p.name}` });
-    if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: `Go into the ${k.replace(/_/g, ' ')}` });
+    if (!player.room) for (const [k, r] of Object.entries(rooms)) if (!k.startsWith('$') && (houseRun ? !houseRun.has(k) || k === 'hall' : k !== 'hall') && dist(T.room(k).door, player) <= C.interact.doorReach) out.push({ type: 'enter', room: k, label: k === 'hall' ? 'Go into the house' : `Go into the ${k.replace(/_/g, ' ')}` });
     if (!player.room && !player.carrying) { const v = vaultPoint(); if (v) out.push({ type: 'vault', wallId: v.id, label: 'Climb over the wall' }); }
     for (const a of day.accidents ?? []) { // loosen something heavy
       if (S.sabotaged.has(a.id) || S.fired.has(a.event)) continue;
@@ -593,10 +602,10 @@ function buildSim(opts, C) {
       const spot = st.room ? hideSpot(st.room) : null, near = st.room ? together(player.room, st.room) && (!spot || !player.at || Math.hypot(spot.x - player.at.x, spot.z - player.at.z) <= C.hide.reach) : !player.room && dist(T.where(id), player) <= C.hide.reach;
       if (near) out.push({ type: 'hide_self', stashId: id, label: `Hide in the ${st.kind}` });
     }
-    for (const q of T.data.passages ?? []) if (player.room === q.from && (!player.at || Math.hypot(q.at[0] - player.at.x, q.at[1] - player.at.z) <= 1.4)) out.push({ type: 'pass', room: q.to, label: q.label });
+    if (!houseRun) for (const q of T.data.passages ?? []) if (player.room === q.from && (!player.at || Math.hypot(q.at[0] - player.at.x, q.at[1] - player.at.z) <= 1.4)) out.push({ type: 'pass', room: q.to, label: q.label });
     if (gunHeld() && !player.carrying) out.push(player.drawn ? { type: 'holster', label: 'Put the gun away' } : { type: 'draw', label: `Draw the ${gunHeld().label.toLowerCase()}` });
-    { const near = C.rooms.exitReach, d = near != null && player.room && player.at ? doorInside(player.room) : null; // PLAY: only from the street door (the balcony has its own door)
-      if (player.room && (near == null || (d && Math.hypot(d.x - player.at.x, d.z - player.at.z) <= near))) out.push({ type: 'exit', label: 'Step outside' }); }
+    { const near = C.rooms.exitReach, house = houseRun?.has(player.room), d = near != null && player.room && player.at && !house ? doorInside(player.room) : null; // PLAY: only from the street door (the balcony has its own door)
+      if (house) { if (houseRun.atDoor()) out.push({ type: 'exit', label: 'Step outside' }); } else if (player.room && (near == null || (d && Math.hypot(d.x - player.at.x, d.z - player.at.z) <= near))) out.push({ type: 'exit', label: 'Step outside' }); }
     if (byId.general && down(byId.general)) for (const k of day.player.exfil ?? []) if (!player.room && dist(W(k), player) <= C.interact.doorReach) out.push({ type: 'exfil', label: 'Slip away over the wall' });
     return out.filter((n) => C.actions.includes(n.type));
   }
@@ -736,7 +745,7 @@ function buildSim(opts, C) {
         }, 'The prisoner is escaping!');
         return true;
       }
-      case 'enter': { player.room = a.room; player.heading = Math.PI; /* room frame: facing in from the door */ player.at = doorInside(a.room); const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
+      case 'enter': { player.room = a.room; player.heading = Math.PI; /* room frame: facing in from the door */ player.at = houseRun && a.room === 'hall' ? { ...HOUSE.inside } : doorInside(a.room); const d = T.room(a.room).door; player.x = d.x; player.z = d.z; return true; }
       case 'exit': leaveRoom(); return true;
       case 'exfil': end('exfil'); return true;
     }
@@ -860,7 +869,7 @@ function buildSim(opts, C) {
   function teleport(to) {
     if (typeof to === 'string') { const at = place(to); player.x = at.x; player.z = at.z; player.room = at.room; }
     else { player.x = to.x; player.z = to.z; player.room = to.room ?? null; }
-    player.at = player.room ? (to.inside && roomOpen(player.room, to.inside.x, to.inside.z) ? { ...to.inside } : doorInside(player.room)) : null; // inside: a spot in the room's own frame (tests, dev)
+    player.at = player.room ? (to.inside && (houseRun?.has(player.room) || roomOpen(player.room, to.inside.x, to.inside.z)) ? { ...to.inside } : player.room === 'hall' ? { ...HOUSE.inside } : player.room === 'balcony' && houseRun ? { x: 0, z: 0 } : doorInside(player.room)) : null; // inside: a spot in the room's own frame (tests, dev)
     return snapshot();
   }
   /** Debug/test hook: { outfit, items: [ids], invisible: bool }. */

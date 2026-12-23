@@ -11,7 +11,9 @@ export function climbSpot(T, entry, F) {
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** ctx: { C, T, S, player, entry, say, together }. -> { start(p), step(p, dt) }. */
-export function createComrade({ C, T, S, player, entry, say, together }) {
+export function createComrade({ C, T, S, player, entry, say, together, house = null }) {
+  // indoors: the engine's room grid, or the whole house when it is one place (house_run.js)
+  const inPath = (a, b) => (house?.has(player.room) ? house.pathIn(player.room, a, b) : roomPath(player.room, a, b)), inOpen = (x, z) => (house?.has(player.room) ? house.openAny(player.room, x, z) : roomOpen(player.room, x, z));
   const F = C.freedPrisoner, foot = climbSpot(T, entry, F);
   const gait = (name) => C.gaits.find((g) => g.name === name), gaitFor = (v) => C.gaits.filter((g) => g.speed <= v + 1e-6).at(-1) ?? C.gaits[0];
   const speak = (p, line) => S.talks.push({ id: p.id, text: line, seconds: F.lineSeconds });
@@ -56,7 +58,7 @@ export function createComrade({ C, T, S, player, entry, say, together }) {
     }
     if (p.leaving && p.trail.length) p.leaving = false; // you went indoors before he set off: he stays with you
     if (player.room) {
-      if (p.room && together(p.room, player.room)) { if (p.at && player.at) keepUp(p, p.at, player.at, F.gapInside, (a, b) => roomPath(player.room, a, b), (x, z) => roomOpen(player.room, x, z), C.rooms.speedCap, dt); else p.moving = null; p.x = player.x; p.z = player.z; return; }
+      if (p.room && together(p.room, player.room)) { if (p.at && player.at) keepUp(p, p.at, player.at, F.gapInside, inPath, inOpen, C.rooms.speedCap, dt); else p.moving = null; if (house?.has(p.room)) house.settle(p); p.x = player.x; p.z = player.z; return; }
       if (!p.room && flat(p, player) > F.gap + 0.5) { keepUp(p, p, player, 0.2, T.findPath, T.walkable, Infinity, dt); return; } // to the door you went in by
       p.moving = null; if ((p.goIn += dt) < F.doorSeconds) return;
       p.goIn = 0; p.room = player.room; p.trail = []; p.at = player.at ? { ...player.at } : null; p.x = player.x; p.z = player.z; return;

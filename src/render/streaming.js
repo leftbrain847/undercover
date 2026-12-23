@@ -2,7 +2,7 @@
 // reach a door, and the townsfolk who come dressed (each has his own mesh and picture). One queue, one slice of each frame.
 import { createStreamer } from '../../vendor/3d_engine/stream.js';
 import { primeJobs } from '../../vendor/3d_engine/prime.js';
-import { fineJobs, fineSurfaces, surfaceTexture } from './fine_rooms.js';
+import { fineJobs, fineSurfaces, hallJobs, surfaceTexture } from './fine_rooms.js';
 import { bytesOf } from './assets.js';
 
 export const STREAMING = {
@@ -27,11 +27,11 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
   for (const k of interiors.keys) {
     const d = doorOf(k); if (!d) continue; const g = () => interiors.groups[k];
     const plain = () => [() => interiors.build(k), () => g().userData.textured, ...primeJobs(renderer, g, scene, camera), () => k];
-    if (!fine?.light[k]) { S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{ jobs: plain }] }); continue; }
+    const parts = k === 'hall' ? ['hall_low', 'hall_up'] : [k]; if (!parts.every((p) => fine?.light[p])) { S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{ jobs: plain }] }); continue; }
     const names = fineSurfaces(k), text = new TextDecoder();
     S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{
-      load: async () => { const B = fine.light[k], [image, way, json, ...sheets] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json), ...names.map((n) => fine.shelf.take(n))]); return { light: { image, way, json: JSON.parse(text.decode(json)) }, maps: Object.fromEntries(names.map((n, i) => [n, sheets[i]])) }; },
-      jobs: (q) => { let room = null; const steps = fineJobs({ key: k, g: interiors.build(k), room: interiors.rooms[k], maps: (n) => q.maps[n], light: q.light, env: fine.env(), cut: interiors.cut }); return [...steps.slice(0, -1), () => { room = steps.at(-1)(); }, () => { for (const o of room.swap) { o.was ??= o.mesh.material; o.mesh.material = o.material; } }, ...primeJobs(renderer, g, scene, camera), () => { for (const o of room.swap) o.mesh.material = o.was; return room; }]; },
+      load: async () => { const [lights, ...sheets] = await Promise.all([Promise.all(parts.map(async (p) => { const B = fine.light[p], [image, way, json] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json)]); return { image, way, json: JSON.parse(text.decode(json)) }; })), ...names.map((n) => fine.shelf.take(n))]); return { light: lights[0], lights: Object.fromEntries(parts.map((p, i) => [p, lights[i]])), maps: Object.fromEntries(names.map((n, i) => [n, sheets[i]])) }; },
+      jobs: (q) => { let room = null; const steps = (k === 'hall' ? hallJobs : fineJobs)({ key: k, lights: q.lights, g: interiors.build(k), room: interiors.rooms[k], maps: (n) => q.maps[n], light: q.light, env: fine.env(), cut: interiors.cut }); return [...steps.slice(0, -1), () => { room = steps.at(-1)(); }, () => { for (const o of room.swap) { o.was ??= o.mesh.material; o.mesh.material = o.material; } }, ...primeJobs(renderer, g, scene, camera), () => { for (const o of room.swap) o.mesh.material = o.was; return room; }]; },
       show: (r) => { r.show(); interiors.fine.set(k, r); }, drop: () => { for (const n of names) fine.shelf.give(n); },
       free: (r) => { interiors.fine.delete(k); r.dispose(); for (const n of names) fine.shelf.give(n); },
     }] });

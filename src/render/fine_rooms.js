@@ -8,6 +8,7 @@ import { dressRoom } from '../../vendor/3d_engine/room_dressing.js';
 import { boxUV } from '../../vendor/3d_engine/box_uv.js';
 import { finishesFor, roomMaterial, surfaceTexture, surfacesFor } from '../../vendor/3d_engine/kits/street_1924/rooms/index.js';
 import { ROOMS } from './rooms.js';
+import { HOUSE_VIEW } from './house_view.js';
 
 export const FINE = {
   window: { w: 1.1, sill: 0.85, top: 2.5 },
@@ -29,7 +30,9 @@ export const FINE = {
 
 /** The shell a drawn room gets: its door and windows where the engine's plan has them. room: rooms.js makeRoom().room. Pure. */
 export function fineSpec(key, room, C = FINE, R = ROOMS) {
+  const V = HOUSE_VIEW.rooms[key]; // in the general's house the doors and windows are where the house has them
   const F = C.rooms[key], [w, d] = R.rooms[key].size, W = { ...C.window, ...F.window };
+  if (V) return { w, d, h: R.height, doors: V.doors.map((q) => (q.wall === 'front' ? { ...q, u: room.walk.door.x, w: room.walk.door.width } : q)), windows: V.windows.map((q) => ({ ...W, ...q })), style: F.style };
   return { w, d, h: R.height, doors: [{ wall: 'front', u: room.walk.door.x, w: room.walk.door.width, leaf: F.leaf }], windows: (room.windows ?? []).map((q) => ({ wall: q.wall, u: q.u, ...W, curtain: !!F.curtain })), style: F.style };
 }
 
@@ -44,7 +47,7 @@ export function fineLamps(key, room, C = FINE, R = ROOMS) {
 }
 
 /** The surfaces a room needs, by name. */
-export const fineSurfaces = (key, C = FINE) => [...new Set([...surfacesFor(C.rooms[key].finish), ...Object.values(C.furniture).map((f) => f?.tex).filter(Boolean)])];
+export const fineSurfaces = (key, C = FINE) => key === 'hall' ? [...new Set([...surfacesFor('hall'), ...Object.values(HALL_FINISH).map((f) => f.tex).filter(Boolean)])] : [...new Set([...surfacesFor(C.rooms[key].finish), ...Object.values(C.furniture).map((f) => f?.tex).filter(Boolean)])];
 
 /**
  * Put the fine room in the plain one's place, a step at a time: small functions for the streamer. g: the room's group (rooms.js groups[key]); room: its engine room;
@@ -71,7 +74,23 @@ export function fineJobs({ key, g, room, maps, light, env, cut }, C = FINE) {
       const wear = (o) => { const slot = o.name.split('_').at(-1), was = o.material, S = C.furniture[slot], f = S ?? { color: `#${was.color.getHexString()}`, rough: 0.8 }; if (slot === 'lamp') return; const m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); if (f.tex) boxUV(o.geometry, 1); own(m, 'furniture'); swap.push({ mesh: o, material: m }); };
       for (const o of g.children) if (o.isMesh && (o.name.startsWith('kit_') || o.name.startsWith('dressing_ceiling') && !o.userData.fine && !o.name.includes('_lit')) ) if (o.name.startsWith('kit_')) wear(o); else { own(o.material, 'dressing'); o.material.needsUpdate = true; }
     },
-    () => ({ light: L, swap, plain, made, show() { H.visible = true; for (const q of swap) q.mesh.material = q.material; for (const o of plain) o.visible = false; g.userData.fine = true; }, dispose() { for (const q of swap) if (q.was) q.mesh.material = q.was; H.removeFromParent(); H.traverse((o) => o.geometry?.dispose()); for (const o of plain) o.visible = true; g.userData.fine = false; for (const m of made) m.dispose(); L.dispose(); } }),
+    () => ({ lights: [L], swap, plain, made, show() { H.visible = true; for (const q of swap) q.mesh.material = q.material; for (const o of plain) o.visible = false; g.userData.fine = true; }, dispose() { for (const q of swap) if (q.was) q.mesh.material = q.was; H.removeFromParent(); H.traverse((o) => o.geometry?.dispose()); for (const o of plain) o.visible = true; g.userData.fine = false; for (const m of made) m.dispose(); L.dispose(); } }),
   ];
+}
+
+const paint = (tex, color = '#ffffff', o = {}) => ({ tex, color, ...o });
+/** What the hall's own pieces are made of (house_view.js); its walls take the 'hall' finish. */
+export const HALL_FINISH = { tread: paint('mahogany'), riser: paint('painted_wood', '#efe6d4'), string: paint('painted_wood', '#efe6d4'), rail: paint('mahogany'), baluster: paint('painted_wood', '#efe6d4'), newel: paint('mahogany'), carpet: { color: '#7a1c22', rough: 0.96 }, rod: { color: '#c9a04a', rough: 0.3, metal: 1 }, under: paint('plaster', '#e8dcc4'), candle: { color: '#efe6d2', rough: 0.5 }, landing: paint('parquet') };
+/** The hall in full: its shapes are there from the start, so this only changes what they are made of. lights: { hall_low, hall_up } each { json, image, way }. */
+export function hallJobs({ g, maps, lights, env, cut }, C = FINE) {
+  const F = finishesFor('hall'), made = [], swap = [], L = {}, cache = new Map();
+  const mat = (part, slot, piece) => {
+    const key = `${part}|${slot}|${piece ? 1 : 0}`; if (cache.has(key)) return cache.get(key); const f = (piece && slot === 'floor' ? HALL_FINISH.landing : HALL_FINISH[slot]) ?? F[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null);
+    if (slot === 'curtain' || slot === 'under') m.side = THREE.DoubleSide; m.envMap = env; if (cut) m.clippingPlanes = cut; if (!f.glass) (C.byMap.has(slot) && !piece ? litByMap : litByAir)(m, L[part]); made.push(m); cache.set(key, m); return m;
+  };
+  const meshes = []; for (const p of g.children) p.traverse((o) => { if (o.isMesh && o.name !== 'piece_lit') meshes.push([p.name, o]); });
+  return [() => { for (const p of g.children) { const q = lights[p.name]; L[p.name] = roomLight(q.json, q.image, q.way); L[p.name].place(p); } },
+    ...Array.from({ length: Math.ceil(meshes.length / 5) }, (_, i) => () => { for (const [part, o] of meshes.slice(i * 5, i * 5 + 5)) swap.push({ mesh: o, material: mat(part, o.name.replace(/^(shell|piece)_/, ''), o.name.startsWith('piece_')) }); }),
+    () => ({ lights: Object.values(L), swap, plain: [], made, show() { for (const q of swap) q.mesh.material = q.material; g.userData.fine = true; }, dispose() { for (const q of swap) if (q.was) q.mesh.material = q.was; g.userData.fine = false; for (const m of made) m.dispose(); for (const l of Object.values(L)) l.dispose(); } })];
 }
 export { surfaceTexture };

@@ -96,6 +96,7 @@ export const SIM = {
   aimSeconds: 0, // s an armed guard takes to bring his gun up before his first shot
   pursue: false, // armed guards run to where you were last seen
   regen: { after: 0, every: 0 }, // s unseen before a heart comes back, s per heart (0: never)
+  house: { on: false, lead: 0.4 }, // the general's house as one place you walk round, stairs and all (house_run.js); off: rooms joined by passages. lead: game minutes someone upstairs sets off early for something out in the town
   joined: [], // sim rooms that are one room to stand in (the jail's office and its cell)
   hide: { on: false, reach: 2.4, checkChance: 0.35, freshSeconds: 20, pullSeconds: 1.6 }, // hiding yourself: m to a hiding place; how likely a searcher who gets there finds you while the trail is fresh
   noise: { on: false, stepScale: 1, every: 0.5, sprint: 9, jog: 4, thud: 6, look: 4, notice: 0.35 }, // m each sound carries; s someone looks round where he heard it; how loud (0..1) before he goes to look. stepScale: footsteps only, how much of that distance they carry (DIFFICULTY)
@@ -131,8 +132,10 @@ export const PLAY = {
 export const DIFFICULTY = {
   normal: { noise: { stepScale: 0.5 } },
 };
-/** The settings the page runs on: PLAY at a difficulty. */
-export const gameConfig = (level = 'normal') => mergeConfig(PLAY, DIFFICULTY[level]);
+/** The town as the page has it: the general's house is one house (src/town/house.js). */
+export const TOWN_NOW = { house: { on: true } };
+/** The settings the page runs on: PLAY at a difficulty, in the town as it is now. */
+export const gameConfig = (level = 'normal') => mergeConfig(mergeConfig(PLAY, DIFFICULTY[level]), TOWN_NOW);
 
 export function mergeConfig(base, over) {
   if (!over) return base;

@@ -65,6 +65,12 @@ import telegraph_json from '../../data/light/telegraph.json?bytes';
 import barracks_image from '../../data/light/barracks.webp?bytes';
 import barracks_way from '../../data/light/barracks_d.webp?bytes';
 import barracks_json from '../../data/light/barracks.json?bytes';
+import hall_low_image from '../../data/light/hall_low.webp?bytes';
+import hall_low_way from '../../data/light/hall_low_d.webp?bytes';
+import hall_low_json from '../../data/light/hall_low.json?bytes';
+import hall_up_image from '../../data/light/hall_up.webp?bytes';
+import hall_up_way from '../../data/light/hall_up_d.webp?bytes';
+import hall_up_json from '../../data/light/hall_up.json?bytes';
 import cards_image from '../../data/light/cards.webp?bytes';
 import cards_way from '../../data/light/cards_d.webp?bytes';
 import cards_json from '../../data/light/cards.json?bytes';
@@ -91,6 +97,8 @@ export const ROOM_SURFACE_BYTES = {
   tiles_white: { c: tiles_white_c, n: tiles_white_n, r: tiles_white_r },
 };
 export const ROOM_LIGHT_BYTES = {
+  hall_low: { image: hall_low_image, way: hall_low_way, json: hall_low_json },
+  hall_up: { image: hall_up_image, way: hall_up_way, json: hall_up_json },
   tribunal: { image: tribunal_image, way: tribunal_way, json: tribunal_json },
   jail: { image: jail_image, way: jail_way, json: jail_json },
   dining: { image: dining_image, way: dining_way, json: dining_json },

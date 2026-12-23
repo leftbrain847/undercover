@@ -426,6 +426,19 @@
     "bus_boy"
    ]
   },
+  "hall": {
+   "place": "hill",
+   "allowed": [
+    "general",
+    "colonel",
+    "sergeant",
+    "private",
+    "chef",
+    "line_cook",
+    "server",
+    "bus_boy"
+   ]
+  },
   "general_quarters": {
    "place": "hill",
    "allowed": [

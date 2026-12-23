@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createDaySky, DAY_LIGHT } from '../../vendor/3d_engine/day_light.js';
 import { createLightPool } from '../../vendor/3d_engine/light_pool.js';
+import { roomToWorld } from '../../vendor/3d_engine/roof_lift.js';
 import { createRoofLift } from '../../vendor/3d_engine/roof_lift.js';
 import { createSightCones, SIGHT } from '../../vendor/3d_engine/sight.js';
 import { createNoiseRings } from '../../vendor/3d_engine/noise.js';
@@ -17,6 +18,8 @@ import { createHorizon } from '../../vendor/3d_engine/horizon.js';
 import { createBang } from '../../vendor/3d_engine/bang.js';
 import { createFireworks } from './fireworks.js';
 import { primeFirstView } from './streaming.js';
+import { placeHouse } from './house_view.js';
+import { HOUSE } from '../town/house.js';
 import { buildCourtyard } from './courtyard.js';
 
 export const STAGE = {
@@ -26,7 +29,7 @@ export const STAGE = {
   windows: { color: '#ffc36e', strength: 0.85, from: 0.3 }, // building windows glow once the lamps are this lit
   sight: { ...SIGHT, opacity: 0.2 },
   marks: { alarmed: 0.98, wary: 0.12, firstFrom: 4 },
-  roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill', telegraph: 'clarion', barracks: 'warehouse', cards: 'backroom', quarters: 'hill' }, // drawn room -> the building it stands in
+  roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill', telegraph: 'clarion', barracks: 'warehouse', cards: 'backroom', quarters: 'hill', hall: 'hill' }, // drawn room -> the building it stands in
   horizon: { rings: [{ r: 150, h: 12, foot: '#6b5338', top: '#5f5236', haze: 0.22 }, { r: 240, h: 34, foot: '#5e4d44', top: '#514a48', haze: 0.45 }, { r: 360, h: 74, foot: '#5a5058', top: '#565461', haze: 0.64 }] }, // the hills past the wall
   fall: { g: 9.8, room: 'dining', onto: 0.95 }, // the chandelier: how it comes down, m over the floor where the table stops it
   street: { near: 15, gone: 75, lamp: '#26282a', other: '#7a5a3a', everyFrames: 12 }, // scanned street props: real this near (m), a plain stand-in to `gone`
@@ -56,7 +59,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   for (const key of interiors.keys) {
     const d = doorOf(key); if (d) interiors.placeAt(key, d, town.surfaceY(d.x - Math.sin(d.heading) * 2, d.z - Math.cos(d.heading) * 2) + 0.02); // the room stands in its building
   }
-  const roomLights = (key) => { const f = interiors.frame(key), [w, dd] = interiors.size(key); return [[-w / 4, -dd / 4], [w / 4, -dd / 4], [-w / 4, dd / 4], [w / 4, dd / 4]].map(([x, z]) => ({ ...interiors.toWorld(key, { x, z }), y: (f.y ?? 0) + L.room.y, ...L.room })); };
+  const hill = doorOf('hall'), house = interiors.keys.includes('hall') && hill ? placeHouse(interiors, hill, town.surfaceY(hill.x - Math.sin(hill.heading) * 2, hill.z - Math.cos(hill.heading) * 2) + 0.02) : null; // the general's house stands as one place
+  const roomLights = (key, high) => { const f = interiors.frame(key), M = interiors.toRoom(key, interiors.middle(key)), [w, dd] = interiors.size(key), up = key === 'hall' && high ? HOUSE.upper : 0; return [[-w / 4, -dd / 4], [w / 4, -dd / 4], [-w / 4, dd / 4], [w / 4, dd / 4]].map(([x, z]) => ({ ...interiors.toWorld(key, { x: M.x + x, z: M.z + z }), y: (f.y ?? 0) + up + L.room.y, ...L.room })); };
 
   // leaves on the trees and bushes (foliage.js) in place of the plain crowns
   { const leaf = leafMaterial({ tint: C.leaves.tint }), F = C.leaves; town3d.group.traverse((o) => { if (o.name !== 'town_crown') return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; o.geometry = leafyCrown({ rx: (b.max.x - b.min.x) / 2 * F.grow, rz: (b.max.z - b.min.z) / 2 * F.grow, ry: (b.max.y - b.min.y) / 2, y: (b.max.y + b.min.y) / 2, cards: F.cards, size: F.size }); o.material = leaf; if (o.instanceColor) { o.instanceColor.array.fill(1); o.instanceColor.needsUpdate = true; } o.castShadow = true; });
@@ -72,9 +76,9 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   // the sun does not come through a ceiling: the building is lifted away while you are in it, so an unseen lid shades the people in the room
   const lid = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); lid.castShadow = true; lid.visible = false; lid.name = 'room_lid'; scene.add(lid);
   const lampC = new THREE.Color(C.rooms.lamps[0]), skyC = new THREE.Color(C.rooms.sky[0]);
-  const lightRooms = (interior, night) => {
-    const f = interior && interiors.fine.get(interior); lid.visible = !!interior; if (interior) { const F = interiors.frame(interior), [w, d] = interiors.size(interior), k = C.rooms.cap; lid.position.set(F.x, (F.y ?? 0) + 3.55, F.z); lid.rotation.y = F.turn; lid.scale.set(w + k, 1, d + k); }
-    if (f) { f.light.lamps.value.copy(lampC).multiplyScalar(C.rooms.lamps[1] * (C.rooms.day + (1 - C.rooms.day) * night)); f.light.sky.value.copy(skyC).multiplyScalar(C.rooms.sky[1] * Math.max(C.rooms.dark, 1 - night)); }
+  const lightRooms = (interior, night, seen) => {
+    lid.visible = !!interior; if (interior) { const F = interiors.frame(interior), m = interiors.middle(interior), k = C.rooms.cap, at = seen && house ? roomToWorld(house, { x: -4, z: -7 }) : m, [w, d] = seen ? [17, 15] : interiors.size(interior); lid.position.set(at.x, seen ? house.y + HOUSE.upper + 3.55 : m.y + 3.55, at.z); lid.rotation.y = seen ? house.turn : F.turn; lid.scale.set(w + k, 1, d + k); }
+    for (const key of seen ?? [interior]) for (const light of interiors.fine.get(key)?.lights ?? []) { const f = { light }; f.light.lamps.value.copy(lampC).multiplyScalar(C.rooms.lamps[1] * (C.rooms.day + (1 - C.rooms.day) * night)); f.light.sky.value.copy(skyC).multiplyScalar(C.rooms.sky[1] * Math.max(C.rooms.dark, 1 - night)); }
   };
   const glass = []; for (const b of town3d.info.buildings) b.group.traverse((o) => { const m = o.material; if (m && m.transparent && m.emissive && !glass.includes(m)) { m.emissive.set(C.windows.color); m.emissiveIntensity = 0; glass.push(m); } });
 
@@ -90,7 +94,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   let open = null, shake = 0, night = 0; const v = new THREE.Vector3(), a = new THREE.Vector3();
   const watching = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.hidden && p.role !== 'prisoner';
   return {
-    doorOf, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
+    doorOf, house, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
     /** Behind the loading screen: build the shaders the view, shots and rings need, so firing never stalls. */
     warm() { return primeFirstView({ renderer, scene, camera, show: [shots.group, rings.group, works.group, cones.mesh, marks.group] }); }, // resolves when the drivers have them; the rooms' are streamed (streaming.js)
     /**
@@ -104,9 +108,9 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       const now = day.update(Math.min(1, s.clockMin / s.timeline.length), camera.position, me); night = now.night; hills.update(now.low, 0.95 - night * 0.7); pool.level('street', interior ? night * 0.6 : night);
       if (haloMat) { haloMat.opacity = night * C.halo.opacity; halos.visible = night > 0.05; }
       for (const m of glass) m.emissiveIntensity = Math.max(0, night - C.windows.from) * C.windows.strength;
-      if (interior !== open) { open = interior; pool.set('room', interior ? roomLights(interior) : null); }
+      const at = interior && `${interior}|${f.high ? 1 : 0}`; if (at !== open) { open = at; pool.set('room', interior ? roomLights(interior, f.high) : null); }
       const key = interior ? C.roofKeys[interior] : null; if (key) { const b = town3d.info.buildings.find((q) => q.key === key); if (b) roof.open(key, b.group); } else roof.close(); roof.update(dt);
-      pool.update(me, dt); lightRooms(interior, night);
+      pool.update(me, dt); lightRooms(interior, night, f.seen);
       if (C.tone.on) { const T = C.tone, want = interior ? T.indoors : T.outdoors + (T.night - T.outdoors) * night; renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * T.ease); }
       // what they see: outdoors on the ground, stopped by walls; inside, everyone sees the room, so no fans
       const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision;

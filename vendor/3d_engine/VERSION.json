@@ -1,8 +1,8 @@
 {
   "engine": "3d_engine",
   "version": "0.50.0",
-  "commit": "aca3cd80e12744ad55bfc4f9c3742e7734aa713b",
-  "branch": "main",
+  "commit": "8467951c698d0b89a3e07141c69fc2f8f40736c1",
+  "branch": "uc-stairs",
   "dirty": false,
   "kits": [
     "1924",
@@ -14,7 +14,7 @@
     "soccer"
   ],
   "files": {
-    "README.md": "f7e2a5e9ae1d549551bae4d6afc130a1ba63da47f199e4515c8c7f76ee61e447",
+    "README.md": "cc8cafcc423acb8e8bef231a6bbc06951cba86ed72da1f11cb6e76fbc7d857a5",
     "alert_stages.js": "14e753167df65d67e403d4c2dd48962c621e6bae519834e6160668f77d745d50",
     "arm_pose.js": "60c9da674ba7b66725ed28b8aaa687fc454979c3b5fe7421e22fa3ff36259061",
     "arm_sling.js": "1a5dbdb95514dce3aa9bef9c407dc5a786f280ab4d11e87816ec6fb64cb5b8f2",
@@ -66,6 +66,7 @@
     "figures.js": "94dcdcced7901123e53acd9779b9786f816508da1b4b8c22af06d168203e1d62",
     "flame.js": "b545f3344380093499f6cf40a8c6570d027b197d2e5ee11a3445e3f4f0fe3259",
     "flick_pad.js": "b6627120e0b72739f797c0156936a7cce934ed0ba5b04c12839c8084ab506e65",
+    "floors.js": "5cb800d8253856da2a850ec5742448dbf62ea3c0c060f0b797661f29e8688552",
     "foliage.js": "e9b1f9ea57c54d47a103617ec8d17a52b927e848788b516109720d1925cc0de6",
     "furniture.js": "da6227e69ec40404ee6510b3dd024de612ab25e7f27a73d3845243c17ff9fcaa",
     "furniture_materials.js": "91c1712f372b083a593cdfbdd0be0cebada58d19edb9f63bebd67bf800a2041b",
@@ -81,7 +82,7 @@
     "hair_strands.js": "7a1992c2f93a555c9fd050ce4013276f0b699da2b0d15056c89c0b51ce1bcc35",
     "held_gun.js": "a42aa3a74c25580978145d078169c758a724b947d05ca582bc3c1ef577db3710",
     "horizon.js": "ad41a5c3cbd177343b93c1fce1effb2f4100be901c850c4c1bfd8523abe88bd1",
-    "index.js": "af1b67941300c5fdcab519272a1385742aedbb29249e3adf5ff7243109fc2ce7",
+    "index.js": "cc6ed9054a152c4f69c5406ca480909fb059b03339bd83f53761b0dc0eb5c8ff",
     "interior_walk.js": "d78f236f0f26c0244d881d71aa891cf3f7b0e0438aa022a88c558c9bf9a17677",
     "interiors.js": "8f1073438735fb127bc56009a6aa75f722d4dc4b040fda9c7913ca61151a66eb",
     "joint_skin.js": "967c2e5e4067131fa14a45f2b79f50cf4018d09790f4f75defab216a575bd9ca",
@@ -501,6 +502,7 @@
     "specs.js": "3562f308528f5ce5dccf65254c4ebb172fdaa12d9e5ba89443381c31c4183202",
     "stadium_plan.js": "2c995309b204f51286893630d12f059b5f8a339a4339ddb288a60e6caf777123",
     "stadiums.js": "c10723d335d50e7c022d6dec3702015bbd9e24126008ae418507f536bdfd408d",
+    "staircase.js": "3ac6636e52d1fd6c1755e52a9fbe817e2c5d16d56f41161913d422de84dac678",
     "stand_moves.js": "11c9b2c06d81b8510d46afdf6e829c771eeb4e7b7120a00e81c4dd6fce75530c",
     "stepping_stone.js": "271f4b7ecbf447c2770389883acc37aa0ae93c4a58a3353ac25709c021f79ffb",
     "stick.js": "907ec7713f8e3094bf70c9268c5b3e4655c0b734972b060f374e367f96447bd2",

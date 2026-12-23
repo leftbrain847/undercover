@@ -13,7 +13,7 @@ export const MEASURE = {
   viewport: { width: 430, height: 932 }, loadTimeoutMs: 240000, settleMs: 1600,
   wide: { inset: 0.45, y: 1.9, lookY: 0.8, viewport: { width: 760, height: 600 } }, // the wide picture of a room: from a corner, at eye height
   // name -> the page's debug start (#at=): the game's rooms, and the street where the run starts
-  scenes: { street: 'entry', gate: 'gate', plaza: 'execution_watch', tribunal: 'tribunal_room', jail: 'jail_office', kitchen: 'kitchen', dining: 'dining_room', quarters: 'general_quarters', balcony: 'balcony', telegraph: 'telegraph_office', barracks: 'barracks', cards: 'card_room' },
+  scenes: { street: 'entry', gate: 'gate', plaza: 'execution_watch', tribunal: 'tribunal_room', jail: 'jail_office', hall: 'hall', kitchen: 'kitchen', dining: 'dining_room', quarters: 'general_quarters', balcony: 'balcony', telegraph: 'telegraph_office', barracks: 'barracks', cards: 'card_room' },
   types: { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.glb': 'application/octet-stream' },
   gzip: new Set(['.html', '.js', '.json', '.glb', '.bin']), // what a normal host compresses on the wire
 };
