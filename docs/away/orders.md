@@ -8,6 +8,8 @@
 - 01:38 "OK to merge 3D_engine #176."
 - 01:38 "Tmw; I'd like an artifact of everything built in each chat where I can scroll, click anything, see it full size and rotate it 360 degrees. I also give you full discretion on how to build as much of this as you see fit into the town."
 - PR numbers approved: 3D_engine #176 only.
+- 09:29 "OK to merge 3D_engine #264 / OK to merge 3D_engine #204 / OK to merge 3D_engine #248 / OK to merge undercover #183 / OK to merge undercover #184"
+- 09:35 "I see they've been built - shoot me an updated playthrough test so I can see them in action"
 
 ## Orders
 01:35 | all | Re-read rules.md: J raised the quality bar and set the loading rules.
@@ -43,7 +45,11 @@
 07:20 | PL | #204's body says no item on main has parts; 11 do (footlocker, safe, wall clock and others). Correct the body. #213 conflicts with main in the sets index: bring it up to date so it can follow #204 at once.
 07:58 | UC | Good split of #172. One last thing before J wakes, first thing on your next wake-up: main's engine copy is at dd5b609, one merge before #276 (no skin through the far level), so the hero still shows specks of skin in the bedroom. Re-vendor from green engine main (951c9ea or later) and merge by 08:25. Nothing else in that PR. The guide builds J's test page from it.
 07:58 | MO, CL, PL | Land what is open and green, then no new work until J has looked. Keep idle wake-ups and read this file.
+09:45 | all | J approved all five; they are merged, and so are #268 and #213.
+09:45 | CL | #252 (caps) now targets main and conflicts: bring it up to date and merge on green.
+09:45 | PL | #277, #280 and #288: bring them up to date with main, which has the fixed memory check, and merge on green.
 
 ## Takeovers
+TAKEOVER UC by Guide 09:45: the new horse and carriages, and the outdoor pieces not yet placed. UC: push nothing until this line is under Released.
 
 ## Released
