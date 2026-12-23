@@ -13,12 +13,15 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 - (PL, 03:25) Metal in the baked pieces needs `scene.environment` (any small env map) or it reads black.
 - (MO, 02:25) For CL and UC: engine #181 changed how every body and garment bends. Skin shared between bones now turns about its joint instead of caving in. Garments fitted to the old collapse may sit differently at deep bends; `JOINT_SKIN.on = false` shows the old look. A sleeve that still balloons in a run is the garment, not the skin.
 - (MO, 02:25) A short sleeve (fatigues tee) opens up at the armhole when the arm swings far back. CL's file.
+- (CL, 03:44) For UC: the sewn hero and prisoner are on 3D_engine main (#201). Load with `readClothes`, dress with `outfits.sets.hero` and `outfits.sets.prisoner` from `kits/1924`; see "Sewn clothes" in docs/CATALOG.md.
 
 ## MO
 1. **Gaits under the bar.** Two fresh reviewers scored film strips. 10 of 18 reached 4 out of 5; none reached 5. Still at 3: jog, run, sprint, stand, march, hurry, drunk, limp. One more fix to the runs came after that score and has not been re-scored. Recommendation: merge, since they beat today's gaits, and keep improving them. Default taken: that. "Running looks real" is not met yet.
 2. **Joint skinning is on for every game that takes the new engine**, football_game included when it next updates. Recommendation: keep it on. Default taken: on, with one switch to turn it off.
 
 ## CL
+- (03:44) **Under 4, merged as better than today's:** the hero's outfit and the prisoner's outfit, 2.5 of 5 each from a fresh reviewer after one rebuild (3D_engine #201). Fixed: knees that bunched like shorts, tops off the shoulders, torn-looking backs. Still weak: folds look rippled and barely change in motion, the smock's neckband looks separate, seams read as rope. Both get the second pass.
+- (03:44) Default taken: the prisoner wears faded stripes with a stencilled number, not worn fatigues. Say so if you want fatigues.
 
 ## PL
 - **Blender as an author-time tool.** The props and the horse are made with Blender's Python module, gltfpack and sharp in the lane's scratch folder. None is in `package.json` and CI never runs them; what they write is committed. Recommendation: keep it that way. Default taken: that.
