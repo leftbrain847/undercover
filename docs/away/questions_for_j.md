@@ -25,5 +25,7 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 
 ## PL
 - **Blender as an author-time tool.** The props and the horse are made with Blender's Python module, gltfpack and sharp in the lane's scratch folder. None is in `package.json` and CI never runs them; what they write is committed. Recommendation: keep it that way. Default taken: that.
+- **OK to merge 3D_engine #204?** It changes one line of one test: "stands on the floor" is measured with an item's parts on, because a carriage stands on its wheels. Recommendation: yes. The victoria and the farm cart are built and wait behind it (they are in the PL gallery, not in the town). Default taken: held.
+- **Below the bar of 4, merged as better than what was there** (independent scores): horse 3 (mane and tail lowest), kitchen dresser 3.5, icebox 3.5, bread oven 3, kitchen table 3, flour sacks 2.5, butcher's block 3, sink 3, rifle rack 3, notice board 3, shaving stand 3. At 4: footlocker, potbelly stove, pan rack, wine rack. They get a second pass if time is left.
 
 ## UC
