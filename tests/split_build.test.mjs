@@ -40,3 +40,10 @@ test('streaming: a walker appears only once his body is here, and far off or beh
 });
 
 test('outfits: the page and the clothes worker read the same table', () => { assert.ok(outfitOf('general').key); assert.equal(outfitOf('general'), outfitOf('general')); assert.ok(outfitOf(UNDERWEAR).key); assert.equal(outfitOf('nobody'), null); });
+
+test('the page starts the workers of its own build, by name', async () => {
+  const { workerFile } = await import('../src/render/assets.js'), doc = (content) => ({ querySelector: () => (content ? { content } : null) });
+  assert.equal(workerFile('worker.js', doc('{"worker.js":"worker-AB.js"}')), 'worker-AB.js'); assert.equal(workerFile('worker.js', doc(null)), 'worker.js', 'a page that names none');
+  const out = mkdtempSync(join(tmpdir(), 'workers-')); await buildSplit(root, undefined, out);
+  const html = readFileSync(join(out, 'index.html'), 'utf8'), named = JSON.parse(/name="workers" content='([^']+)'/.exec(html)[1]); for (const f of ['worker.js', 'furnish.js']) assert.ok(existsSync(join(out, named[f])), `${f} -> ${named[f]}`);
+});

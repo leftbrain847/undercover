@@ -72,7 +72,7 @@ export async function buildSplit(root, C = BUILD, out = join(root, C.split.out))
   writeFileSync(join(out, 'furnish.js'), `import './${furnish.f}';\n`);
   writeFileSync(join(out, 'worker.js'), `import './${worker.f}';\n`); // a name the page's script can know before its hash exists
   const tpl = readFileSync(join(root, C.template), 'utf8'), first = [...seen.keys()].filter((u) => S.first.some((r) => r.test(basename(u))));
-  const head = [...main.needs.map((f) => `<link rel="modulepreload" href="${f}">`), ...first.map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`)].join('\n');
+  const head = [`<meta name="workers" content='${JSON.stringify({ 'worker.js': worker.f, 'furnish.js': furnish.f })}'>`, ...main.needs.map((f) => `<link rel="modulepreload" href="${f}">`), ...first.map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`)].join('\n');
   writeFileSync(join(out, 'index.html'), tpl.replace('</head>', () => `${head}\n</head>`).replace(C.marker, () => `<script type="module" src="${main.f}"></script>`));
   return { out, files: seen, streamed };
 }

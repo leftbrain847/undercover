@@ -33,7 +33,7 @@ import { createHorses, createOutdoor } from './outdoor.js';
 import { HORSE_BYTES } from './horse_bytes.js';
 import { RIDERS } from './people_bytes.js';
 import { createKeeper, rememberPictures } from './pictures.js';
-import { aheadOf } from './assets.js';
+import { aheadOf, workerFile } from './assets.js';
 import { PEOPLE_BYTES } from './people_bytes.js';
 import { outdoorSets } from '../town/outdoor.js';
 import { createStreaming, createShelf, pictureOf } from './streaming.js';
@@ -123,7 +123,7 @@ const finishLoading = async (kit = null) => {
     mirrorRoom();
     renderer.initTexture(clothTexture()); await nextTick(); // the weaves of the sewn clothes (drawn once, ~50 ms), so that putting them on costs no frame
     for (const k of interiors.keys) { if (TOWN_ROOMS[k]) continue; /* built when you come near (streaming.js) */ interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
-    const fineBaked = createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }); streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, riders: RIDERS, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: fineBaked, furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    const fineBaked = createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }); streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, riders: RIDERS, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: fineBaked, furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(workerFile(__FURNISH_WORKER__), document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     { const baked = fineBaked, plain = (o) => (o.kind.startsWith('st_') ? streetKit.group.getObjectByName(o.kind === 'st_cart' ? `street_cart_${town.objects.filter((q) => q.kind === 'st_cart').findIndex((q) => q.id === o.id) + 1}` : o.id) : town3d.group.getObjectByName(`plain_${o.kind}`)); streetKit.ready.then(() => { outdoor = createOutdoor({ S: streaming.S, baked, horses: createHorses(HORSE_BYTES, { bufferOf, pictureOf }), renderer, scene, camera, objects: onGround(town.objects), surfaceY: town.surfaceY, env: () => indoorEnv, plain, has: (n) => streaming.has(n), crowd: () => realCrowd }); }).catch((e) => console.warn('outdoor pieces failed', e)); } // the yards, the carriages and the horses: they stream in (outdoor.js)
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);

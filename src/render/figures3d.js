@@ -39,6 +39,7 @@ import { heldThing } from '../../vendor/3d_engine/kits/street_1924/held.js';
 import { ACTING, actFor, actOf, GAME_ACTS } from './acting.js';
 import { firearms } from '../../vendor/3d_engine/kits/1924/firearms.js';
 import { people1924 } from '../../vendor/3d_engine/kits/street_1924/people/index.js';
+import { workerFile } from './assets.js';
 import { PICTURES, scaledPicture } from './pictures.js';
 import { PEOPLE_BYTES, DRESSED_CAST, HAIR_STYLES } from './people_bytes.js';
 
@@ -79,8 +80,9 @@ const WORKER = typeof __GEAR_WORKER__ === 'undefined' ? null : __GEAR_WORKER__; 
 export async function loadFigures() {
   const body = read('players/body.gltf'), kit = { assets: null, lib: null, dressed: null, outfits: new Map(), teams: new Map(), gear: null };
   const files = Object.fromEntries(await Promise.all(['players/body.gltf', 'players/body.bin', 'players/body.morphs.json', 'players/body.morphs.bin'].map(async (k) => [k, k === 'players/body.gltf' ? await body : await read(k)])));
-  let worker = null; if (WORKER) try { worker = new Worker(new URL(WORKER, document.baseURI), { type: 'module' }); worker.postMessage({ files }); } catch (e) { console.warn('no clothes worker, fitting on the page', e); worker = null; } // it starts on its own copy while the page reads its
+  let worker = null, broken = false; if (WORKER) try { worker = new Worker(new URL(workerFile(WORKER), document.baseURI), { type: 'module' }); worker.onerror = () => { broken = true; }; worker.postMessage({ files }); } catch (e) { console.warn('no clothes worker, fitting on the page', e); worker = null; } // it starts on its own copy while the page reads its
   const [assets, football] = await Promise.all([readFigureAssets({ body: 'players/body.gltf', read: async (p) => files[p.replace(/^\.\//, '')] ?? read(p), skins: { [CROWD_SKIN.base]: await skinOf(medium) }, normal: await skinOf(normal) }), readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read })]);
+  if (broken) { console.warn('no clothes worker, fitting on the page'); worker.terminate(); worker = null; } // it failed before anyone was listening for its answers
   kit.assets = assets; kit.gear = createGearWorker(worker, assets, { device: FIG3D.device });
   kit.sewn = createSewn(assets, CLOTHES_BYTES, bufferOf); kit.inSewn = new Set(); // who wears sewn clothes by now (streaming.js brings them)
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
