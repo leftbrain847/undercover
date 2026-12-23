@@ -9,7 +9,9 @@ import { createShelf, pictureOf } from '../../src/render/streaming.js';
 import { ROOM_LIGHT_BYTES, ROOM_SURFACE_BYTES } from '../../src/render/room_bytes.js';
 import { SURFACE_BYTES } from '../../src/render/surface_bytes.js';
 import { createSurfaces, STREETS } from '../../src/render/surfaces.js';
-import { bytesOf } from '../../src/render/assets.js';
+import { bufferOf, bytesOf } from '../../src/render/assets.js';
+import { createBaked, splitFurniture } from '../../src/render/baked.js';
+import { BAKED_BYTES } from '../../src/render/baked_bytes.js';
 import { buildHall } from '../../src/render/house_view.js';
 import { buildingMaterials, makeSign, TOWN3D } from '../../src/render/town3d.js';
 import { buildFountain } from '../../src/render/town_fx.js';
@@ -27,7 +29,7 @@ import DATA from '../../data/town.json' with { type: 'json' };
 
 const NAMES = { tribunal: 'Tribunal', jail: 'Jail', dining: "General's dining room", kitchen: "General's kitchen", telegraph: 'Telegraph office', barracks: 'Barracks', cards: 'Card room', quarters: "General's quarters", bank: 'First Savings Bank', diner: 'Lucky Star Diner', club: 'Blue Note Club', church: "St. Brigid's", ironworks: 'Ironworks', ...Object.fromEntries(Object.entries(TOWN_ROOMS).filter(([, r]) => r.kind === 'home').map(([k, r]) => [k, TOWN_ROOM_NAMES[r.rooms[0]]])) };
 const words = (s) => s.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()), text = new TextDecoder(), triangles = (o) => { let t = 0; o.traverseVisible((m) => { if (m.isMesh) t += ((m.geometry.index ?? m.geometry.attributes.position).count / 3) * (m.count && m.isInstancedMesh ? m.count : 1); }); return t; };
-const shelf = createShelf(THREE, ROOM_SURFACE_BYTES); let env = null;
+const shelf = createShelf(THREE, ROOM_SURFACE_BYTES), baked = createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }); let env = null;
 const mirror = (r) => { if (!env) { const pm = new THREE.PMREMGenerator(r); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return env; };
 async function lightOf(p) { const B = ROOM_LIGHT_BYTES[p], [image, way, json] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json)]); return { image, way, json: JSON.parse(text.decode(json)) }; }
 
@@ -35,8 +37,8 @@ async function lightOf(p) { const B = ROOM_LIGHT_BYTES[p], [image, way, json] = 
 function room(key) {
   const R0 = allRooms()[key]; return { id: `room_${key}`, name: NAMES[key] ?? words(key), group: ROOMS.rooms[key] ? "Rooms in the story" : 'Other buildings, inside', size: `${R0.size[0]} x ${R0.size[1]} m`, build: async ({ renderer, camera }) => {
     renderer.localClippingEnabled = true; const R = buildRooms(ROOMS, { lazy: true }), g = R.build(key); R.stand(key, { x: 0, z: 0, turn: 0, y: 0 }); const names = [...fineSurfaces(key), ...fineArt(key)], [light, ...sheets] = await Promise.all([lightOf(key), ...names.map((n) => shelf.take(n))]), M = Object.fromEntries(names.map((n, i) => [n, sheets[i]]));
-    let out; for (const j of fineJobs({ key, g, room: R.rooms[key], maps: (n) => M[n], light, env: mirror(renderer), cut: R.cut })) out = j(); for (const q of out.swap) q.was = q.mesh.material; out.show(); g.visible = true; g.traverse((o) => { if (o.isLight) o.visible = false; }); const n = triangles(g);
-    return { object: g, az: 24, focus: [0, 1.1, 0], radius: Math.hypot(...R0.size) * 0.47, info: `${Math.round(n).toLocaleString('en-US')} triangles`, el: 34, update: () => R.view(key, camera.position), dispose() { out.dispose(); for (const k of names) shelf.give(k); } };
+    const full = R.rooms[key], has = baked.has(key), part = has ? { ...full, furniture: splitFurniture(key, full.furniture).stay } : full; if (has) await baked.load(key); let out, B = null; for (const j of fineJobs({ key, g, room: part, maps: (n) => M[n], light, env: mirror(renderer), cut: R.cut })) out = j(); for (const q of out.swap) q.was = q.mesh.material; out.show(); if (has) { for (const o of g.children) if (/^kit_(wood|metal)$/.test(o.name) && !out.swap.some((q) => q.mesh === o)) o.visible = false; B = baked.steps(key, full, { light: () => out.lights[0], env: mirror(renderer), cut: R.cut }); for (const j of B.steps) j(); B.group.visible = true; g.add(B.group); } g.visible = true; g.traverse((o) => { if (o.isLight) o.visible = false; }); const n = triangles(g);
+    return { object: g, az: 24, focus: [0, 1.1, 0], radius: Math.hypot(...R0.size) * 0.47, info: `${Math.round(n).toLocaleString('en-US')} triangles`, el: 34, update: () => R.view(key, camera.position), dispose() { B?.dispose(); if (has) baked.give(key); out.dispose(); for (const k of names) shelf.give(k); } };
   } };
 }
 const stairs = { id: 'staircase', name: 'The staircase, hall and landing', group: "Rooms in the story", size: '11.5 x 7 m, 5 m up', build: async ({ renderer }) => {

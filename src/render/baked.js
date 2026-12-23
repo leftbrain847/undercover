@@ -17,7 +17,14 @@ export const BAKED = {
   rooms: {
     kitchen: { swap: { table: 'kitchen_table', sink: 'enamel_sink', stove: 'iron_range', crates: 'flour_sacks' },
       add: [{ item: 'knife_board', on: 'table', dx: 0.42, dz: 0.12, ry: 0.4 }, { item: 'copper_stockpot', on: 'counter', dx: -0.5, dz: 0 }, { item: 'soup_tureen', on: 'counter', dx: 0.05, dz: 0.02 }, { item: 'produce_basket', on: 'counter', dx: 0.55, dz: 0 }, { item: 'bell_board', wall: 'left', u: 2.1, y: 1.75 }] },
-    dining: { least: 0.52, /* the table is modelled for ten */ swap: { sideboard: 'sideboard', table: 'dining_table', chair: 'dining_chair', wardrobe: 'wardrobe' } },
+    dining: { least: 0.52, /* the table is modelled for ten */ swap: { sideboard: 'sideboard', table: 'dining_table', chair: 'dining_chair', wardrobe: 'wardrobe' },
+      add: [...[-0.75, 0, 0.75].flatMap((dz) => [{ item: 'place_setting', on: 'table', dx: -0.36, dz, ry: Math.PI / 2 }, { item: 'place_setting', on: 'table', dx: 0.36, dz, ry: -Math.PI / 2 }]), { item: 'candelabra', on: 'table', dx: 0, dz: -0.38 }, { item: 'candelabra', on: 'table', dx: 0, dz: 0.38 }, { item: 'decanter_set', on: 'sideboard', dx: -0.55, dz: 0.05 }] },
+    // the town's other buildings (town/town_rooms.js)
+    bank: { swap: { counter: 'bank_counter', vault: 'vault_door', desk: 'clerk_desk', cabinet: 'filing_cabinet' } },
+    diner: { swap: { stool: 'bar_stool' } },
+    club: { swap: { counter: 'bar_counter', stool: 'bar_stool', chair: 'bentwood_chair' } },
+    church: { drawnShade: true, /* the drawn pews, the same size, cast the shade: with the baked ones its light is over its 30 KB */ swap: { altar: 'church_altar', pew: 'church_pew' }, add: [{ item: 'votive_stand', x: -4.5, z: -3.6, ry: Math.PI / 2 }] },
+    ironworks: { swap: { bench: 'workbench' }, add: [{ item: 'tool_board', wall: 'back', u: -2.2, y: 1.45 }] },
     quarters: { swap: { desk: 'writing_desk', chair: 'leather_chair', bed: 'canopy_bed', wardrobe: 'wardrobe', cabinet: 'commode', flag: 'flag_on_stand' },
       add: [{ item: 'bankers_lamp', on: 'desk', dx: -0.5, dz: -0.08 }, { item: 'humidor', on: 'desk', dx: 0.5, dz: -0.05, ry: -0.2 }, { item: 'ashtray', on: 'desk', dx: 0.3, dz: 0.2 }, { item: 'radio_set', on: 'cabinet', dx: 0, dz: 0 }, { item: 'binoculars', on: 'table', dx: 0.15, dz: 0.05, ry: 0.7 }] },
     cards: { swap: { table: 'card_table', chair: 'bentwood_chair', counter: 'bar_counter' },
@@ -48,12 +55,13 @@ export function bakedPlaces(key, room, C = BAKED) {
   for (const f of go) {
     const [sw, sh, sd] = ITEMS[f.item].size, side = Math.abs(Math.sin(f.heading)) > 0.5, W = f.box.maxX - f.box.minX, D = f.box.maxZ - f.box.minZ, w = side ? D : W, d = side ? W : D, long = d > w * 1.15 !== sd > sw * 1.15 && Math.max(d / w, w / d) > 1.15 && Math.max(sd / sw, sw / sd) > 1.15; // modelled the other way round: turn it
     const sx = least(f.kind, (long ? d : w) / sw), sz = clamp((long ? w : d) / sd), sy = /table|desk|counter|sink/.test(f.kind) && f.top ? clamp(f.top / sh) : 1; f.sy = sy;
+    const run = (long ? d : w) / sw; if (run > 1.45) { const n = Math.max(2, Math.round(run)), L = long ? d : w, ry = f.heading + (long ? Math.PI / 2 : 0); for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * L; out.push({ item: f.item, x: f.x + Math.cos(ry) * u, y: 0, z: f.z - Math.sin(ry) * u, ry, scale: [L / n / sw, sy, sz] }); } continue; } // a long counter or pew: several end to end
     out.push({ item: f.item, x: f.x, y: 0, z: f.z, ry: f.heading + (long ? Math.PI / 2 : 0), scale: C.asIs.test(f.kind) ? [1, 1, 1] : [sx, sy, sz] });
   }
   for (const a of R?.add ?? []) {
     if (a.wall) { const [w, d] = [room.size.w, room.size.d], t = 0.14 + ITEMS[a.item].size[2] / 2; const [x, z, ry] = { back: [a.u, -d / 2 + t, 0], front: [a.u, d / 2 - t, Math.PI], left: [-w / 2 + t, a.u, Math.PI / 2], right: [w / 2 - t, a.u, -Math.PI / 2] }[a.wall]; out.push({ item: a.item, x, y: a.y, z, ry, scale: [1, 1, 1] }); continue; }
     const f = a.on ? tops.find((q) => q.kind === a.on) : null; if (a.on && !f) continue; const h = f?.heading ?? 0, c = Math.cos(h), s = Math.sin(h), dx = a.dx ?? 0, dz = a.dz ?? 0;
-    out.push({ item: a.item, x: f ? f.x + dx * c + dz * s : a.x, y: (f?.top ?? 0) + (a.dy ?? 0), z: f ? f.z - dx * s + dz * c : a.z, ry: h + (a.ry ?? 0), scale: [1, 1, 1] });
+    out.push({ item: a.item, x: f ? f.x + dx * c + dz * s : a.x, y: (f ? f.top ?? 0 : a.y ?? 0) + (a.dy ?? 0), z: f ? f.z - dx * s + dz * c : a.z, ry: h + (a.ry ?? 0), scale: [1, 1, 1] });
   }
   return out;
 }
@@ -67,10 +75,10 @@ export function createBaked({ assets, bufferOf, pictureOf, C = BAKED }) {
     props, held, has: (key) => !!C.rooms[key] && sets(key).every((s) => assets[`${s}.glb`]),
     async load(key) { const l = sets(key); for (const s of l) held.set(s, (held.get(s) ?? 0) + 1); try { await Promise.all(l.map((s) => props.load(s))); } catch (e) { this.give(key); throw e; } return l; },
     give(key) { for (const s of sets(key)) { const n = held.get(s) - 1; if (n > 0) held.set(s, n); else { held.delete(s); props.unload(s); } } },
-    /** Steps that build a room's pieces into one group. light: the room's own (fine_rooms.js), so they are lit as everything else there is. */
+    /** Steps that build a room's pieces into one group. light(): the room's own (fine_rooms.js), so they are lit as everything else there is. */
     steps(key, room, { light, env, cut }) {
       const G = new THREE.Group(), mats = new Map(); G.name = 'baked'; G.visible = false;
-      const own = (m) => { if (!mats.has(m)) { const q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.envMap = env; if (cut) q.clippingPlanes = cut; mats.set(m, q.transparent ? q : litByAir(q, light)); } return mats.get(m); };
+      const own = (m) => { if (!mats.has(m)) { const q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.envMap = env; if (cut) q.clippingPlanes = cut; mats.set(m, q.transparent ? q : litByAir(q, light())); } return mats.get(m); };
       return { group: G, materials: mats, steps: bakedPlaces(key, room, C).map((p) => () => { const o = props.make(p.item, { shadow: false }); o.position.set(p.x, p.y, p.z); o.rotation.y = p.ry; o.scale.set(...p.scale); o.traverse((q) => { if (q.isMesh) { q.material = own(q.material); q.receiveShadow = false; } }); G.add(o); }),
         dispose() { G.removeFromParent(); for (const m of mats.values()) m.dispose(); } };
     },

@@ -7,7 +7,8 @@ import { outfits as sewn1924 } from '../../vendor/3d_engine/kits/1924/outfits.js
 
 export const SEWN = {
   /** The game's outfit key -> the kit's set. recolor: J's rank colours where the set's own differ (private: green). */
-  sets: { hero: { set: 'hero' }, prisoner: { set: 'prisoner' }, private: { set: 'private', recolor: { '#6b6e4e': '#56693f', '#626548': '#4c5d38' } }, sergeant: { set: 'sergeant' }, colonel: { set: 'colonel' }, general: { set: 'general' } },
+  sets: { hero: { set: 'hero' }, prisoner: { set: 'prisoner' }, private: { set: 'private', recolor: { '#6b6e4e': '#56693f', '#626548': '#4c5d38' } }, sergeant: { set: 'sergeant' }, colonel: { set: 'colonel' }, general: { set: 'general' },
+    chef: { set: 'chef' }, line_cook: { set: 'line_cook' }, server: { set: 'waiter' }, bus_boy: { set: 'bus_boy' } },
   first: 'hero', // before anything else that streams
   id: 'sewn:', // before an outfit key, when the clothes worker is asked for it
   near: 70, close: 25, // m to the nearest wearer at which his clothes are asked for, and their near level

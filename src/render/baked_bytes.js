@@ -11,10 +11,22 @@ import card_room_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/c
 import card_room_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_color.s.webp?bytes';
 import card_room_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_normal.s.webp?bytes';
 import card_room_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_orm.s.webp?bytes';
+import church_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church.glb?bytes';
+import church_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_color.s.webp?bytes';
+import church_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_normal.s.webp?bytes';
+import church_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_orm.s.webp?bytes';
+import civic_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic.glb?bytes';
+import civic_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic_color.s.webp?bytes';
+import civic_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic_normal.s.webp?bytes';
+import civic_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic_orm.s.webp?bytes';
 import dining_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/dining/dining.glb?bytes';
 import dining_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining/dining_color.s.webp?bytes';
 import dining_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining/dining_normal.s.webp?bytes';
 import dining_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining/dining_orm.s.webp?bytes';
+import dining_small_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/dining_small/dining_small.glb?bytes';
+import dining_small_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining_small/dining_small_color.s.webp?bytes';
+import dining_small_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining_small/dining_small_normal.s.webp?bytes';
+import dining_small_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/dining_small/dining_small_orm.s.webp?bytes';
 import jail_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/jail/jail.glb?bytes';
 import jail_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/jail/jail_color.s.webp?bytes';
 import jail_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/jail/jail_normal.s.webp?bytes';
@@ -55,6 +67,10 @@ import tribunal_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/tr
 import tribunal_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_color.s.webp?bytes';
 import tribunal_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_normal.s.webp?bytes';
 import tribunal_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_orm.s.webp?bytes';
+import workshop_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/workshop/workshop.glb?bytes';
+import workshop_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/workshop/workshop_color.s.webp?bytes';
+import workshop_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/workshop/workshop_normal.s.webp?bytes';
+import workshop_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/workshop/workshop_orm.s.webp?bytes';
 export const BAKED_BYTES = {
   'barracks.glb': barracks_glb,
   'barracks_color.s.webp': barracks_color_s_webp,
@@ -68,10 +84,22 @@ export const BAKED_BYTES = {
   'card_room_color.s.webp': card_room_color_s_webp,
   'card_room_normal.s.webp': card_room_normal_s_webp,
   'card_room_orm.s.webp': card_room_orm_s_webp,
+  'church.glb': church_glb,
+  'church_color.s.webp': church_color_s_webp,
+  'church_normal.s.webp': church_normal_s_webp,
+  'church_orm.s.webp': church_orm_s_webp,
+  'civic.glb': civic_glb,
+  'civic_color.s.webp': civic_color_s_webp,
+  'civic_normal.s.webp': civic_normal_s_webp,
+  'civic_orm.s.webp': civic_orm_s_webp,
   'dining.glb': dining_glb,
   'dining_color.s.webp': dining_color_s_webp,
   'dining_normal.s.webp': dining_normal_s_webp,
   'dining_orm.s.webp': dining_orm_s_webp,
+  'dining_small.glb': dining_small_glb,
+  'dining_small_color.s.webp': dining_small_color_s_webp,
+  'dining_small_normal.s.webp': dining_small_normal_s_webp,
+  'dining_small_orm.s.webp': dining_small_orm_s_webp,
   'jail.glb': jail_glb,
   'jail_color.s.webp': jail_color_s_webp,
   'jail_normal.s.webp': jail_normal_s_webp,
@@ -112,4 +140,8 @@ export const BAKED_BYTES = {
   'tribunal_color.s.webp': tribunal_color_s_webp,
   'tribunal_normal.s.webp': tribunal_normal_s_webp,
   'tribunal_orm.s.webp': tribunal_orm_s_webp,
+  'workshop.glb': workshop_glb,
+  'workshop_color.s.webp': workshop_color_s_webp,
+  'workshop_normal.s.webp': workshop_normal_s_webp,
+  'workshop_orm.s.webp': workshop_orm_s_webp,
 };
