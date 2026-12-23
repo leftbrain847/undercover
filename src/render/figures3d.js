@@ -3,7 +3,7 @@
 // drawn this way; further out, and for outfits the engine doesn't have yet, the stand-ins (people3d.js) stay. Every
 // asset is built into the page (scripts/build.mjs `?bytes`), so nothing is requested.
 import * as THREE from 'three';
-import { readFigureAssets, makeFigure, teamCache } from '../../vendor/3d_engine/figures.js';
+import { readFigureAssets, makeFigure, teamCache, FIGURES } from '../../vendor/3d_engine/figures.js';
 import { createMotion, readMotionLibrary } from '../../vendor/3d_engine/motion.js';
 import { footballMotionTable } from '../../vendor/3d_engine/kits/football/motions.js';
 import motionsMeta from '../../vendor/3d_engine/kits/football/assets/players/motions.json';
@@ -55,6 +55,8 @@ export const FIG3D = {
   // hair for the heads no hat covers, by outfit; which style and shade comes from the person's id
   hair: { outfits: ['hero', 'prisoner', 'server', 'bus_boy', 'line_cook', 'underwear', 'private', 'sergeant', 'colonel', 'general'], bare: 'crop', underCap: { style: 'crop', below: 0.118 }, capped: ['private', 'sergeant', 'colonel', 'general'], fixed: { cook_1: 'bun', waiter_2: 'bob' }, shades: ['#2a1d14', '#1b1512', '#3a2618', '#4a3020'] },
 };
+
+FIGURES.eyesUpTo = 1; // eyes at the middle level too: it is what you see of someone a few metres off
 
 const FILES = {
   'players/body.gltf': body, 'players/body.bin': bodyBin, 'players/body.morphs.json': morphs, 'players/body.morphs.bin': morphsBin,

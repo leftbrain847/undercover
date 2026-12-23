@@ -128,6 +128,7 @@ function breachAt(town, entry, C) {
 function dressMarket(world, plain, town, surfaces) {
   const stalls = townDressing(town.plan).flatMap((d) => d.stalls); if (!stalls.length) return; const gone = []; plain.traverse((o) => { if (o.isMesh && /^town_stall/.test(o.name)) gone.push(o); });
   const m = marketStalls(THREE, { mergeGeometries }, stalls.map((s) => ({ ...s, y: town.surfaceY(s.x - town.off, s.z - town.off) }))); surfaces.bind(m.wood, 'worn_planks', { tint: '#ffe9cf', gain: 2.6 }); for (const o of gone) o.removeFromParent(); world.add(m.group);
+  m.group.getObjectByName('market_goods').castShadow = false; // apples: the awnings above them already shade the ground
 }
 
 export function buildTown3D(town, C = TOWN3D, opts = {}) {

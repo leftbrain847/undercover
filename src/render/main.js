@@ -28,6 +28,7 @@ import { buildRooms, ROOMS } from './rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
+import { createAfar, hideFarFolk, farThings } from './afar.js';
 import { createStreaming, createShelf } from './streaming.js';
 import { clothTexture } from '../../vendor/3d_engine/cloth_weave.js';
 import { createFurnisher } from './furnish.js';
@@ -129,7 +130,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   })
   .catch((e) => { console.warn('real bodies failed, keeping stand-ins', e); finishLoading(); }), 30);
 
-const streetOnly = [doorLanterns, town3d.info.balconyGroup].filter(Boolean); town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
+let afar = null; const streetOnly = [doorLanterns, town3d.info.balconyGroup].filter(Boolean); town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
 renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands behind (rooms.js view)
 const houseOn = !!sim.config.house?.on, interiors = buildRooms(undefined, { lazy: true, hall: houseOn ? buildHall : null }); interiors.texture(surfaces); // built one a tick behind the loading screen; what they cost the GPU streams in as you near them (streaming.js)
 interiors.each((k, g) => { scene.add(g); if (k === TOWN_FX.jailDust.room) g.add(jailDust()); }); // dust in the cell block
@@ -304,7 +305,7 @@ renderer.setAnimationLoop((now) => {
   const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  const everyone = hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, mine], me, !!sc.interior); lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {
@@ -345,6 +346,7 @@ renderer.setAnimationLoop((now) => {
   if (sc.interior) interiors.view(sc.interior, camera.position, sc.seen); if (home) { const up = interiors.groups.hall.getObjectByName('hall_up'); up.visible = camera.position.y < stage.house.y + HOUSE.upper - 0.4 || me.y > stage.house.y + 2.2; }
   for (const o of fx.userData.cigar ?? []) o.visible = s.people.some((p) => p.id === 'general' && p.room === 'balcony' && p.alive && p.conscious); // his cigar, only while he is out there with it
   for (const o of streetOnly) o.visible = !sc.interior; // fences and door lanterns would stand in the doorway
+  if (streetReady && !afar) afar = createAfar(farThings(town3d.group, streetKit.group)); afar?.update(me, !!sc.interior);
   stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, seen: sc.seen, high: sc.high, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
