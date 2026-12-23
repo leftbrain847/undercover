@@ -20,7 +20,7 @@ const bytesPlugin = {
 };
 
 // the same import in the split build: the file is copied beside the page under a name with its hash, and the import is { url, bytes }
-const filesPlugin = (out, S, seen, streamed) => ({
+export const filesPlugin = (out, S, seen, streamed) => ({
   name: 'files',
   setup(b) {
     b.onResolve({ filter: /\?bytes$/ }, (a) => ({ path: join(a.resolveDir, a.path.replace(/\?bytes$/, '')), namespace: 'file-url' }));
