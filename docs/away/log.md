@@ -42,3 +42,12 @@ One line per merge: time (ET), repo and PR, what.
 04:51 | 3D_engine #220 | Runs twist in the trunk, the stand shifts its weight. Jog, run and sprint score 4 of 5.
 04:57 | MO gallery | https://claude.ai/artifact/3gJn9X3KCMCvLPdoJ7jWH6 (private). 108 motions, 3 more that are variants (other wall heights), and the hands with 22 grips. 48 reach the bar of 4, 56 are at 3, 4 at 2, none at 5.
 05:05 | 3D_engine #223 | Sewn army (3 cuts, 5 variants), mechanic (variant), hero and prisoner second pass. Scores 2 to 3 of 5, under the bar; merged as better than main's in blind pairs (hero tied).
+04:23 | 3D_engine #211 | Mess hall set (4 items).
+04:27 | 3D_engine #214 | Stable set (5 items); far levels stay inside the budget.
+04:32 | 3D_engine #217 | Horse: darker, softer mane and tail.
+04:36 | 3D_engine #221 | Dining room set (4 items).
+04:44 | 3D_engine #218 | The general's bedroom, first set (4 items).
+04:50 | 3D_engine #225 | The general's study set (5 items).
+04:54 | 3D_engine #228 | Hall and dining decor set (4 items).
+05:06 | 3D_engine #232 | Balcony set (4 items).
+05:20 | PL count | On main, distinct, no variants: first five 5, kitchen 5, kitchen fittings 4, horse 1, barracks 5, mess hall 4, stable 5, dining 4, bedroom 4, study 5, hall decor 4, balcony 4 = **50**. Built and shipping or held: stable yard 5, market 3, garden 4, small things for the quarters 10, small kitchen things 10, victoria and farm cart 2 (behind #204), staff car and truck 2 = 36. Still to bake: dining small 3, market goods and street 7, motor pool 5, workshop 5, guns 5, checkpoint and field works 6, church and bank, street and shops.
