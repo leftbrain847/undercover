@@ -158,7 +158,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   function arm(r, p) {
     const k = p.gun?.kind ?? null; if (r.gunKind !== k) { r.gun?.remove(); r.gun = k ? createHeldGun(firearms.build(THREE, k)) : null; r.gunKind = k; }
     if (!r.gun) return; r.gun.object.visible = true;
-    if (p.gun.state === 'stow') r.gun.stow(r.fig); else r.gun.hold(r.fig, { aim: p.gun.state !== 'ready', pitch: p.gun.pitch ?? 0 });
+    if (p.gun.state === 'stow' && p.anim === 'sit') { r.gun.object.visible = false; return; } /* seated: he has put his rifle down; on his back it went through him and the chair */ if (p.gun.state === 'stow') r.gun.stow(r.fig); else r.gun.hold(r.fig, { aim: p.gun.state !== 'ready', pitch: p.gun.pitch ?? 0 });
   }
   const comesDressed = (p) => !!p.person && !!kit.dressed?.people.has(p.person), wanted = (p) => !p.hidden && (comesDressed(p) || !!outfitFor(kit, p.outfit));
   /** Are the clothes for level k made? If not, ask the worker (true without one: the page builds them, as it always did). */
