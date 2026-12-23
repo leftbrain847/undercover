@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { createSim } from '../src/sim/index.js';
 import { PLAY, gameConfig, mergeConfig } from '../src/sim/config.js';
 import { makeTown } from '../src/town/world.js';
-import { PAYOFF, createPayoff, createPayoffSwitch, shotCamera, shotAnchor, viewFrom } from '../src/render/payoff.js';
+import { PAYOFF, createPayoff, createPayoffSwitch, shotCamera, shotAnchor, viewFrom, cutsOf, shotLength, shotAge, bodyPoint } from '../src/render/payoff.js';
 import DAY from '../data/day.json' with { type: 'json' };
 
 const town = makeTown();
@@ -94,4 +94,23 @@ test('a room is asked for ahead of time and let go after; every accident has its
   const world = { door: () => ({ x: 0, z: 0, heading: 0 }), room: () => ({ x: 5, z: 6, turn: 0, y: 1 }), object: () => ({ x: 0, z: 0 }), ground: () => 0 };
   for (const a of DAY.accidents) { const anchor = shotAnchor(a.id, world, [{ from: { x: 6, z: 0 } }]), c = shotCamera(a.id, anchor, 0.5); assert.ok(c.pos.every(Number.isFinite) && c.at.every(Number.isFinite) && c.fov > 0, a.id); }
   const v = viewFrom(sim.state, 'chandelier', { x: 5, z: 6 }); assert.equal(v.player.room, 'dining_room'); assert.equal(v.player.gun, null); assert.equal(sim.state.player.room, null);
+});
+
+test('a shot may be several cuts: about 3 s in all, each eased to its end, the age running on through them', () => {
+  for (const id of Object.keys(PAYOFF.shots)) assert.ok(Math.abs(shotLength(id) - PAYOFF.seconds) < 0.11, `${id} ${shotLength(id)}`);
+  const C = { ...PAYOFF, shots: { x: { cuts: [{ seconds: 1, camera: [0, 0, 1], look: [0, 0, 0], fov: 40, to: { fov: 60 } }, { seconds: 2, slow: 0.5, camera: [0, 0, 5], follow: 'victim', look: [0, 1, 0], fov: 50 }] } } }, a = { x: 0, y: 0, z: 0, heading: 0 };
+  assert.equal(shotCamera('x', a, 0.5, C, 0).fov, 40); assert.equal(shotCamera('x', a, 0.5, C, 0.5).fov, 50); assert.equal(shotCamera('x', a, 0.5, C, 1.5).cut, 1);
+  assert.deepEqual(shotCamera('x', a, 0.5, C, 1.5, () => ({ x: 2, y: 3, z: 4 })).at, [2, 4, 4], 'the look follows him'); assert.deepEqual(shotCamera('x', a, 0.5, C, 1.5).at, [0, 1, 0], 'nobody to follow: from the anchor');
+  assert.ok(Math.abs(shotAge('x', 3, C) - (PAYOFF.slow + 1)) < 1e-9); assert.ok(shotAge('x', 2, C) > shotAge('x', 1, C));
+});
+
+test('one tap ends every cut at once', () => {
+  const sim = createSim({ town, config: gameConfig() }); loosen(sim, 'balcony_rail'); sim.teleport({ x: 85, z: 140 }); const done = [];
+  const director = createPayoff({ sim, onEnd: (id) => done.push(id) }); to(sim, 16.7); while (!director.shot) director.tick(0.2);
+  director.tick(0.1, 0.1); director.skip(); assert.equal(director.shot, null); assert.deepEqual(done, ['balcony_rail']); assert.ok(cutsOf('balcony_rail').length > 1);
+});
+
+test('a followed body: the middle of a man standing or in the air, low on one who is down', () => {
+  assert.equal(bodyPoint({ x: 0, y: 5, z: 0, heading: 0 }).y, 5 + PAYOFF.body.middle); assert.equal(bodyPoint({ x: 0, y: 0, z: 0, standing: false }).y, PAYOFF.body.lying);
+  const flat = bodyPoint({ x: 0, y: 0, z: 0, heading: 0, pitch: Math.PI / 2, air: true }); assert.ok(Math.abs(flat.z - PAYOFF.body.middle) < 1e-9 && Math.abs(flat.y) < 1e-9);
 });

@@ -7,3 +7,4 @@
 - The room it needs is pinned in streaming before the accident is due. If it still is not built, the shot is skipped: never an empty room.
 - On by default; the pause sheet has a switch, saved on the device.
 - The fall pieces are local to this repo. If another game wants them they move to 3D_engine.
+- **A shot is a list of cuts** (`PAYOFF.shots`): each with its own length, camera, look and lens, eased to `to`; `follow` and `ride` hang the look or the camera on a body as it is drawn. A one-view entry still works. Everyone moves by the shot's own clock.
