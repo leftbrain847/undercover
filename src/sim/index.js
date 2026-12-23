@@ -36,7 +36,7 @@ function buildSim(opts, C) {
     log: [], fired: new Set(), causes: [], // causes: the run's cause chain for over.recap
     alertness: 0, // bodies found so far (capped): makes everyone quicker to notice
     flow: { count: 0, left: 0, best: 0 }, // consecutive clean actions, and seconds until it lapses
-    lastSeen: null, seenFor: 0, unseenFor: 0, loudUntil: 0, noises: [], shots: [], talks: [], known: new Set(day.known ?? []), notes: [], talkOn: null, talkDone: new Set(), path: [], marks: [], stepAt: 0, sabotaged: new Set(), worn: new Set(), wakes: [],
+    lastSeen: null, seenFor: 0, unseenFor: 0, loudUntil: 0, noises: [], shots: [], talks: [], known: new Set(day.known ?? []), notes: [], talkOn: null, talkDone: new Set(), path: [], marks: [], stepAt: 0, sabotaged: new Set(), felled: {}, worn: new Set(), wakes: [],
     stats: { alarms: 0, bodiesFound: 0, shots: 0, accidents: 0 },
   };
   const say = (text) => S.log.push({ min: +(S.t / 60).toFixed(2), text });
@@ -393,11 +393,16 @@ function buildSim(opts, C) {
       if (a.event !== id || !S.sabotaged.has(a.id)) continue; S.sabotaged.delete(a.id); S.sprung = [...(S.sprung ?? []), a.id]; let any = false;
       for (const v of a.victims.map((k) => byId[k]).filter(Boolean)) {
         if (!active(v) || (a.room ? v.room !== a.room : v.room || dist(v, T.where(a.at)) > a.radius)) continue;
+        const from = { x: v.x, z: v.z, heading: v.heading, room: v.room };
         v.alive = false; v.accident = true; v.killedBy = 'accident'; v.task = null; v.moving = null; S.stats.accidents++; any = true; say(a.text.replace('{who}', v.name));
+        if (a.lands) { const to = landing(a.lands); Object.assign(v, { x: to.x, z: to.z, heading: to.heading, room: null, at: null, anim: 'idle' }); } // he does not stay where he was: a fall ends somewhere
+        S.felled[a.id] = [...(S.felled[a.id] ?? []), { id: v.id, from }];
       }
       if (!any) say(a.miss ?? 'Something breaks, and nobody is under it.');
     }
   }
+  /** Where a fall ends (accident `lands`): `out` m in front of a building's street door, `side` m along it, facing away. */
+  function landing({ place, out, side = 0 }) { const d = T.door(place), s = Math.sin(d.heading), c = Math.cos(d.heading); return { x: d.x + s * out + c * side, z: d.z + c * out - s * side, heading: d.heading }; }
   function noticeMissing() {
     if (S.warned) return;
     S.warned = true; say('The prisoner is missing! The officers are furious, but dinner goes ahead.');
@@ -848,7 +853,7 @@ function buildSim(opts, C) {
       // every stash with where it is and how full, so the renderer can show the nearest ones while you carry a body
       stashes: Object.entries(stashes).filter(([k]) => !k.startsWith('$')).map(([id, st]) => { const at = T.where(id); return { id, kind: st.kind, x: at.x, z: at.z, room: st.room ?? null, capacity: st.capacity, used: people.filter((p) => p.hidden && p.stash === id).length }; }),
       // 0.0.07: what the renderer draws and sounds (drained like the log), the stage of the alert, what you know of the day, where your clothes may go
-      noises, shots, talks, stage: S.combat ? 'lockdown' : S.searchLeft > 0 ? 'hunting' : anyWary ? 'suspicious' : 'calm', loud: loud(), sabotaged: [...S.sabotaged], sprung: S.sprung ?? [], notes: [...S.notes],
+      noises, shots, talks, stage: S.combat ? 'lockdown' : S.searchLeft > 0 ? 'hunting' : anyWary ? 'suspicious' : 'calm', loud: loud(), sabotaged: [...S.sabotaged], sprung: S.sprung ?? [], felled: { ...S.felled }, notes: [...S.notes],
       timeline: { length: day.lengthMin, events: day.events.filter((e) => e.label).map((e) => ({ id: e.id, at: e.at, label: e.label, tone: e.tone, known: S.known.has(e.id) })) },
       areas: Object.keys(rooms).filter(isRoom).map((k) => ({ room: k, place: rooms[k].place, ok: rooms[k].allowed.includes(player.outfit) })),
       objectives: objectives(), stats: { ...S.stats }, prompt: prompt(), focus: focus(), flow: { count: S.flow.count, left: +S.flow.left.toFixed(2), window: C.flow.window, best: S.flow.best }, entry: { x: entry.x, z: entry.z },

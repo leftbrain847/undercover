@@ -31,7 +31,7 @@ export const TOWN3D = {
   perimeter: { height: 4.2, thick: 0.6, breach: { width: 3, height: 2.2, color: '#b8996a', wireClear: 1 } }, // m, m, colour, extra m of wire cleared each side
   gate: { towerExtra: 3, lintel: 1.4, sign: '¡VIVA EL GENERAL!' },
   regime: { flag: '#2f6b3a', flag2: '#f2d04a', flag3: '#b3302c', pole: '#d9d2c0' },
-  balcony: { width: 5, depth: 1.8, floorY: 5.0 }, // the general's balcony over the residence's street door
+  balcony: { width: 5, depth: 1.8, floorY: 5.0, breaks: 2.6 }, // breaks: m of front railing that can give way // the general's balcony over the residence's street door
   post: { color: '#6b4a2e', height: 2.3 }, // the execution post in the plaza
   slots: ['brick', 'stone', 'clapboard', 'stucco', 'glass', 'door', 'floor_slab'], // building slots that are plain materials; roof, trim, awning and sign take the spec's colour
   roughness: 0.9,
@@ -88,10 +88,16 @@ function balcony(built, C) {
   // in building space: the door's outward direction is (sin hd, cos hd); the balcony sits out from the door at its wall
   const put = (lx, y0, lz, w, h, dd, c) => B.block(d.x + Math.sin(hd) * lz + Math.cos(hd) * lx, y0, d.z + Math.cos(hd) * lz - Math.sin(hd) * lx, w, h, dd, c, hd);
   put(0, BAL.floorY - 0.25, BAL.depth / 2, BAL.width, 0.25, BAL.depth, '#efe0c8');
-  for (let i = 0; i <= 12; i++) put(-BAL.width / 2 + (i * BAL.width) / 12, BAL.floorY, BAL.depth - 0.1, 0.12, 1.0, 0.12, '#f4ead8');
-  put(0, BAL.floorY + 1.0, BAL.depth - 0.1, BAL.width + 0.2, 0.14, 0.24, '#f4ead8');
+  // the middle of the front railing is a piece of its own, built about its foot (+z outward): the loosened rail takes it with it (falls.js)
+  const K = createBuilder(), half = BAL.breaks / 2, end = BAL.width / 2 + 0.1;
+  for (let i = 0; i <= 12; i++) { const x = -BAL.width / 2 + (i * BAL.width) / 12; if (Math.abs(x) <= half) K.block(x, 0, 0, 0.12, 1.0, 0.12, '#f4ead8'); else put(x, BAL.floorY, BAL.depth - 0.1, 0.12, 1.0, 0.12, '#f4ead8'); }
+  K.block(0, 1.0, 0, 2 * half + 0.1, 0.14, 0.24, '#f4ead8');
+  for (const s of [-1, 1]) put(s * (end + half + 0.05) / 2, BAL.floorY + 1.0, BAL.depth - 0.1, end - half - 0.05, 0.14, 0.24, '#f4ead8');
   for (const s of [-1, 1]) put(s * BAL.width / 2, BAL.floorY + 1.0, BAL.depth / 2, 0.2, 0.14, BAL.depth, '#f4ead8');
-  return B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const out = B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const piece = new THREE.Group(); piece.name = 'balcony_break'; piece.add(K.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))); piece.rotation.order = 'YXZ'; piece.rotation.y = hd;
+  piece.position.set(d.x + Math.sin(hd) * (BAL.depth - 0.1), BAL.floorY, d.z + Math.cos(hd) * (BAL.depth - 0.1)); out.add(piece);
+  out.userData.piece = piece; return out;
 }
 
 /**
@@ -154,7 +160,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
     const key = pl.id, role = roleOf.get(key) ?? 'shell';
     { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading, width: d.width ?? 1.4 }); } // the street door, game metres, heading = outward
     if (role === 'residence') {
-      const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; const way = openBalconyDoor(g, built.door, C.balcony.floorY, bl.spec.footprint); g.add(way.frame, way.recess, way.flank); info.balconyDoor = way; // its own group: the house fades when it is in the way, the floor you stand on does not
+      const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; info.balconyPiece = bg.userData.piece; info.balconyBase = bl.y; const way = openBalconyDoor(g, built.door, C.balcony.floorY, bl.spec.footprint); g.add(way.frame, way.recess, way.flank); info.balconyDoor = way; // its own group: the house fades when it is in the way, the floor you stand on does not
       const d = built.door, nx = Math.sin(d.heading), nz = Math.cos(d.heading), wx = bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading), wz = bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading);
       const hd = d.heading + bl.heading, ox = Math.sin(hd), oz = Math.cos(hd);
       info.balconySpot = { x: wx - off + ox * C.balcony.depth / 2, z: wz - off + oz * C.balcony.depth / 2, y: C.balcony.floorY, heading: hd };

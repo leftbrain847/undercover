@@ -627,6 +627,7 @@
   {
    "id": "balcony_rail",
    "room": "balcony",
+   "lands": { "place": "hill", "out": 3.3, "side": 0 },
    "event": "lean",
    "victims": [
     "general"

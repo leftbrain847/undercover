@@ -252,14 +252,14 @@ export function createCrowd(scene, C = PEOPLE) {
         f = { root, x: p.x, z: p.z, h: p.heading, phase: (hashId(p.id) % 100) / 37 };
         figs.set(p.id, f); scene.add(root);
       }
-      const k = Math.min(1, dt * C.ease);
+      const k = p.snap ? 1 : Math.min(1, dt * C.ease); // snap: someone an accident is throwing about
       f.x += (p.x - f.x) * k; f.z += (p.z - f.z) * k;
       let dh = p.heading - f.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); f.h += dh * k;
       const d = Math.hypot(f.x - eye.x, f.z - eye.z), visible = !p.hidden && d < C.hideBeyond;
       f.root.visible = visible;
       if (!visible) continue;
       stats.drawn++;
-      f.root.position.set(f.x, p.y ?? 0, f.z); f.root.rotation.y = f.h;
+      f.root.position.set(f.x, p.y ?? 0, f.z); f.root.rotation.set(p.pitch ?? 0, f.h, p.roll ?? 0, 'YXZ');
       const col = C.wary.on && p.alive && p.conscious ? waryColor(p.suspicion ?? 0, C.wary) : null; // the game turns this off: stage.js draws its own marker (3D_engine overhead.js)
       if (col && !f.wary) { f.wary = waryMark(); f.wary.position.y = C.wary.height; f.root.add(f.wary); }
       if (f.wary) { f.wary.visible = !!col; if (col) { for (const m of f.wary.children) m.material = waryMat(col); f.wary.rotation.y = -f.h + t * 2; } }
