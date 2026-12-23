@@ -12,22 +12,53 @@ export const PAYOFF = {
   bars: 0.075,           // the letterbox: each bar, share of the screen's height
   // per accident. anchor: what camera and look are measured from, as [right, up, out]:
   //   'door'  the building's street door (out: into the street)    'room' a drawn room's own frame    'line' half way from a town object to the victims (out: toward them)
-  // room: the sim room the view is in (null: outdoors). stream: what must be built to show it. fit: m of margin, pulls the camera sideways until the whole line is on screen.
+  // room: the sim room the view is in (null: outdoors). stream: what must be built to show it.
+  // A shot is one view ({ camera, look, fov }) or a list of cuts, each { seconds, camera, look, fov, to: { camera, look, fov }, slow } eased from start to
+  // `to`. follow: 'victim' (or a person's id): `look` is measured from that body as it is drawn, so a fall is tracked. ride: the same for `camera`.
+  // fit (one view only): m of margin, pulls the camera sideways until the whole line is on screen.
   shots: {
-    balcony_rail: { anchor: 'door', place: 'hill', room: null, camera: [0.9, 0.6, 9.6], look: [0.1, 2.3, 2.3], fov: 58 },
+    balcony_rail: { anchor: 'door', place: 'hill', room: null, cuts: [
+      // close, just outside the rail and a little under him: the cigar, and the rail going
+      { seconds: 1, camera: [1.2, 5.45, 4.5], look: [0.05, 6.05, 1.55], fov: 44, to: { camera: [0.95, 5.3, 4.0], look: [0, 6.1, 1.6] } },
+      // low in the street: down he comes, toward you, and the door guard sees it
+      { seconds: 2, camera: [0.7, 0.45, 6.7], follow: 'victim', look: [0, 0.1, 0], fov: 46, to: { follow: null, look: [0.1, 1.35, 2.6], camera: [0.8, 0.8, 8.2], fov: 56 } },
+    ] },
     chandelier: { anchor: 'room', key: 'dining', room: 'dining_room', stream: ['room:dining', 'room:hall', 'baked:dining'], need: 'room:dining', camera: [0.9, 1.75, 2.7], look: [0, 1.45, -1.3], fov: 60 },
     cannon: { anchor: 'line', object: 'salute_cannon', room: null, camera: [9, 2.3, -1.2], look: [0, 1.1, 0], fov: 50, fit: 1.2 },
   },
+  body: { middle: 0.9, lying: 0.3 }, // m up a drawn body that a following view looks at: standing or in the air, and down
 };
+
+/** A shot's cuts: a one-view entry is one cut as long as C.seconds. */
+export function cutsOf(id, C = PAYOFF) { const q = C.shots[id]; return q.cuts ?? [{ ...q, seconds: C.seconds }]; }
+export const shotLength = (id, C = PAYOFF) => cutsOf(id, C).reduce((s, c) => s + c.seconds, 0);
+/** Which cut is on at t seconds into the shot, and how far through it (0..1). */
+export function cutAt(id, t, C = PAYOFF) { const cuts = cutsOf(id, C); let from = 0; for (let i = 0; ; i++) { const c = cuts[i]; if (i === cuts.length - 1 || t < from + c.seconds) return { cut: c, i, u: Math.max(0, Math.min(1, (t - from) / c.seconds)) }; from += c.seconds; } }
+/** The animation's age at t seconds into the shot (each cut may run at its own speed). */
+export function shotAge(id, t, C = PAYOFF) { let from = 0, age = 0; for (const c of cutsOf(id, C)) { age += Math.max(0, Math.min(c.seconds, t - from)) * (c.slow ?? C.slow); from += c.seconds; } return age; }
+/** The point of a drawn body a view follows. */
+export function bodyPoint(p, C = PAYOFF) {
+  const up = p.standing === false && !p.air ? C.body.lying : C.body.middle, pitch = p.pitch ?? 0, h = p.heading ?? 0;
+  return { x: p.x + Math.sin(h) * Math.sin(pitch) * up, y: (p.y ?? 0) + Math.cos(pitch) * up, z: p.z + Math.cos(h) * Math.sin(pitch) * up };
+}
 
 /** A spot in an anchor's frame ([right, up, out] from { x, y, z, heading }) in the world: [x, y, z]. */
 export function inFrame(a, [right, up, out]) { const s = Math.sin(a.heading), c = Math.cos(a.heading); return [a.x + c * right + s * out, a.y + up, a.z - s * right + c * out]; }
 
-/** The camera for a shot: { pos, at, fov }. anchor: { x, y, z, heading, span? }; aspect: the screen's width / height. */
-export function shotCamera(id, anchor, aspect = 0.5, C = PAYOFF) {
-  const q = C.shots[id]; let [right, up, out] = q.camera;
-  if (q.fit != null && anchor.span) right = Math.sign(right || 1) * Math.max(Math.abs(right), (anchor.span / 2 + q.fit) / (Math.tan((q.fov * Math.PI) / 360) * aspect));
-  return { pos: inFrame(anchor, [right, up, out]), at: inFrame(anchor, q.look), fov: q.fov };
+/**
+ * The camera for a shot at t seconds: { pos, at, fov, cut }. anchor: { x, y, z, heading, span? }; aspect: the screen's width / height;
+ * find(who): the point of a followed body now ({ x, y, z }) or null, then that view is measured from the anchor.
+ */
+export function shotCamera(id, anchor, aspect = 0.5, C = PAYOFF, t = 0, find = null) {
+  const { cut, i, u } = cutAt(id, t, C), k = u * u * (3 - 2 * u);
+  const view = (v) => {
+    let [right, up, out] = v.camera;
+    if (v.fit != null && anchor.span) right = Math.sign(right || 1) * Math.max(Math.abs(right), (anchor.span / 2 + v.fit) / (Math.tan((v.fov * Math.PI) / 360) * aspect));
+    const from = (who, offset) => { const b = who ? find?.(who) : null; return inFrame(b ? { ...anchor, x: b.x, y: b.y, z: b.z } : anchor, offset); };
+    return { pos: from(v.ride, [right, up, out]), at: from(v.follow, v.look), fov: v.fov };
+  };
+  const a = view(cut), b = cut.to ? view({ ...cut, ...cut.to }) : a, mix = (p, q) => p.map((n, j) => n + (q[j] - n) * k);
+  return { pos: mix(a.pos, b.pos), at: mix(a.at, b.at), fov: a.fov + (b.fov - a.fov) * k, cut: i };
 }
 
 /**
@@ -68,7 +99,7 @@ export function createPayoff({ sim, enabled = () => true, ready = () => true, pi
     skip: end,
     /** dt: game seconds for the sim (already at the game's speed); realDt: seconds on the clock. */
     tick(dt, realDt = dt) {
-      if (shot) { shot.t += realDt; if (shot.t < C.seconds) return held(); end(); return held(); }
+      if (shot) { shot.t += realDt; if (shot.t < shotLength(shot.id, C)) return held(); end(); return held(); }
       const s = sim.tick(dt), fresh = (s.sprung ?? []).filter((id) => !seen.has(id));
       seen.clear(); for (const id of s.sprung ?? []) seen.add(id); // a rewind takes it back out, and it can play again
       const id = fresh.find((k) => C.shots[k] && s.felled?.[k]?.length); // somebody has to be under it: a miss gets none

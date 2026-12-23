@@ -39,7 +39,7 @@ import { RIDERS } from './people_bytes.js';
 import { createTitle, nearReady, TITLE } from './title.js';
 import { createFalls, poseFalls } from './falls.js';
 import { createFallsFx } from './falls_fx.js';
-import { createPayoff, createPayoffSwitch, createPayoffScreen, shotAnchor, shotCamera, viewFrom, PAYOFF } from './payoff.js';
+import { createPayoff, createPayoffSwitch, createPayoffScreen, shotAnchor, shotCamera, shotAge, bodyPoint, viewFrom, PAYOFF } from './payoff.js';
 import { createKeeper, rememberPictures } from './pictures.js';
 import { aheadOf, workerFile } from './assets.js';
 import { PEOPLE_BYTES } from './people_bytes.js';
@@ -214,7 +214,7 @@ const payoff = createPayoff({ sim, enabled: () => payoffSwitch.on && !view, onEn
   pin: (ids, on) => { for (const id of ids) streaming?.S.pin(id, on ? 0 : null); } });
 const payoffScreen = createPayoffScreen(() => payoff.skip());
 const shotWorld = { door: (k) => stage.doorOf(k === 'hill' ? 'hall' : k), room: (k) => interiors.frame(k), object: (id) => town.objects.find((o) => o.id === id), ground: town.surfaceY };
-let lastShot = null;
+let lastShot = null, lastT = 0, shotBodies = new Map(); // the shot's clock a frame ago, and the drawn bodies a view may follow
 const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
 const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds && !payoff.shot) { if (a.type === 'pass' || a.type === 'enter') enterYaw = true; sim.act(a); } }, onTap: (x, y) => { if (!payoff.shot) shootAt(x, y); }, yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
 const pauseSheet = createPause(hud, { info: () => sim.state, controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
@@ -312,9 +312,10 @@ renderer.setAnimationLoop((now) => {
   const T0 = performance.now();
   const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : payoff.tick(playing ? dt * speed : 0, dt); // paused, or in a payoff shot: the sim isn't ticked
   // in a shot everything below is drawn from the victim (v) in slow motion; the player's own view state is left as it was
-  const shot = payoff.shot, cut = (shot?.id ?? null) !== lastShot, adt = shot ? dt * PAYOFF.slow : dt; lastShot = shot?.id ?? null; payoffScreen.show(!!shot && !paused);
+  const shot = payoff.shot, cut = (shot?.id ?? null) !== lastShot; if (cut) { lastT = 0; shotBodies = new Map(); } const adt = shot ? Math.max(0, shotAge(shot.id, shot.t) - shotAge(shot.id, lastT)) : dt; lastShot = shot?.id ?? null; lastT = shot?.t ?? 0; payoffScreen.show(!!shot && !paused); // in a shot everyone moves by the shot's clock
   const anchor = shot ? shotAnchor(shot.id, shotWorld, shot.felled) : null, v = shot ? viewFrom(s, shot.id, anchor) : s;
-  if (shot) { const c = shotCamera(shot.id, anchor, camera.aspect); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.position.set(...c.pos); camera.lookAt(...c.at); if (cut) for (const S of [see.town, ...see.rooms.made.values()]) for (const o of S.obj.values()) setOpacity(o, 1); }
+  const aim = () => { const c = shotCamera(shot.id, anchor, camera.aspect, PAYOFF, shot.t, (who) => shotBodies.get(who === 'victim' ? shot.felled[0].id : who)); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.position.set(...c.pos); camera.lookAt(...c.at); };
+  if (shot) { aim(); if (cut) for (const S of [see.town, ...see.rooms.made.values()]) for (const o of S.obj.values()) setOpacity(o, 1); }
   else if (cut) { camera.fov = RENDER.fov; camera.updateProjectionMatrix(); see.st = null; }
   const T1 = performance.now();
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
@@ -354,8 +355,9 @@ renderer.setAnimationLoop((now) => {
   const all = townsfolk.people(now / 1000, sc.interior ? null : me), out = outdoor?.frame(paused || !ready ? 0 : adt, { eye: camera.position, view: at3, people: [...(sc.interior ? [] : [me]), ...lastPeople.filter((p) => !p.room && !p.act)] }) ?? { riders: [], body: [] }, strollers = (streaming ? streaming.walkers(outdoor ? [...all, ...outdoor.waiting()] : all, at3).filter((p) => !p.act) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : [...strollers, ...out.body])], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : adt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || p.id.startsWith('carriage_') || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0).filter((p) => !p.id.startsWith('carriage_')), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); if (!shot) heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  for (const e of falls.update(s, paused ? 0 : dt, shot && { id: shot.id, age: shot.t * PAYOFF.slow })) stage.bang.play(e.kind, { distance: Math.hypot(town3d.info.balconySpot.x - me.x, town3d.info.balconySpot.z - me.z) });
+  for (const e of falls.update(s, paused ? 0 : dt, shot && { id: shot.id, age: shotAge(shot.id, shot.t) })) stage.bang.play(e.kind, { distance: Math.hypot(town3d.info.balconySpot.x - me.x, town3d.info.balconySpot.z - me.z) });
   const fallen = poseFalls(hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, ...beyond.map((p) => withGun(p, s, now)), ...out.riders, mine], me, !!sc.interior), s, falls, { balcony: town3d.info.balconySpot, half: TOWN3D.balcony.depth / 2, ground: town.surfaceY }), everyone = fallen.people; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  if (shot) { shotBodies = new Map(everyone.map((p) => [p.id, bodyPoint(p)])); aim(); } // followed bodies: where they are drawn this frame
   crowd.sync(everyone, camera.position, cut ? 10 : adt, now / 1000); // cut: stand-ins are where they belong at once
   const T2 = performance.now();
   if (realCrowd) {
