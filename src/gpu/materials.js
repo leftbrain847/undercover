@@ -10,6 +10,9 @@ import { jointSkinning } from './joints.js';
 /** Sends a mesh's numbers to the GPU at every draw. */
 class FullRefresh extends NodeMaterialObserver { needsRefresh(o, f) { super.needsRefresh(o, f); return RenderObjectRefreshType.FULL; } }
 
+/** Looks whose own numbers never change once made: three.js sees everything else that can (a picture, a colour), so they are only sent again when something did. */
+const STILL = new Set(['weather', 'props']);
+
 const far = new Vector4(0, 1, 0, 1e6);
 /** The planes that cut a room's near wall away (rooms.js view): WebGPU has no planes on a material, so each is a test in the shader. */
 function cut(m, material) {
@@ -30,7 +33,7 @@ export class GameLibrary extends StandardNodeLibrary {
     this.made.set(kinds.join('+') || material.type, (this.made.get(kinds.join('+') || material.type) ?? 0) + 1);
     this.output.finish(m, { tone: material.toneMapped !== false && !shader, screen: true, fog: material.fog !== false });
     cut(m, material);
-    if (ports.length || material.clippingPlanes?.length) m.setupObserver = (b) => new FullRefresh(b); // its numbers can change without three.js seeing it
+    if (kinds.some((k) => !STILL.has(k)) || material.clippingPlanes?.length) m.setupObserver = (b) => new FullRefresh(b); // its numbers can change without three.js seeing it
     const place = m.setupPosition; m.setupPosition = function (b) { // the bones the engine's way, then whatever else moves a corner
       const { object, geometry } = b; if (!object.isSkinnedMesh || !geometry.attributes.jointAt) return place.call(this, b); if (this.beforeBones) this.beforeBones(b);
       jointSkinning(object, geometry); if (this.afterBones) this.afterBones(b); return positionLocal; };

@@ -44,12 +44,12 @@ class Renderer extends WebGPURenderer {
   }
   /**
    * Make the shaders of everything under an object, whether or not it shows from here (WebGL's compile() does not look at that either). One call after another:
-   * three.js keeps the state of only one at a time. What is under the object is noted at once, since callers put things back as soon as this returns.
+   * three.js keeps the state of only one at a time. A cloud of points gets its squares when its turn comes: title.js takes an object's children away while it calls. What is under the object is noted at once, since callers put things back as soon as this returns.
    */
   compileAsync(object, camera, scene = null) {
-    const list = []; quadsUnder(object); object.traverse((o) => { if (o.material && o.geometry && !o.isPoints && !empty(o.geometry)) list.push(o); }); object.updateWorldMatrix(true, true);
+    const list = [], clouds = []; object.traverse((o) => { if (o.isPoints) clouds.push(o); else if (o.material && o.geometry && !empty(o.geometry)) list.push(o); }); object.updateWorldMatrix(true, true);
     const job = { done: false, isReady: () => job.done, getUniforms() {}, getAttributes() {} }, end = () => { job.done = true; this._jobs.splice(this._jobs.indexOf(job), 1); }; this._jobs.push(job);
-    const p = this._line.then(() => this._make(list, camera, scene)); this._line = p.catch(() => {}); p.then(end, end); return p;
+    const p = this._line.then(() => { for (const p of clouds) { quadsUnder(p); list.push(...p.children.filter((q) => q.userData.quads)); } return this._make(list, camera, scene); }); this._line = p.catch(() => {}); p.then(end, end); return p;
   }
   _make(list, camera, scene) {
     const lot = new Group(), was = list.map((o) => [o, o.children, o.visible, o.frustumCulled, o.layers.mask]); lot.matrixWorldAutoUpdate = false; lot.children = list;
