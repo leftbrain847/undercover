@@ -17,6 +17,8 @@ import medium from '../../vendor/3d_engine/kits/football/assets/players/skin_med
 import normal from '../../vendor/3d_engine/kits/football/assets/players/skin_normal.webp?bytes';
 import { bufferOf } from './assets.js';
 import { outfitOf, BODY, UNDERWEAR } from './outfits3d.js';
+import { createSewn, SEWN, isSewn } from './sewn.js';
+import { CLOTHES_BYTES } from './clothes_bytes.js';
 import { createGearWorker } from '../../vendor/3d_engine/gear_worker.js';
 import { startleFace } from './startle.js';
 import { motionFor, styled, scriptedActions, skinFor } from './uniform_map.js';
@@ -77,6 +79,7 @@ export async function loadFigures() {
   let worker = null; if (WORKER) try { worker = new Worker(new URL(WORKER, document.baseURI), { type: 'module' }); worker.postMessage({ files }); } catch (e) { console.warn('no clothes worker, fitting on the page', e); worker = null; } // it starts on its own copy while the page reads its
   const [assets, football] = await Promise.all([readFigureAssets({ body: 'players/body.gltf', read: async (p) => files[p.replace(/^\.\//, '')] ?? read(p), skins: { [CROWD_SKIN.base]: await skinOf(medium) }, normal: await skinOf(normal) }), readMotionLibrary('players/motions.gltf', footballMotionTable(motionsMeta), { read })]);
   kit.assets = assets; kit.gear = createGearWorker(worker, assets, { device: FIG3D.device });
+  kit.sewn = createSewn(assets, CLOTHES_BYTES, bufferOf); kit.inSewn = new Set(); // who wears sewn clothes by now (streaming.js brings them)
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
   kit.lib = withGaitStyles(withGaits(withStandMoves(withGunMoves(withMoves(football, assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too; the gaits last, they take over stand, walk and run
   kit.acts = actLoader(kit.lib, assets.skeleton, GAME_ACTS); kit.lib = kit.acts.lib; // what people do with their hands (acting.js), worked out one at a time once the game is running (sync)
@@ -95,6 +98,22 @@ function outfitFor(kit, key) {
   if (!kit.outfits.has(key)) { kit.outfits.set(key, outfitOf(key)); kit.teams.set(key, teamCache()); }
   return kit.outfits.get(key);
 }
+/** What the clothes worker calls an outfit. */
+const gearId = (kit, key) => (kit.inSewn?.has(key) ? SEWN.id + key : key);
+
+/**
+ * Sewn clothes for an outfit key, in steps for stream.js. What the middle level's load leaves behind is an outfit nobody wears yet; the
+ * steps fit it (in the worker), put it on a body off screen and send that to the GPU; only the last one makes it what the key means, and
+ * sync() then changes whoever wears it, one person a frame. prime(get): the steps that ready an object (prime.js).
+ */
+export function sewnJobs(kit, key, prime) {
+  const outfit = kit.sewn.outfit(key, outfitOf(key)), team = teamCache(); let fig = null;
+  const fit = (k) => () => kit.gear.want(outfit, SEWN.id + key, k, BODY);
+  return [fit(1), fit(2), () => { fig = makeFigure(kit.assets, { spec: BODY, ...skinFor(key), outfit, team, device: FIG3D.device, lazyLevels: true, level: 1 }); }, ...prime(() => fig.root), () => { fig.dispose(); kit.outfits.set(key, outfit); kit.teams.set(key, team); kit.inSewn.add(key); return key; }];
+}
+/** The steps for its near level, once loaded: fitted in the worker, its maps sent up one at a time. send(texture): to the GPU. */
+export function sewnNearJobs(kit, key, send) { return [() => kit.gear.want(outfitFor(kit, key), SEWN.id + key, 0, BODY), ...kit.sewn.maps(key).map((t) => () => send(t)), () => key]; }
+export { isSewn };
 
 /**
  * Real bodies for everyone in an outfit the engine has, with 3D_engine's crowd rules (crowd.js): detail by how big each
@@ -122,7 +141,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     fig.root.position.y = fig.ground;
     holder.add(fig.root); holder.visible = false; scene.add(holder);
     stats.built++;
-    const r = { holder, fig, motion: createMotion(fig, kit.lib, { facing: false }), outfit: p.outfit, action: null, level };
+    const r = { holder, fig, motion: createMotion(fig, kit.lib, { facing: false }), outfit: p.outfit, clad: outfit, action: null, level };
     comb(r, p); if (C.sling[p.id]) r.sling = wearSling(fig, C.sling[p.id]); return r;
   }
   /** Hair for an uncovered head; a cap gets the short crop under it. */
@@ -141,7 +160,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   }
   const comesDressed = (p) => !!p.person && !!kit.dressed?.people.has(p.person), wanted = (p) => !p.hidden && (comesDressed(p) || !!outfitFor(kit, p.outfit));
   /** Are the clothes for level k made? If not, ask the worker (true without one: the page builds them, as it always did). */
-  const fitted = (p, k) => { if (comesDressed(p) || !kit.gear?.alive) return true; const o = outfitFor(kit, p.outfit); if (!o || kit.gear.has(o, k, BODY)) return true; kit.gear.want(o, p.outfit, k, BODY); return false; };
+  const fitted = (p, k) => { if (comesDressed(p)) return true; const o = outfitFor(kit, p.outfit), near = k === 0 && kit.inSewn?.has(p.outfit); if (near && !kit.sewn.hasNear(p.outfit)) return !!o && kit.gear?.has(o, 0, BODY); /* its near level is on its way (streaming.js) */ if (!kit.gear?.alive || !o || kit.gear.has(o, k, BODY)) return true; kit.gear.want(o, gearId(kit, p.outfit), k, BODY); return false; };
   const asks = [], levels = []; let actWait = 0, handed = 0; const heldMats = {};
   /** What his act has him hold, in fingers that close round it: near bodies only (the far ones' hands are a few pixels). */
   function grasp(r, name) {
@@ -164,13 +183,13 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     },
     clear() { for (const id of [...live.keys()]) drop(id); },
     sync(people, standIns, eye, dt, hash, fov = 55) {
-      clock += dt; handed = 0; if (kit.acts && --actWait <= 0) actWait = kit.acts.step(0) ? 2 : 1e9; // one act every few frames until they are all here
+      clock += dt; handed = 0; let changed = 0; if (kit.acts && --actWait <= 0) actWait = kit.acts.step(0) ? 2 : 1e9; // one act every few frames until they are all here
       for (const [id, r] of live) {
         const p = people.find((q) => q.id === id);
         if (p && p.outfit !== r.outfit && fitted(p, r.level ?? 1)) { // take_outfit: the same body changes clothes (3D_engine fig.setOutfit), else rebuilt
           const next = outfitFor(kit, p.outfit);
-          if (next && r.fig.setOutfit) { r.fig.setOutfit(next, { team: kit.teams.get(p.outfit) }); r.outfit = p.outfit; r.level = r.fig.level ?? r.level; comb(r, p); } else drop(id);
-        }
+          if (next && r.fig.setOutfit) { r.fig.setOutfit(next, { team: kit.teams.get(p.outfit) }); r.outfit = p.outfit; r.clad = next; r.level = r.fig.level ?? r.level; comb(r, p); } else drop(id);
+        } else if (p && !r.dressed && r.clad !== kit.outfits.get(p.outfit) && r.outfit === p.outfit && !changed && fitted(p, r.level ?? 1)) { changed = 1; const next = outfitFor(kit, p.outfit); r.fig.setOutfit(next, { team: kit.teams.get(p.outfit) }); r.clad = next; r.level = r.fig.level ?? r.level; } // his sewn clothes are here
         r.holder.visible = false; if (r.gun && !r.gun.stowed) r.gun.object.visible = false;
       }
       const cands = people.filter((p) => wanted(p) && standIns.get(p.id));

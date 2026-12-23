@@ -4,6 +4,7 @@ import { createStreamer } from '../../vendor/3d_engine/stream.js';
 import { primeJobs } from '../../vendor/3d_engine/prime.js';
 import { fineArt, fineJobs, furnishAsk, fineSurfaces, hallJobs, surfaceTexture, unwear, wear } from './fine_rooms.js';
 import { bytesOf } from './assets.js';
+import { SEWN } from './sewn.js';
 import { TOWN_ROOMS } from '../town/town_rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
 
@@ -25,7 +26,8 @@ export function createShelf(THREE, bytes, decode = pictureOf) {
 }
 export async function pictureOf(asset) { return createImageBitmap(new Blob([await bytesOf(asset)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); }
 
-export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, C = STREAMING }) {
+/** sewn: { jobs(kit, key, prime), near(kit, key, send) } from figures3d.js (passed in, so tests of this file need no bodies). */
+export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, sewn = null, C = STREAMING }) {
   const S = createStreamer({ device: C.device, onError: (id, k, e) => console.warn(`stream ${id} failed`, e) }), here = new Set(), shown = new Set(); const failed = !kit?.dressed;
   for (const k of interiors.keys) { const near = TOWN_ROOMS[k] ? C.other.near : C.room.near;
     const d = doorOf(k); if (!d) continue; const g = () => interiors.groups[k];
@@ -45,6 +47,13 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
     at.set(name, { x: 1e6, z: 1e6 });
     S.add({ id: `folk:${name}`, x: 0, z: 0, near: C.folk.near, at: () => at.get(name), levels: [{ load: () => kit.person(name), jobs: () => [...primeJobs(renderer, () => kit.dressed.people.get(name).scene, scene, camera), () => { here.add(name); return name; }] }] });
   }
+  const wearing = new Map(), close = new Set(); if (kit?.sewn && sewn) for (const key of Object.keys(SEWN.sets)) { // sewn clothes, when someone near wears them
+    wearing.set(key, { x: 1e6, z: 1e6 });
+    S.add({ id: `sewn:${key}`, x: 0, z: 0, near: SEWN.near, priority: key === SEWN.first ? 20 : 1, at: () => wearing.get(key), levels: [
+      { load: () => kit.sewn.load(key), jobs: () => sewn.jobs(kit, key, (get) => primeJobs(renderer, get, scene, camera)) },
+      ...(kit.sewn.fine(key) ? [{ near: SEWN.close, load: () => kit.sewn.load(key, { near: true }), jobs: () => [() => { close.add(key); }, ...sewn.near(kit, key, (t) => renderer.initTexture(t))], free: () => { close.delete(key); kit.sewn.unload(key, [...close]); } }] : []),
+    ] });
+  }
   const away = (p, v) => { const dx = p.x - v.x, dz = p.z - v.z; return Math.hypot(dx, dz) > C.folk.showFrom || dx * v.dirX + dz * v.dirZ < 0; };
   return {
     S,
@@ -56,6 +65,8 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
       for (const p of people) { const a = at.get(p.person); if (a && Math.hypot(p.x - v.x, p.z - v.z) < Math.hypot(a.x - v.x, a.z - v.z)) { a.x = p.x; a.z = p.z; } }
       walkers = people.filter((p) => { if (shown.has(p.id)) return true; if (!here.has(p.person) || !away(p, v)) return false; shown.add(p.id); return true; }); return walkers;
     },
+    /** Who wears what now, and where: whose clothes come first. */
+    wearers(people, v) { for (const a of wearing.values()) a.x = a.z = 1e6; for (const p of people) { const a = wearing.get(p.outfit); if (a && !p.boarded && !p.escaped && Math.hypot(p.x - v.x, p.z - v.z) < Math.hypot(a.x - v.x, a.z - v.z)) { a.x = p.x; a.z = p.z; } } },
     update(v, dt) { S.update(v, dt); },
     /** is this townsperson's body here? */
     has: (person) => here.has(person),
