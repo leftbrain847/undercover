@@ -34,7 +34,7 @@ The fit standard is the blue shirt and jeans (`casualOutfit`). Known fault: a sl
 
 ## Lane PL: places and things (3D_engine)
 Your files: `kits/street_1924/`, `kits/1924/props.js`, `kits/1924/period_furniture.js`, and a new kit `kits/base_1920s/` for tonight's items.
-Every item: a name, footprint, solid or not, spots and verbs where people use it (sit, open, hide), three detail levels, and a CATALOG entry. The old 400-triangle budget and its test stay for the old props; the new kit has its own.
+Every item: a name, footprint, solid or not, spots and verbs where people use it (sit, open, hide), a near level that loads on demand plus middle and far levels, and a CATALOG entry. The old 400-triangle budget and its test stay for the old props; the new kit has its own.
 
 - [ ] PL1 **The pipeline:** one way to go from a detailed shape to a small game mesh with baked maps and shared texture sheets, compressed with what three.js already ships. Prove it on five very different items, then use it for everything.
 - [ ] PL2 **Horse and carriage, up to standard.** The horse is a low-poly download today. Correct anatomy and muscle, mane and tail, tack and harness, walk, trot and idle with grounded hooves, ear and tail movement. Carriage: wood, iron tyres, springs, upholstery, lamps, reins that connect.
@@ -54,7 +54,7 @@ Every item: a name, footprint, solid or not, spots and verbs where people use it
 Your files: all of undercover except these run files; in 3D_engine `src/interiors.js`, `src/interior_walk.js`, `src/town_walk.js`, `kits/1924/interiors.js`, `kits/1924/regime_rooms.js`, new loading modules. Engine PRs also use the `uc-` prefix.
 
 - [ ] UC1 **Measure first:** bytes and time to first playable frame, draws, triangles and memory by scene. Write the numbers down so every later change is compared with them.
-- [ ] UC2 **Split loading:** a test build that is not one file. The town and nearby people load first; each room, outfit and motion set streams in before you reach it, off the main thread, with materials compiled ahead. First view target: at most 5 MB over the network. No hitch at a door. The one-file build keeps working for the public copy, unchanged tonight.
+- [ ] UC2 **Split loading:** a test build that is not one file. The town and nearby people load first; each room, outfit and motion set streams in before you reach it, off the main thread, with materials compiled ahead. Start-up: aim for 5 seconds, 10 at most. A streaming manager in the engine picks each thing's level by its size on screen, loads near levels on approach or zoom, and unloads what is off screen or far, under a memory budget. No hitch at a door or on a zoom. The one-file build keeps working for the public copy, unchanged tonight.
 - [ ] UC3 **Real stairs.** Today "Up to the balcony" is a teleport and the walk grid has one floor. Give the engine walkable stairs and more than one floor, then rebuild the general's house: hall and kitchen below; dining room, quarters and balcony above. Guards, staff and the general use the stairs on their schedules. The general eats and smokes upstairs. If an existing test expects the old layout, put that change in its own held PR and stack on it.
 - [ ] UC4 **Light and finish within the phone budget:** contact shadows, baked room light, window light, warm lamps, smooth edges, colour grading.
 - [ ] UC5 **Bring lanes in** as they merge: re-vendor about every two hours from a green engine main; swap in new gaits, outfits, props and vehicles.

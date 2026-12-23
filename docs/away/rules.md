@@ -11,8 +11,13 @@ Load the away-run skill. J is back between 9:00 and 10:00 ET on 2026-12-23. Lane
 - Push at least every 45 minutes, even if it is a draft PR.
 - Images are for judging, not for the repo: keep renders in your scratch folder.
 
-## The quality bar
-J's words: PS5 or better, loads in 4 to 5 seconds, no lag in game, no PS2 graphics. A phone browser cannot match a PS5, so the bar is the best look an iPhone 14 Plus holds smoothly. Never claim more than that.
+## The quality bar (J, 01:31: "ps5 quality required. Make it work.")
+J points at Call of Duty Mobile as the reference for what a phone can do.
+- **At game distance on an iPhone 14 Plus: Call of Duty Mobile or better.** Up close: the most detail the phone can show, loaded only then.
+- **Detail on demand.** Every person, outfit, item and room has a near level that streams in by screen size (walking up, zooming, first person) and unloads after. Off-screen and far things need not stay drawn or loaded.
+- **Smoothness is non-negotiable.** A late near level shows the middle level, never a stall. Streaming is spread over frames and decoded off the main thread.
+- **Only the one-time start-up may give:** aim for 5 seconds, 10 at most.
+- Say what a thing looks like, never "PS5 quality", unless a side-by-side backs it.
 - **Look at everything.** Render each item near, at game distance and in motion, in the game's light, and open the picture. An item nobody has looked at is not done.
 - **Second pair of eyes.** Before a batch merges, a fresh agent that did not build it scores each render from 1 to 5 against period photo knowledge: shape and proportion, material, edges, period, and how it reads at game distance. Anything under 4 is rebuilt once. Still under 4: merge only if it beats what is there now, and list it by name in questions_for_j.md as below the bar.
 - **What makes it look old:** flat shading, hard unbevelled edges, one flat colour, no contact shadow, faceted cylinders, stiff cloth, mitten hands. Fix these first: smooth normals with bevels, baked detail and shading maps, real roughness and metal values, wear where hands and feet touch.
@@ -20,7 +25,7 @@ J's words: PS5 or better, loads in 4 to 5 seconds, no lag in game, no PS2 graphi
 
 ## Size and speed
 - Detail goes in baked maps, not triangles. Share a few texture sheets and materials across many items.
-- Three levels of detail for anything over 1,500 triangles.
+- A near level on demand, plus middle and far levels, for anything a player can walk up to. Texture size follows the level too.
 - Nothing is allocated per frame, and nothing compiles or decodes in the middle of play.
 - Each lane sets its own budget numbers in a config object with a test. New budgets are for new kits: existing budgets, thresholds and tests stay as they are.
 - This workspace renders in software. Its timings only compare before with after. Never report them as phone speed.
