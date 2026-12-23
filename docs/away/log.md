@@ -100,3 +100,4 @@ One line per merge: time (ET), repo and PR, what.
 07:38 | 3D_engine #281 | Base pieces: the study's chest of drawers without shading streaks (second pass).
 07:42 | 3D_engine #282 | Base pieces: feed sacks with printed cloth, MAÍZ with its accent (second pass).
 07:52 | PL waiting | 3D_engine #277 (street) and #280 (small kitchen things): second passes, red only on the memory check's own test. Not re-run; they wait for #264. #204's text corrected (14 of 215 items on main have moving parts, and the changed test passes on all of them); #213 brought up to date with main.
+07:58 | 3D_engine #285 | Second pass, staff: cuffs that fit the wrist, whole shoes from afar, no torn apron. Also repairs the white shirts' cuffs, which #276 had broken at the middle and far levels. Not re-scored. No new CL work until J has looked.
