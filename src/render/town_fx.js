@@ -1,6 +1,7 @@
 // Small reuse drop-ins on the town, from 3D_engine pieces: chimney smoke on a few roofs (motes.js smoke) and dust in the
 // jail (motes.js dust). Lantern, fountain, ropes and the garden path join here in their own PRs. No new gameplay: all of
 // it is scenery, and everything tunable is in TOWN_FX. Positions are in the game's metres (the town group's frame).
+import { boxUV } from '../../vendor/3d_engine/box_uv.js';
 import * as THREE from 'three';
 import { motesEmitter } from '../../vendor/3d_engine/motes.js';
 import { flame, setFlameState } from '../../vendor/3d_engine/flame.js';
@@ -109,7 +110,7 @@ export function buildLanterns(doors, C = TOWN_FX.lanterns) {
 }
 
 /** The fountain: a stone basin (four rim walls, a pedestal and a bowl in one merged mesh) with the engine's water in it. */
-export function buildFountain(objects, renderer, C = TOWN_FX.fountain) {
+export function buildFountain(objects, renderer, C = TOWN_FX.fountain, surfaces = null) {
   const o = objects.find((q) => q.id === C.id); if (!o) return null;
   const group = new THREE.Group(); group.name = 'fountain'; group.position.set(o.x, o.y ?? 0, o.z); group.rotation.y = o.heading;
   const B = createBuilder(), W = C.wall, hw = o.w / 2, hd = o.d / 2, P = C.pedestal;
@@ -117,8 +118,10 @@ export function buildFountain(objects, renderer, C = TOWN_FX.fountain) {
     B.block(0, 0, sgn * (hd - W.thick / 2), o.w, W.height, W.thick, W.color); B.block(0, W.height, sgn * (hd - W.thick / 2), o.w, W.capH, W.thick + 0.1, W.cap);
     B.block(sgn * (hw - W.thick / 2), 0, 0, W.thick, W.height, o.d - 2 * W.thick, W.color); B.block(sgn * (hw - W.thick / 2), W.height, 0, W.thick + 0.1, W.capH, o.d - 2 * W.thick, W.cap);
   }
-  B.cyl(0, 0, 0, P.r, P.r * 0.8, P.h, P.color, 10); B.cyl(0, P.h, 0, P.bowlR, P.r, P.bowlH, P.color, 12); B.cyl(0, P.h + P.bowlH, 0, P.spoutR, P.spoutR * 0.6, P.spoutH, P.color, 8);
-  group.add(B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+  // the turned middle: a foot, a waist, a wide thin bowl and a finial, one profile
+  const r = P.r, h = P.h, b = P.bowlR, y1 = h + P.bowlH, y2 = y1 + P.spoutH, prof = [[r * 1.5, 0], [r * 1.5, 0.1], [r * 1.2, 0.16], [r * 0.8, h * 0.45], [r * 0.72, h * 0.7], [r * 0.95, h * 0.92], [b * 0.6, h + P.bowlH * 0.25], [b * 0.93, h + P.bowlH * 0.72], [b, y1], [b * 0.96, y1 + 0.03], [b * 0.86, y1 - 0.02], [b * 0.3, y1 - P.bowlH * 0.3], [P.spoutR * 1.3, y1], [P.spoutR * 0.7, y1 + P.spoutH * 0.4], [P.spoutR * 1.25, y1 + P.spoutH * 0.62], [P.spoutR * 0.8, y1 + P.spoutH * 0.85], [0.001, y2]];
+  B.addGeo(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 28), P.color);
+  { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), q = B.mesh(m); if (surfaces) { boxUV(q.geometry, 2.6); surfaces.bind(m, 'concrete_floor_02', { tint: '#ffffff', gain: 1.5, slot: 'plaza_stone' }); } group.add(q); }
   const w = liquidSurface('water', { len: o.w - 2 * C.water.inset, wid: o.d - 2 * C.water.inset, seed: C.water.seed, renderer }); w.position.y = C.water.y; group.add(w);
   return { group, object: o };
 }

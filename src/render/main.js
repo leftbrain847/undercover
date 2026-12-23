@@ -12,7 +12,8 @@ import { makeTown } from '../town/world.js';
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createTownsfolk } from './townsfolk.js';
 import { createSpacing, createSlide } from './personal_space.js';
-import { createSurfaces } from './surfaces.js';
+import { createSurfaces, STREETS } from './surfaces.js';
+import { createContacts } from './contact.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people3d.js';
 import { loadFigures, createRealCrowd, FIG3D, LATER_HAIR } from './figures3d.js';
@@ -62,7 +63,7 @@ scene.add(sun, hemi);
 
 const town = makeTown();
 const sim = createSim({ seed: RENDER.seed, town, config: gameConfig(), start: startChoice() }); // first: the town's climb spot is built where the sim puts the entry
-const surfaces = createSurfaces(THREE, SURFACE_BYTES); // the street kit's textures decode after the first frame and swap in (surfaces.js)
+const surfaces = createSurfaces(THREE, SURFACE_BYTES, undefined, undefined, STREETS); // the street kit's textures decode after the first frame and swap in (surfaces.js)
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
 scene.add(town3d.group);
 const onGround = (list) => list.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })); // placed things carry the ground's height
@@ -72,7 +73,7 @@ const exitMarker = createExitMarker(); scene.add(exitMarker.group);
 const fx = buildFx(town3d.info.balconySpot); town3d.group.add(fx); // gate torches and the general's cigar (flame.js, motes.js)
 town3d.group.add(buildChimneys(town3d.info.buildings).group); // chimney smoke on a few roofs
 const doorLanterns = buildLanterns(town3d.info.doors).group; town3d.group.add(doorLanterns); // wall lanterns by the street doors
-town3d.group.add(buildFountain(onGround(town.objects), renderer).group); // the plaza fountain (liquid.js water)
+town3d.group.add(buildFountain(onGround(town.objects), renderer, undefined, surfaces).group); // the plaza fountain (liquid.js water)
 town3d.group.add(buildLines(onGround(town.objects), town3d.info.gate).group); // washing lines in the yards, bunting over the gate (whip_rope.js)
 const streetKit = createStreetKit(THREE, { THREE, SkeletonUtils, mergeGeometries, mergeVertices }, STREET_BYTES, onGround(town.objects)); town3d.group.add(streetKit.group); let streetReady = false; streetKit.ready.then(() => { streetReady = true; }); // lamps, benches, bins, crates, drums, stoves and parked horse carts (street kit); they decode after the first frame
 town3d.group.add(buildPath(town3d.info.doors, town.surfaceY).group); // the residence's stepping-stone garden path (stepping_stone.js)
@@ -127,6 +128,7 @@ renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands
 const houseOn = !!sim.config.house?.on, interiors = buildRooms(undefined, { lazy: true, hall: houseOn ? buildHall : null }); interiors.texture(surfaces); // built one a tick behind the loading screen; what they cost the GPU streams in as you near them (streaming.js)
 interiors.each((k, g) => { scene.add(g); if (k === TOWN_FX.jailDust.room) g.add(jailDust()); }); // dust in the cell block
 const stage = createStage({ scene, camera, renderer, sun, hemi, town, town3d, interiors, sim }); // dusk, lamps, shadows, roofs, cones, marks, talk, shots (stage.js)
+const contacts = createContacts(THREE); scene.add(contacts.mesh); // the soft dark under everyone's feet
 const ground = createGroundFollower(); // people, the hero and dropped items stand on the ground's height (ground_y.js)
 const pickups = new Map(); // item id -> group, for items lying in the open town
 function syncItems(s, t) {
@@ -301,6 +303,7 @@ renderer.setAnimationLoop((now) => {
     catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
   }
   const T3 = performance.now();
+  contacts.update(everyone, fp ? 'player' : null);
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
   exitMarker.update(s.entry, now / 1000, !sc.interior && !fp, camera.position);
