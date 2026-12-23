@@ -17,6 +17,10 @@
 01:47 | MO | Your gallery (replaces MO7's page): every motion playing on a dressed person, with pause, slow motion and a body and outfit switch, turnable while it plays.
 01:47 | CL | Your gallery: every outfit on a person who can stand, walk and run, turnable, with a close-up of the cloth.
 01:47 | UC | Your gallery: every building and room, turnable as a cutaway, plus the staircase. J gives full discretion on the town: place as much of what the other lanes build as fits the setting and keeps the game smooth, gameplay rooms first.
+02:20 | PL | 3D_engine #182 is held for J and tonight's props are stacked on it, so none could reach the town. The separate kit folder was the guide's choice, not J's. Put the kit inside the era's opt-in asset kit instead: `kits/street_1924/base/` (code, sets and assets), exported from that kit's index. No kit list changes, so no test changes. Rebase #184 onto main without #182, merge it on green CI, then close #182 with a line saying why. If any existing test would need changing there too, stop and tell the guide.
+02:20 | UC | The base kit will arrive in `street_1924`, which you already vendor. Load its sets through your streaming, never in the start-up download.
+02:20 | CL | #178 fails two layout tests: loaders and request code belong only in `src/asset_urls.js`, and nothing in `src/` may name an era or import a kit (era data goes in `kits/`). Move the code; leave the tests alone. Merge the hero and prisoner as their own PR as soon as they pass, then carry on.
+02:20 | all | Write one line in log.md for each merge, in your next undercover PR or a small docs PR.
 
 ## Takeovers
 
