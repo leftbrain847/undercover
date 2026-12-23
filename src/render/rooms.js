@@ -165,7 +165,7 @@ export function buildRooms(C = ROOMS, o = {}) {
     g.userData.textured = Promise.all(waits); };
   if (!o.lazy) for (const k of Object.keys(C.rooms)) build(k);
   return {
-    groups, rooms: built, frame, build, keys: Object.keys(C.rooms),
+    groups, rooms: built, frame, build, cut: [cutX, cutZ], fine: new Map(), /* rooms dressed in full (fine_rooms.js), by key */ keys: Object.keys(C.rooms),
     /** f(key, group) for every room, now or once it is built (stage.js takes its lights, main.js puts it in the scene). */
     each(f) { after.push(f); for (const k of Object.keys(groups)) f(k, groups[k]); }, size: (key) => C.rooms[key].size,
     /** Stand a room in its building: its door meets the building's (door: { x, z, heading outward }), its floor at y. */
@@ -181,13 +181,15 @@ export function buildRooms(C = ROOMS, o = {}) {
       const e = worldToRoom(f, eye), [w, d] = C.rooms[key].size, a = roomToWorld({ ...f, x: 0, z: 0 }, { x: 1, z: 0 }), b = roomToWorld({ ...f, x: 0, z: 0 }, { x: 0, z: 1 });
       const plane = (p, n, off, half) => { const s = Math.sign(off), out = Math.abs(off) > half - C.cut; p.normal.set(-n.x * s, 0, -n.z * s); p.constant = out ? half - C.cut + (n.x * f.x + n.z * f.z) * s : 1e6; };
       plane(cutX, a, e.x || 1, w / 2); plane(cutZ, b, e.z || 1, d / 2);
-      for (const o of g.children) if (o.name === 'ceiling' || o.name.startsWith('dressing_ceiling') || o.name.startsWith('kit_lamp')) o.visible = under;
+      for (const o of g.userData.fine ? [...g.children, ...g.getObjectByName('fine').children] : g.children) if (o.name === 'ceiling' && !g.userData.fine || o.name.startsWith('dressing_ceiling') || o.name.startsWith('kit_lamp')) o.visible = under;
       wallThings(g, (w) => !w.material.transparent || w.material.opacity > C.hangAt);
     },
     /** give the rooms their textures: surfaces: surfaces.js createSurfaces() */
     texture(surfaces) {
       surf = surfaces; for (const k of Object.keys(groups)) dressIn(k, surfaces);
     },
+    /** is a place in the street inside this room's walls? (rooms are bigger than some buildings) */
+    covers(key, p) { const q = worldToRoom(frame(key), p), [w, d] = C.rooms[key].size; return Math.abs(q.x) < w / 2 + 0.4 && Math.abs(q.z) < d / 2 + 0.4; },
     show(key) { if (key) build(key); for (const [k, g] of Object.entries(groups)) g.visible = k === key; },
     /** the engine's fit for a screen shape: { eye, look, yaw, nearWall } in town coordinates (the whole room on screen) */
     camera(key, aspect = 9 / 19.5) {

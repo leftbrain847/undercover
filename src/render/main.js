@@ -22,7 +22,9 @@ import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO } from '
 import { sceneOf, openAt } from './view_state.js';
 import { buildRooms, ROOMS } from './rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
-import { createStreaming } from './streaming.js';
+import { createStreaming, createShelf } from './streaming.js';
+import { ROOM_SURFACE_BYTES, ROOM_LIGHT_BYTES } from './room_bytes.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHud } from './hud.js';
 import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
@@ -91,11 +93,12 @@ const noReal = new URLSearchParams(location.hash.slice(1)).has('standins'); // d
 // then the cast is built under the same screen (3D_engine crowd preload, a slice a frame so the text can paint)
 // The end of loading: the rooms, one a tick; then one frame worked out but not drawn (staging), so everything stands where it will be; then its
 // shaders, all at once and in the background; then the first real frame, still behind the screen, since it sends everything to the GPU.
-let staging = null, streaming = null; const frameDone = () => new Promise((ok) => { staging = ok; }), nextTick = () => new Promise((ok) => setTimeout(ok, 0)), say = (t) => { loading.textContent = `Loading the town… ${t}%`; };
+let kitDressed = false, staging = null, streaming = null, indoorEnv = null; const frameDone = () => new Promise((ok) => { staging = ok; }), nextTick = () => new Promise((ok) => setTimeout(ok, 0)), say = (t) => { loading.textContent = `Loading the town… ${t}%`; };
 const finishLoading = async (kit = null) => {
   try {
+    { const pm = new THREE.PMREMGenerator(renderer), rm = new RoomEnvironment(); indoorEnv = pm.fromScene(rm, 0.04).texture; rm.dispose?.(); pm.dispose(); } // what polished things indoors mirror
     for (const k of interiors.keys) { interiors.build(k); roomGeometry(ROOMS.rooms[k].rooms[0]); await nextTick(); }
-    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit });
+    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, fine: { shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);
   } catch (e) { console.warn('warm-up skipped', e); }
@@ -105,10 +108,10 @@ const finishLoading = async (kit = null) => {
 const LOADING = { patienceMs: 12000 }; // how long the town's textures and street things may hold the start on a bad line; late ones swap in
 setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   .then((kit) => {
-    if (!kit) return finishLoading();
+    kitDressed = !!kit?.dressed; if (!kit) return finishLoading();
     const lod = new URLSearchParams(location.hash.slice(1)).get('lod');
     realCrowd = createRealCrowd(scene, kit, lod ? { ...FIG3D, forceLevel: Number(lod) } : FIG3D);
-    const pre = realCrowd.preload([...sim.state.people, ...townsfolk.people(0)], hashId);
+    const pre = realCrowd.preload([...sim.state.people, ...(kit.dressed ? [] : townsfolk.people(0))], hashId);
     const tick = () => {
       try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 85)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(kit); }
       if (pre.done) finishLoading(kit); else requestAnimationFrame(tick);
@@ -281,7 +284,7 @@ renderer.setAnimationLoop((now) => {
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov });
   if (ready && !paused) streaming?.update(at3, dt);
-  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = streaming ? streaming.walkers(all, at3) : all, own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
   const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
