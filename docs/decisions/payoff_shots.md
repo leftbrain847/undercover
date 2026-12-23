@@ -1,0 +1,9 @@
+# Accidents you watch: falls and the payoff shot (2026-12-23)
+
+- **He really falls.** The sim says where an accident leaves a victim (`state.felled` keeps who it took and from where; an accident with `lands` in `data/day.json` moves the body there). The way down is drawn by `src/render/falls.js`: pure functions of the animation's age, so it can be run at any speed and ends where the sim says.
+- **The payoff shot** (`src/render/payoff.js`, config `PAYOFF`): an accident with a victim cuts to him for a few seconds in slow motion, then back to the player's view. A miss gets none. A new accident needs one entry in `PAYOFF.shots`.
+- **The player is safe while it plays.** The sim is not ticked and nothing is logged, so no guard moves or shoots and a rewind reproduces the run. The shot's animations run on the shot's own clock.
+- A tap or a key skips it. That touch ends on the letterbox, so it fires no gun and moves nobody.
+- The room it needs is pinned in streaming before the accident is due. If it still is not built, the shot is skipped: never an empty room.
+- On by default; the pause sheet has a switch, saved on the device.
+- The fall pieces are local to this repo. If another game wants them they move to 3D_engine.
