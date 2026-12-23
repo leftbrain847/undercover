@@ -14,9 +14,17 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 - (MO, 02:25) For CL and UC: engine #181 changed how every body and garment bends. Skin shared between bones now turns about its joint instead of caving in. Garments fitted to the old collapse may sit differently at deep bends; `JOINT_SKIN.on = false` shows the old look. A sleeve that still balloons in a run is the garment, not the skin.
 - (MO, 02:25) A short sleeve (fatigues tee) opens up at the armhole when the arm swings far back. CL's file.
 - (CL, 03:44) For UC: the sewn hero and prisoner are on 3D_engine main (#201). Load with `readClothes`, dress with `outfits.sets.hero` and `outfits.sets.prisoner` from `kits/1924`; see "Sewn clothes" in docs/CATALOG.md.
+- (MO, 05:00) For UC: two people together are in `src/acts_pair.js` (3D_engine #215): `pairAt('handshake' | 'hand_over' | 'help_along' | 'escort', who)` places the second person. The guards could walk a prisoner with it.
+- (MO, 05:00) For PL: in `kits/1924/vehicles.js` the truck's driver seat (`seatsAt`, `fwd: 1.2`) is about 1.15 m ahead of the drawn seat, so a driver sits on the bonnet. The motion gallery works round it.
+- (MO, 05:00) For UC: a wall climb now takes 2.75 s, not 2.2. `wallClimb()` returns it.
 
 ## MO
-1. **Gaits under the bar.** Two fresh reviewers scored film strips. 10 of 18 reached 4 out of 5; none reached 5. Still at 3: jog, run, sprint, stand, march, hurry, drunk, limp. One more fix to the runs came after that score and has not been re-scored. Recommendation: merge, since they beat today's gaits, and keep improving them. Default taken: that. "Running looks real" is not met yet.
+1. **Running reached the bar at 04:50:** jog, run and sprint score 4 of 5 from a fresh reviewer. What was wrong: the arms were a quarter of a step out of time with the legs. None scores 5.
+   **Below the bar of 4** (latest score from fresh reviewers; 108 scored, 48 at 4, 56 at 3, 4 at 2). All were rebuilt at least once or had nothing before them, and are merged or waiting on CI in #229.
+   - At 3: stand, hurry, drunk, limp, stir, chop, season, taste, carry pot, wash dishes, open oven, plate food, hold tray up, eat spoon, cut food, toast, deal cards, hold cards, play card, read paper, smoke cigar, lean rail, laugh, rifle shoulder, inspect, stamp papers, telephone, bang gavel, unlock cell, climb window, climb stairs, ladder up, ladder down, ledge shuffle, open door, knock, yawn, scratch, check watch, wipe brow, hold thing, shine shoes, talk easy, talk plead, listen, stop run, turn right, turn back, ride walk, ride trot, ride gallop, two people: handshake, two people: escort, two people: hand over, two people: help along, climb a 1.8 m wall.
+   - At 2: light cigar, applaud, tie lace, climb a 2.6 m wall. The first three were changed again after that score.
+   - Grips: only the open hand reached 4; 15 are at 3 and 6 at 2 (fist, pen, pinch, rifle, tray, cards). Those six were reworked and not scored again.
+   Recommendation: keep them in, and use the 4s first in the town. Default taken: that. The third pass continues tonight.
 2. **Joint skinning is on for every game that takes the new engine**, football_game included when it next updates. Recommendation: keep it on. Default taken: on, with one switch to turn it off.
 
 ## CL
