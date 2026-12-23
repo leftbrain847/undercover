@@ -6,11 +6,12 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { BUILD, buildSplit } from '../scripts/build.mjs';
-import { pick, start } from '../src/gpu/choose.js';
+import { CHOICE, pick, start, stoppedBefore } from '../src/gpu/choose.js';
 import { KINDS, kindsOf, uniformsOf } from '../src/gpu/registry.js';
 import { PORTS } from '../src/gpu/ports/index.js';
 import { weave, fitGeometry, TOGETHER } from '../src/gpu/geometry.js';
 import { packed } from '../src/gpu/values.js';
+import { createGuard, backToNormal, STOP } from '../src/gpu/stop.js';
 import { quadsUnder } from '../src/gpu/points.js';
 import { createFrames, createSpeedLine, speedText, SPEED_LINE } from '../src/render/speed_line.js';
 import { ASH, ashed } from '../src/render/ash.js';
@@ -39,6 +40,20 @@ test('the start: one bundle only, and the normal one whenever WebGPU does not st
   assert.deepEqual(await run('#webgpu', undefined, good), { got: 'webgl', loads: ['main.js'], warns: 1 }, 'no WebGPU here: said so');
   assert.deepEqual(await run('#webgpu', {}, async () => { throw new Error('no adapter'); }), { got: 'webgl', loads: ['gpu.js', 'main.js'], warns: 1 });
   assert.deepEqual(await run('#webgpu', {}, async () => async () => { throw new Error('lost'); }), { got: 'webgl', loads: ['gpu.js', 'main.js'], warns: 1 });
+});
+
+test('after WebGPU gave up in this tab the normal page starts, whatever the address says', async () => {
+  assert.equal(pick('#webgpu', {}, true), 'webgl'); const loads = []; assert.equal(await start({ hash: '#webgpu', gpu: {}, stopped: true, main: 'main.js', second: 'gpu.js', load: async (f) => { loads.push(f); } }), 'webgl'); assert.deepEqual(loads, ['main.js']);
+  const bag = new Map(), store = { getItem: (k) => bag.get(k) ?? null, setItem: (k, v) => bag.set(k, v) }; assert.equal(stoppedBefore(() => store), false); assert.equal(stoppedBefore(() => { throw new Error('blocked'); }), false);
+  const page = (sessionStorage) => { const p = { shown: [], reloads: 0, address: null }; return { p, document: { createElement: () => ({ style: {} }), body: { appendChild: (e) => p.shown.push(e.textContent) } }, sessionStorage, location: { hash: '#uat&webgpu', pathname: '/x/', search: '', reload: () => p.reloads++ }, history: { replaceState: (a, b, c) => { p.address = c; } }, setTimeout: (f) => f() }; };
+  const a = page(store); backToNormal('test', { win: a }); assert.deepEqual([a.p.shown, a.p.reloads, a.p.address], [[STOP.text], 1, null]); assert.equal(stoppedBefore(() => store), true); assert.ok(CHOICE.stopped);
+  const b = page({ getItem: () => null, setItem() { throw new Error('full'); } }); backToNormal('test', { win: b }); assert.equal(b.p.reloads, 1); assert.ok(!new URLSearchParams(b.p.address.split('#')[1]).has('webgpu'), 'nothing to remember it with: the switch is taken out, so it cannot go round in circles');
+});
+
+test('giving up: the graphics gone, or pictures that keep failing; one that fails is not the end', () => {
+  let t = 0; const run = () => { const why = []; return { why, g: createGuard((w) => why.push(w), STOP, () => t) }; }; let q = run(); q.g.lost('gone'); q.g.lost('again'); assert.deepEqual(q.why, ['gone']);
+  q = run(); for (let i = 0; i < 20; i++) { t += STOP.windowMs; q.g.fail(new Error('now and then')); } assert.deepEqual(q.why, []); for (let i = 0; i < STOP.failures; i++) q.g.fail(new Error('createBuffer failed')); assert.deepEqual(q.why, ['createBuffer failed']);
+  q = run(); for (let i = 0; i < STOP.errors - 1; i++) q.g.error(new Error('x')); assert.deepEqual(q.why, []); q.g.error(new Error('x')); assert.equal(q.why.length, 1);
 });
 
 test('build: the second bundle is there, in its own folder, and the page does not ask for it at the start', async () => {
@@ -92,4 +107,13 @@ test('speed line: only when asked for, the last five seconds, in both versions',
   const F = createFrames(); F.add(400); for (let i = 0; i < 400; i++) F.add(16); assert.equal(F.worst(), 16, 'the slow one is long past'); assert.ok(Math.abs(F.average() - 16) < 1e-9); assert.ok(F.n * 16 >= SPEED_LINE.windowMs);
   const l = createSpeedLine({ hash: '#stats', renderer: gl, parent, doc }); l.started(12340); l.started(99999); l.frame(20, 1000); assert.match(l.el.textContent, /^WebGL2 · start 12\.3 s\n20\.0 ms a picture · worst 20 ms · x2$/);
   const g = createSpeedLine({ hash: '#webgpu', renderer: { ...gl, isWebGPURenderer: true }, parent, doc }); g.frame(20, 1000); assert.match(g.el.textContent, /^WebGPU · start …/); assert.match(l.el.style.cssText, /pointer-events:none/); assert.equal(speedText({ name: 'a', start: null, average: 0, worst: 0, ratio: 1 }), 'a · start …\nmeasuring · x1');
+});
+
+test('packed pictures: where each size lies in the buffer, whole rows of 256 bytes, and which pictures WebGPU can take', async () => {
+  // pack.js names the engine's file with ?own for the build; its rules are checked here through the engine's plan
+  const src = readFileSync(join(root, 'src/gpu/pack.js'), 'utf8'), dir = mkdtempSync(join(tmpdir(), 'pack-')), { build } = await import('esbuild'); assert.ok(src.includes('pack_textures.js?own'));
+  await build({ entryPoints: [join(root, 'src/gpu/pack.js')], bundle: true, format: 'esm', outfile: join(dir, 'pack.mjs'), logLevel: 'silent', nodePaths: [join(root, 'node_modules')], plugins: [{ name: 'own', setup(b) { b.onResolve({ filter: /\?own$/ }, (a) => ({ path: join(a.resolveDir, a.path.slice(0, -4)) })); } }] });
+  const { layout, packable, packPlan } = await import(join(dir, 'pack.mjs')), L = layout(1024, 512); assert.equal(L.list.length, packPlan(1024, 512).length); let end = 0;
+  for (const l of L.list) { assert.equal(l.at, end, 'no gaps, nothing on top of another'); assert.equal(l.stride % 256, 0); assert.ok(l.stride >= l.bw * 16); end += l.stride * l.bh; } assert.equal(L.bytes, end); assert.equal(layout(256, 256, false).list.length, 1);
+  const pic = (w, h, o = {}) => Object.assign(new THREE.Texture({ width: w, height: h, close() {} }), o); assert.ok(packable(pic(512, 512))); assert.ok(!packable(pic(510, 512)), 'whole blocks only'); assert.ok(!packable(pic(64, 64))); assert.ok(!packable(pic(512, 512, { isCompressedTexture: true })));
 });

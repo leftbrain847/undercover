@@ -44,11 +44,12 @@ export const BUILD = {
   define: { 'import.meta.url': '"file:///undercover/"' },
   split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//, /\/kits\/1924\/clothes\//, /\/street_1924\/base\//, /\/animals\/fine_horse\//, /\/people\/assets\/(clerk|dandy)\./], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
     first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/], // what the loading screen waits for longest: asked for with the page itself
-    second: { dir: 'g', entry: 'src/gpu/boot.js', three: 'src/gpu/three.js', choose: 'src/gpu/choose.js' } }, // the WebGPU version of the scripts (docs/decisions/webgpu.md): only fetched with #webgpu in the address
+    second: { dir: 'g', entry: 'src/gpu/boot.js', three: 'src/gpu/three.js', pack: 'src/gpu/pack.js', choose: 'src/gpu/choose.js' } }, // the WebGPU version of the scripts (docs/decisions/webgpu.md): only fetched with #webgpu in the address
 };
 
-// `three` means the game's WebGPU stand-in for it (src/gpu/three.js); `three/webgpu` and `three/tsl` stay themselves
-const gpuPlugin = (root, S) => ({ name: 'three-gpu', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: join(root, S.three) })); } });
+// In the WebGPU scripts `three` means the game's WebGPU stand-in for it (src/gpu/three.js); `three/webgpu` and `three/tsl` stay themselves
+const gpuPlugin = (root, S) => ({ name: 'three-gpu', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: join(root, S.three) }));
+  b.onResolve({ filter: /\/pack_textures\.js(\?own)?$/ }, (a) => (a.path.endsWith('?own') ? { path: join(a.resolveDir, a.path.slice(0, -4)) } : { path: join(root, S.pack) })); } }); // the engine's packer is WebGL's: ours stands in for it, and reads its rules
 
 /** Bundle the entry and inline it into the template. Returns the HTML text. */
 export async function buildPage(root, C = BUILD) {
@@ -88,7 +89,7 @@ async function buildSecond(root, C, out, seen, streamed) {
   const res = await esbuild({ ...common, entryPoints: { gpu: join(root, G.entry) }, splitting: true, outdir: join(out, G.dir), write: true, metafile: true, entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', plugins: [gpuPlugin(root, G), filesPlugin(out, S, seen, streamed)],
     define: { ...C.define, __GEAR_WORKER__: '"worker.js"', __FURNISH_WORKER__: '"furnish.js"' } });
   const file = `./${G.dir}/${basename(Object.entries(res.metafile.outputs).find(([, o]) => o.entryPoint?.endsWith('boot.js'))[0])}`;
-  const pick = await esbuild({ ...common, stdin: { contents: `import { start } from './${G.choose}'; start({ hash: location.hash, gpu: navigator.gpu, main: __MAIN__, second: __SECOND__, load: (f) => import(f) });`, resolveDir: root }, write: false, define: { __MAIN__: '"@main"', __SECOND__: '"@second"' } });
+  const pick = await esbuild({ ...common, stdin: { contents: `import { start, stoppedBefore } from './${G.choose}'; start({ hash: location.hash, gpu: navigator.gpu, stopped: stoppedBefore(() => sessionStorage), main: __MAIN__, second: __SECOND__, load: (f) => import(f) });`, resolveDir: root }, write: false, define: { __MAIN__: '"@main"', __SECOND__: '"@second"' } });
   return { file, start: (main) => pick.outputFiles[0].text.trim().replace('@main', main).replace('@second', file).replace(/<\/script/gi, '<\\/script') };
 }
 
