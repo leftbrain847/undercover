@@ -39,6 +39,7 @@ import { heldThing } from '../../vendor/3d_engine/kits/street_1924/held.js';
 import { ACTING, actFor, actOf, GAME_ACTS } from './acting.js';
 import { firearms } from '../../vendor/3d_engine/kits/1924/firearms.js';
 import { people1924 } from '../../vendor/3d_engine/kits/street_1924/people/index.js';
+import { PICTURES, scaledPicture } from './pictures.js';
 import { PEOPLE_BYTES, DRESSED_CAST, HAIR_STYLES } from './people_bytes.js';
 
 const hashOf = (id) => { let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -89,7 +90,7 @@ export async function loadFigures() {
   const files1924 = async (path) => { const b = PEOPLE_BYTES[path.split('/').pop()]; if (!b) throw new Error(`no bytes for ${path}`); return bufferOf(b); }, asked = new Map();
   try { kit.dressed = await readDressedPeople(people1924, [], { hair: FIRST_HAIR, read: files1924 }); } catch (e) { console.warn('period clothes and hair failed, casual looks stay', e); }
   /** Someone who comes dressed ('jake'), or a hair style ({ hair: 'bob' }): resolves once kit.dressed has it. */
-  kit.person = (name) => { const h = name.hair, k = h ? `hair:${h}` : name; if (!asked.has(k)) asked.set(k, readDressedPeople(people1924, h ? [] : [name], { hair: h ? [h] : [], read: files1924 }).then((d) => { for (const [n, v] of d.people) kit.dressed.people.set(n, v); for (const [n, v] of d.hair) kit.dressed.hair.set(n, v); return true; })); return asked.get(k); };
+  kit.person = (name) => { const h = name.hair, k = h ? `hair:${h}` : name; if (!asked.has(k)) asked.set(k, readDressedPeople(people1924, h ? [] : [name], { hair: h ? [h] : [], read: files1924, decode: (b, type) => scaledPicture(new Blob([b], { type }), PICTURES.personPx, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }).then((d) => { for (const [n, v] of d.people) kit.dressed.people.set(n, v); for (const [n, v] of d.hair) kit.dressed.hair.set(n, v); return true; })); return asked.get(k); };
   return kit;
 }
 const skinOf = (asset) => bufferOf(asset);

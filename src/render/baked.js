@@ -6,6 +6,7 @@ import { SETS } from '../../vendor/3d_engine/kits/street_1924/base/sets/index.js
 import { createPropSets, propItems } from '../../vendor/3d_engine/prop_sets.js';
 import { gltfMeshoptBytes } from '../../vendor/3d_engine/asset_urls.js';
 import { litByAir } from '../../vendor/3d_engine/room_light.js';
+import { detailOf } from './assets.js';
 import { outdoorSets } from '../town/outdoor.js';
 
 /**
@@ -72,7 +73,7 @@ export function bakedPlaces(key, room, C = BAKED) {
 /** The sets, shared between rooms. assets: { 'kitchen.glb': asset, 'kitchen_color': ... } (baked_bytes.js); bufferOf, pictureOf: assets.js, streaming.js. */
 export function createBaked({ assets, bufferOf, pictureOf, C = BAKED }) {
   const get = (u) => { const a = assets[u.split('/').pop()]; if (!a) throw new Error(`no baked file ${u}`); return a; }, held = new Map();
-  const props = createPropSets(SETS, { base: '', phone: true, gltf: async (u) => gltfMeshoptBytes(await bufferOf(get(u))), texture: async (u) => { const t = new THREE.Texture(await pictureOf(get(u))); t.flipY = false; return t; } });
+  const props = createPropSets(SETS, { base: '', phone: true, gltf: async (u) => gltfMeshoptBytes(await bufferOf(get(u))), texture: async (u) => { const t = new THREE.Texture(await pictureOf(get(u), detailOf(u))); t.flipY = false; return t; } });
   const sets = (key) => bakedSets(key, C);
   return {
     props, held, has: (key) => !!C.rooms[key] && sets(key).every((s) => assets[`${s}.glb`]),

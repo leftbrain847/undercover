@@ -7,6 +7,7 @@ import { primeJobs } from '../../vendor/3d_engine/prime.js';
 import { gltfMeshoptBytes } from '../../vendor/3d_engine/asset_urls.js';
 import { loadFineHorse, makeFineHorse } from '../../vendor/3d_engine/kits/street_1924/fine_horse.js';
 import { makeFineCarriage } from '../../vendor/3d_engine/kits/street_1924/fine_carriage.js';
+import { detailOf } from './assets.js';
 import { createDrive, OUTDOOR, setsOf, yardList } from '../town/outdoor.js';
 
 export const OUTDOOR_DRAW = { near: { cart: 78, drive: 72, horse: 44, swap: 48 }, env: 0.28, shadowFrom: 0.7, firstSeen: 34, together: 26 }; // m; env: how much the sky shines in them; shadowFrom: m high; firstSeen: m at which the carriage may first appear in front of you; together: m within which plain pieces of a kind change as one
@@ -17,7 +18,7 @@ export function createHorses(files, { bufferOf, pictureOf }) {
   let n = 0, model = null; const get = (u) => { const a = files[u.split('/').pop()]; if (!a) throw new Error(`no horse file ${u}`); return a; };
   return {
     has: () => !!files['horse.glb'], get model() { return model?.value; },
-    async take() { n++; model ??= { ready: loadFineHorse(T, { phone: true, gltf: async (u) => gltfMeshoptBytes(await bufferOf(get(u))), texture: async (u) => new THREE.Texture(await pictureOf(get(u))) }) }; const m = model; try { m.value = await m.ready; } catch (e) { n--; if (model === m) model = null; throw e; } return m.value; },
+    async take() { n++; model ??= { ready: loadFineHorse(T, { phone: true, gltf: async (u) => gltfMeshoptBytes(await bufferOf(get(u))), texture: async (u) => new THREE.Texture(await pictureOf(get(u), detailOf(u))) }) }; const m = model; try { m.value = await m.ready; } catch (e) { n--; if (model === m) model = null; throw e; } return m.value; },
     give() { if (--n > 0) return; const m = model; n = 0; model = null; m?.ready.then((v) => v.dispose(), () => {}); },
   };
 }
