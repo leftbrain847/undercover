@@ -1,5 +1,5 @@
 // Reading a material's own numbers and pictures from a TSL graph. One graph serves every material of its kind, so nothing here may keep the value it was built
-// with: each node asks the material being drawn. The live uniforms hang on the material itself (keepUniforms), out of the way of its cache key and its clones.
+// with: each node asks the material being drawn. The live uniforms hang on the material itself (live), out of the way of its cache key and its clones.
 import { uniform, uniformArray, uniformTexture, texture3D, buffer, int, attribute, vec4 } from 'three/tsl';
 import { LinearFilter, NearestFilter, Texture, Vector3, Vector4 } from 'three/webgpu';
 import { uniformsOf } from './registry.js';
@@ -15,7 +15,7 @@ export function live(material, renderer = null) {
 
 const PACK_AGAIN = 120, packs = new WeakMap(); // draws between two looks at a material's lists
 const lay = (out, v, i) => { if (typeof v === 'number') out[i] = v; else if (v.isColor) { out[i] = v.r; out[i + 1] = v.g; out[i + 2] = v.b; } else { out[i] = v.x; out[i + 1] = v.y; out[i + 2] = v.z ?? 0; out[i + 3] = v.w ?? 0; } };
-/** A material's lists one after the other, four numbers to each entry. */
+/** A material's lists one after the other, four numbers to each entry. A material has one port with lists, so one set of names. */
 export function packed(material, names) {
   let q = packs.get(material); if (q && q.left-- > 0) return q.out; const L = live(material); if (!q) packs.set(material, q = { out: new Float32Array(4 * names.reduce((s, k) => s + L[k].value.length, 0)) });
   q.left = PACK_AGAIN; let i = 0; for (const k of names) for (const v of L[k].value) { lay(q.out, v, i); i += 4; } return q.out;
@@ -39,8 +39,6 @@ export function valuesOf(m, geometry, typeOf) {
     texAt: (k, i) => once(`t ${k} ${i}`, () => pic((q) => live(q)[k].value[i])),
     /** how many cells a 3D picture has each way */
     cells: (k) => once(`c ${k}`, () => { const v = new Vector3(), get = (q) => { const i = live(q)[k].value.image; return v.set(i.width, i.height, i.depth); }; return of('vec3', get); }),
-    /** a list of vectors, colours or numbers */
-    list: (k, type) => once(`l ${k}`, () => { const n = uniformArray(live(m)[k].value, type); n.onObjectUpdate(({ material }) => { n.array = live(material)[k].value; }); return n; }),
     /**
      * Several lists in one buffer (a shader may read twelve buffers, and each list would be one): { name: { at(i) } }, vec4 whatever they were. The lists of one
      * material hardly ever change, so they are laid out once and looked at again now and then.
