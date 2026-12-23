@@ -207,7 +207,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
       if (C.forceLevel != null) cands.forEach((_, i) => { levels[i] = C.forceLevel; }); else pickCrowdLevels(asks, cfg, C.device, levels);
       const drawnAt = new Map(people.filter((p) => standIns.get(p.id)).map((p) => { const f = standIns.get(p.id); return [p.id, { ...p, x: f.x, z: f.z, heading: f.h }]; }));
       const scripted = drawnAt.has('player') ? scriptedActions(drawnAt.get('player'), drawnAt) : new Map();
-      const boss = drawnAt.get(ACTING.salute.to) ?? null;
+      const boss = [drawnAt.get(ACTING.salute.to)].find((p) => p?.alive) ?? null; // nobody salutes a man who is down
       const order = cands.map((_, i) => i).sort((a, b) => asks[b].share - asks[a].share), t0 = now(), budget = cfg.buildMs[C.device];
       let builds = 0; const drawn = new Set(); stats.waiting = 0;
       for (const i of order) {
@@ -222,21 +222,24 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         }
         r.level = r.fig.level ?? k;
         const sc = scripted.get(p.id), at = sc?.place ?? (p.act ? p : { x: f.x, z: f.z, heading: f.h }); // someone who rides is exactly on his seat
-        r.holder.visible = true; r.holder.position.set(at.x, p.y ?? 0, at.z); r.holder.rotation.y = at.heading;
-        if (sc?.fall) r.fell = sc.fall;
+        r.holder.visible = true; r.holder.position.set(at.x, p.y ?? 0, at.z); r.holder.rotation.set(p.pitch ?? 0, at.heading, p.roll ?? 0, 'YXZ'); // pitch, roll: a body going over in an accident (falls.js)
+        if (p.cue !== r.cue) { r.cue = p.cue; r.action = p.cue ? '' : null; } // an accident gives him something new to do
+        r.motion.layers.plant = !p.air && !p.cue && !r.dressed; // feet in the air are not planted on the ground
+        if (sc?.fall || p.fall) r.fell = sc?.fall ?? p.fall;
         if (p.shot && !p.standing && r.fell == null) r.fell = hitReaction(p.shot, { x: at.x, z: at.z, heading: at.heading }, { hard: true }); // falls away from the shot
         if (p.standing) r.fell = null;
-        let m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); const act = scripted.has(p.id) || r.fell ? null : p.act ?? actFor({ ...p, x: at.x, z: at.z }, hashOf(p.id), clock, boss); if (act && kit.acts?.has(act) && kit.acts.has('seated')) { m = { action: act }; if (p.anim === 'sit') { r.holder.position.x += Math.sin(at.heading) * ACTING.seat; r.holder.position.z += Math.cos(at.heading) * ACTING.seat; } } grasp(r, m.action === act ? act : null); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
+        let m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); const act = scripted.has(p.id) || p.play || r.fell && !p.act ? null : p.act ?? actFor({ ...p, x: at.x, z: at.z }, hashOf(p.id), clock, boss); if (act && kit.acts?.has(act) && kit.acts.has('seated')) { m = { action: act }; if (p.anim === 'sit') { r.holder.position.x += Math.sin(at.heading) * ACTING.seat; r.holder.position.z += Math.cos(at.heading) * ACTING.seat; } } if (p.play) m = { action: p.play }; grasp(r, m.action === act ? act : null); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
         if (p.gun?.state === 'fire' && p.gun.shotAt !== r.shotAt) { r.shotAt = p.gun.shotAt; const h = p.gun.kind === 'pistol' ? 'hand' : 'long'; r.motion.setAction(gunAction(h, 'fire', m.params?.speed ?? 0), { ...(m.params ?? {}), restart: true }); r.action = 'shot'; r.shotEnd = clock + 0.4; }
         if (r.shotEnd > clock) { /* the kick plays out */ } else if (m.action !== r.action || m.params?.speed !== r.speed) {
           const fresh = r.action === null; r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed;
+          if (p.settle) r.motion.update(C.settleSeconds); // already there: no cross-fade from the pose before
           if (fresh && (m.action === C.downAction || m.action === r.fell)) r.motion.update(C.settleSeconds); // a body seen first on the ground stays down, no second fall
           else if (fresh && act && p.anim === 'sit') r.motion.update(2); // seen first already on his chair
         }
         r.motion.update(dt);
         if (p.noHead != null) { const b = (r.headBone ??= r.fig.skeleton.bones.find((q) => q.name === 'Head')); b.scale.setScalar(p.noHead ? 0.001 : 1); r.headless = p.noHead; }
         r.holder.updateMatrixWorld(true); r.sling?.hold(p.standing !== false && p.alive && !C.slingFree.includes(p.anim)); arm(r, p);
-        const face = startleFace(p.suspicion), key = `${r.level}|${face ? JSON.stringify(face) : ''}`; // the level is in the key so a body that comes near gets its face
+        const face = startleFace(p.face ?? p.suspicion), key = `${r.level}|${face ? JSON.stringify(face) : ''}`; // the level is in the key so a body that comes near gets its face
         if (r.faceKey !== key && r.fig.setExpression) { r.fig.setExpression(face ?? {}); r.faceKey = key; } // near level only; others keep the key unset
         drawn.add(p.id);
       }

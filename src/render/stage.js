@@ -16,7 +16,7 @@ import { lanternSpots } from './town_fx.js';
 import { leafMaterial, leafyCrown, plantBushes } from '../../vendor/3d_engine/foliage.js';
 import { latheStandIn, createFarSwap } from '../../vendor/3d_engine/lathe_lod.js';
 import { createHorizon } from '../../vendor/3d_engine/horizon.js';
-import { createBang } from '../../vendor/3d_engine/bang.js';
+import { createBang, BANGS } from '../../vendor/3d_engine/bang.js';
 import { createFireworks } from './fireworks.js';
 import { makeLooks } from './title.js';
 import { placeHouse } from './house_view.js';
@@ -41,13 +41,14 @@ export const STAGE = {
   tone: { on: true, outdoors: 1.4, night: 1.5, indoors: 0.92, ease: 2.5 }, // the picture's exposure: outside by day, by nightfall, in a room; it follows you in like an eye (per second)
   rooms: { lamps: ['#ffcf96', 3.0], day: 0.55, sky: ['#cfdcec', 2.7], dark: 0.05, cap: 0.5 }, // a room's own light (fine_rooms.js): the lamps' colour and strength, their share by day, the daylight at the windows and what is left of it at night; how far the lid that keeps the sun out reaches past the walls
   shake: { hurt: 0.05, own: 0.03, fade: 7 },
+  sounds: { crack: { gain: 0.8, crack: 0.012, tail: 0.18, cut: 9000, low: 430, thump: 0.05, sweep: 140 } }, // added to the engine's: wood giving way
 };
 
 export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, interiors, sim }, C = STAGE) {
   const day = createDaySky(DAY_LIGHT.dusk.map((k) => ({ ...k, fill: [k.fill[0], k.fill[1], k.fill[2] * (1 + (C.nightFill - 1) * k.night)] })), { sun, hemi, scene }); scene.add(day.dome); scene.background = null;
   const pool = createLightPool({ count: C.lights.count }); scene.add(pool.group);
   const roof = createRoofLift(), cones = createSightCones(C.sight), rings = createNoiseRings(), marks = createOverheadMarks(), talk = createSpeechBubbles(), shots = createShotFx(), works = createFireworks();
-  const bang = createBang(), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; let fell = 0;
+  const bang = createBang({ ...BANGS, ...C.sounds }), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; let fell = 0;
   const hills = createHorizon({ ...C.horizon, center: { x: (P0.x0 + P0.x1) / 2, z: (P0.z0 + P0.z1) / 2 } });
   scene.add(yard.group, hills.mesh);
   for (const k of ['pointerdown', 'pointerup', 'touchend']) globalThis.addEventListener?.(k, () => bang.resume(), { passive: true }); // Safari only counts some of these as a touch that may start sound
