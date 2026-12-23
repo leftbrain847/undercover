@@ -21,6 +21,7 @@ export const PAUSE = {
   adjust: 'Adjust camera…',
   turnLabel: 'Turn speed',
   autoLabel: 'Auto camera',
+  payoffLabel: 'Accident close-ups',
   sideLabel: 'Stick on the left',
   turnRange: [0.4, 2, 0.1],
   speedTitle: 'Speed',
@@ -56,7 +57,7 @@ export function uatOn(search, C = PAUSE) { return new URLSearchParams(search ?? 
 export function rewindTarget(nowSec, back) { return Math.max(0, Math.round((nowSec - back) * 100) / 100); }
 
 /** Build the sheet. Returns { open(), close(), get open() }. */
-export function createPause(host, { info, onResume, controls, cams, objectives, speed, rewind }, C = PAUSE) {
+export function createPause(host, { info, onResume, controls, cams, objectives, speed, rewind, payoffs }, C = PAUSE) {
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const root = Object.assign(document.createElement('div'), { id: 'pause', className: 'sheet' });
   root.innerHTML = `<div class="card"><h1>${C.title}</h1><button class="resume">${C.resume}</button>
@@ -67,6 +68,7 @@ export function createPause(host, { info, onResume, controls, cams, objectives, 
     <h2>${C.speedTitle}</h2><div class="cams speeds"></div>
     ${rewind ? `<h2>${C.rewindTitle}</h2><div class="cams rewinds"></div><label class="scrub">${C.rewindScrub}<input type="range" min="0" max="0" step="1" value="0"><span class="at"></span></label>` : ''}
     <label class="auto"><input type="checkbox"> ${C.autoLabel}</label>
+    ${payoffs ? `<label class="payoffs"><input type="checkbox"> ${C.payoffLabel}</label>` : ''}
     <label class="side"><input type="checkbox"> ${C.sideLabel}</label>
     <label>${C.turnLabel}<input type="range" min="${C.turnRange[0]}" max="${C.turnRange[1]}" step="${C.turnRange[2]}" value="${CONTROLS.turn.scale}"></label></div>`;
   host.appendChild(root);
@@ -92,6 +94,7 @@ export function createPause(host, { info, onResume, controls, cams, objectives, 
   root.querySelector('input[type=range]').addEventListener('input', (e) => { CONTROLS.turn.scale = Number(e.target.value); });
   root.querySelector('.resume').addEventListener('click', () => api.close());
   const auto = root.querySelector('.auto input'); auto.addEventListener('change', () => controls.setAutoCam(auto.checked));
+  const close = root.querySelector('.payoffs input'); close?.addEventListener('change', () => payoffs?.set(close.checked));
   const side = root.querySelector('.side input'); side.addEventListener('change', () => { controls.setSide(side.checked ? 'stickLeft' : 'stickRight'); drawCard(); });
   function drawCard() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = card.clientWidth, h = card.clientHeight;
@@ -106,7 +109,7 @@ export function createPause(host, { info, onResume, controls, cams, objectives, 
   }
   const api = {
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; side.checked = controls.side === 'stickLeft'; markObjs(); markInfo(); markSpeed(); markScrub(); markCam(); drawCard(); },
+    open() { if (isOpen) return; isOpen = true; root.style.display = 'flex'; auto.checked = controls.autoCam; if (close && payoffs) close.checked = payoffs.on; side.checked = controls.side === 'stickLeft'; markObjs(); markInfo(); markSpeed(); markScrub(); markCam(); drawCard(); },
     close() { if (!isOpen) return; isOpen = false; root.style.display = 'none'; onResume?.(); },
     toggle() { isOpen ? api.close() : api.open(); },
     /** hide the sheet but stay paused (the camera Adjust mode shows the game behind it) */

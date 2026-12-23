@@ -105,7 +105,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
     frame(s, f) {
       if (C.shadows.on) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = frames++ % C.shadows.everyFrames === 0; if (frames % 60 === 1) thin(); }
       if (f.streetReady) swapStreet(); if (frames % C.street.everyFrames === 0) swap.update(f.me);
-      const { dt, interior, me, camera, crowd } = f, drawn = new Map(f.people.map((p) => [p.id, p]));
+      const { interior, me, camera, crowd } = f, dt = f.cut ? 10 : f.dt, // cut: the camera has jumped (payoff.js): roof, lights and exposure are there at once
+         drawn = new Map(f.people.map((p) => [p.id, p]));
       // the day going, and the lamps coming on
       const now = day.update(Math.min(1, s.clockMin / s.timeline.length), camera.position, me); night = now.night; hills.update(now.low, 0.95 - night * 0.7); pool.level('street', interior ? night * 0.6 : night);
       if (haloMat) { haloMat.opacity = night * C.halo.opacity; halos.visible = night > 0.05; }
@@ -115,8 +116,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       pool.update(me, dt); lightRooms(interior, night, f.seen); if (f.through) lightRooms(null, night, [f.through]);
       if (C.tone.on) { const T = C.tone, want = interior ? T.indoors : T.outdoors + (T.night - T.outdoors) * night; renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * T.ease); }
       // what they see: outdoors on the ground, stopped by walls; inside, everyone sees the room, so no fans
-      const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision;
-      cones.update(interior ? [] : f.people.filter((p) => watching(p) && p.role && !p.y && !p.room).map((p) => ({ id: p.id, x: p.x, z: p.z, heading: p.heading, range: V.range * 0.62, fovDeg: V.fovDeg * 0.62, level: lvl(p) })), { eye: me, dt, blocked: (x, z) => !town.seesThrough(x, z), groundY: town.surfaceY });
+      const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision, calm = !!f.shot; // no cones or marks in a close-up
+      cones.update(interior || calm ? [] : f.people.filter((p) => watching(p) && p.role && !p.y && !p.room).map((p) => ({ id: p.id, x: p.x, z: p.z, heading: p.heading, range: V.range * 0.62, fovDeg: V.fovDeg * 0.62, level: lvl(p) })), { eye: me, dt, blocked: (x, z) => !town.seesThrough(x, z), groundY: town.surfaceY });
       const headOf = (id) => { const p = drawn.get(id); if (!p) return null; const h = crowd?.head(id, v); return h ? { x: h.x, y: h.y + 0.12, z: h.z } : { x: p.x, y: (p.y ?? 0) + (p.anim === 'sit' ? 1.35 : 1.8), z: p.z }; };
       const list = []; for (const p of f.people) {
         if (!p.role || p.boarded || p.escaped || p.hidden) continue; const h = headOf(p.id); if (!h) continue;
@@ -124,7 +125,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
         if (!watching(p)) continue;
         const state = p.challenge ? 'challenge' : p.alarmed ? 'alarm' : p.override === 'search' || p.override === 'investigate' ? 'search' : p.suspicion > C.marks.wary ? 'wary' : null; if (state) list.push({ id: p.id, ...h, fill: p.challenge ? p.challenge.progress : p.alarmed ? 1 : state === 'search' ? 1 : p.suspicion, state });
       }
-      marks.update(f.first ? list.filter((m) => m.state !== 'sleep' && Math.hypot(m.x - me.x, m.z - me.z) > C.marks.firstFrom) : list, camera, dt);
+      marks.update(calm ? [] : f.first ? list.filter((m) => m.state !== 'sleep' && Math.hypot(m.x - me.x, m.z - me.z) > C.marks.firstFrom) : list, camera, dt);
       for (const n of s.noises ?? []) rings.emit({ x: n.x, z: n.z, y: town.surfaceY(n.x, n.z), radius: n.radius, kind: n.kind }); rings.update(dt);
       for (const t of s.talks ?? []) talk.say(t.id, t.text, { seconds: t.seconds }); talk.update(dt, (id) => { const h = headOf(id); return h && Math.hypot(h.x - me.x, h.z - me.z) < C.hearHead ? h : null; }, camera);
       for (const q of s.shots ?? []) {

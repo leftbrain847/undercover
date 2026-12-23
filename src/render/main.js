@@ -36,6 +36,7 @@ import { RIDERS } from './people_bytes.js';
 import { createTitle, nearReady, TITLE } from './title.js';
 import { createFalls, poseFalls } from './falls.js';
 import { createFallsFx } from './falls_fx.js';
+import { createPayoff, createPayoffSwitch, createPayoffScreen, shotAnchor, shotCamera, viewFrom, PAYOFF } from './payoff.js';
 import { createKeeper, rememberPictures } from './pictures.js';
 import { aheadOf, workerFile } from './assets.js';
 import { PEOPLE_BYTES } from './people_bytes.js';
@@ -108,7 +109,7 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get falls() { return falls; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get outdoor() { return outdoor; }, get pictures() { return pictures; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get falls() { return falls; }, get payoff() { return payoff; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get outdoor() { return outdoor; }, get pictures() { return pictures; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
 const crowd = createCrowd(scene, { ...PEOPLE, wary: { ...PEOPLE.wary, on: false } }); // the marks over heads are the stage's
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -200,10 +201,18 @@ const camView = {
   next() { if (sim.state.player.gun?.drawn && gun.first) { gun.first = false; return; } if (sim.state.player.gun?.drawn && controls.mode === CONTROLS.camOrder.at(-1)) { gun.first = true; return; } const n = nextView(controls.mode, views, CAMS); camView.pick(n.kind === 'custom' ? `custom${n.slot}` : n.preset); },
   adjust() { pauseSheet.hide(); adjustUi.open(liveAdjust = viewAdjust(pickedView(views), CAMS)); },
 };
+// the payoff shot (payoff.js): holds the sim and cuts to an accident's victim; falls are done when it ends
+const payoffSwitch = createPayoffSwitch(store);
+const payoff = createPayoff({ sim, enabled: () => payoffSwitch.on && !view, onEnd: (id) => falls.finish(id),
+  ready: (id) => { const q = PAYOFF.shots[id]; return !q.room || !!interiors.groups[q.key] && (!streaming || streaming.S.level(q.need) >= 0); }, // never an empty room
+  pin: (ids, on) => { for (const id of ids) streaming?.S.pin(id, on ? 0 : null); } });
+const payoffScreen = createPayoffScreen(() => payoff.skip());
+const shotWorld = { door: (k) => stage.doorOf(k === 'hill' ? 'hall' : k), room: (k) => interiors.frame(k), object: (id) => town.objects.find((o) => o.id === id), ground: town.surfaceY };
+let lastShot = null;
 const introWall = town3d.info.breach ?? town3d.info.retaining; // gives the way into town at the entry (the opening has no climb: intro.js)
-const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds) { if (a.type === 'pass' || a.type === 'enter') enterYaw = true; sim.act(a); } }, onTap: (x, y) => shootAt(x, y), yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
+const controls = bindControls(hud, { onAct: (a) => { if (intro.t >= INTRO.seconds && !payoff.shot) { if (a.type === 'pass' || a.type === 'enter') enterYaw = true; sim.act(a); } }, onTap: (x, y) => { if (!payoff.shot) shootAt(x, y); }, yaw: introYaw(introWall, sim.state.player), onPause: () => pauseSheet.toggle(), onCamNext: () => camView.next() });
 const pauseSheet = createPause(hud, { info: () => sim.state, controls, cams: camView, objectives: () => sim.state.objectives, speed: { get: () => speed, set: (n) => { speed = n; } },
-  rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
+  payoffs: payoffSwitch, rewind: uatOn(location.search) && typeof sim.rewind === 'function' ? { now: () => sim.state.clockMin * 60, to: (t) => sim.rewind(t) } : null, onResume: () => { paused = false; } });
 injectCameraAdjustCss(document);
 const adjustUi = mountCameraAdjust(hud, {
   views: () => views,
@@ -291,54 +300,60 @@ renderer.setAnimationLoop((now) => {
   if (!ready && !staging && !view) { last = now; return; } // nothing to see behind the loading screen: the time goes to loading
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
-  const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
+  const started = ready && intro.t >= INTRO.seconds, playing = started && !paused && !payoff.shot; // started: the camera keeps the player's view while paused
   const push = playing ? controls.frame(dt) : { dx: 0, dz: 0 }, mv = playing && heroAt && !sim.state.player.busy ? slide.move(push, heroAt, [...lastPeople.filter((p) => !p.act && Math.abs((p.y ?? 0) - (heroAt.y ?? 0)) < 1), ...(s0room() ? [] : inTheWay)], dt) : push;
-  { const k = lastRoom ? interiors.frame(lastRoom).turn : outUp ? stage.house.turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
+  { const k = lastRoom ? interiors.frame(lastRoom).turn : outUp ? stage.house.turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused && !payoff.shot) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
   const T0 = performance.now();
-  const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
+  const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : payoff.tick(playing ? dt * speed : 0, dt); // paused, or in a payoff shot: the sim isn't ticked
+  // in a shot everything below is drawn from the victim (v) in slow motion; the player's own view state is left as it was
+  const shot = payoff.shot, cut = (shot?.id ?? null) !== lastShot, adt = shot ? dt * PAYOFF.slow : dt; lastShot = shot?.id ?? null; payoffScreen.show(!!shot && !paused);
+  const anchor = shot ? shotAnchor(shot.id, shotWorld, shot.felled) : null, v = shot ? viewFrom(s, shot.id, anchor) : s;
+  if (shot) { const c = shotCamera(shot.id, anchor, camera.aspect); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.position.set(...c.pos); camera.lookAt(...c.at); if (cut) for (const S of [see.town, ...see.rooms.made.values()]) for (const o of S.obj.values()) setOpacity(o, 1); }
+  else if (cut) { camera.fov = RENDER.fov; camera.updateProjectionMatrix(); see.st = null; }
   const T1 = performance.now();
   const moving = Math.hypot(mv.dx, mv.dz) > 0.05;
   // the player: climbs over the retaining wall at the start, then follows the sim
   if (moving) intro.moved = true;
-  let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : intro.heading, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
+  let me = { id: 'player', outfit: v.player.outfit, x: v.player.x, z: v.player.z, y: 0, heading: intro.moved ? v.player.heading : intro.heading, busy: v.player.busy, carrying: v.player.carrying, anim: v.player.carrying ? 'drag' : v.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
   if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player), heading: intro.heading }; }
   if (fadeIn) { if (intro.t >= INTRO.seconds) { fadeIn.style.opacity = 0; } else if (ready) fadeIn.style.opacity = introFade(intro.t); }
   // the auto camera (3D_engine v2), in the engine town's frame: the hero's velocity from his sim spot, focus from state.focus
   const off = town.off, hv = prevHero && dt > 0 ? { vx: (s.player.x - prevHero.x) / dt, vz: (s.player.z - prevHero.z) / dt } : { vx: 0, vz: 0 }; prevHero = { x: s.player.x, z: s.player.z };
   if (!started) camV = null; // paused keeps the last view
-  const fp = started && firstPerson(s); if (!!s.player.gun?.drawn !== gun.had) { gun.had = !!s.player.gun?.drawn; gun.first = true; controls.setPitch(0); if (gun.had) controls.setYaw(me.heading + Math.PI + (lastRoom ? interiors.frame(lastRoom).turn : 0)); }
+  const fp = started && !shot && firstPerson(s); if (!!s.player.gun?.drawn !== gun.had) { gun.had = !!s.player.gun?.drawn; gun.first = true; controls.setPitch(0); if (gun.had) controls.setYaw(me.heading + Math.PI + (lastRoom ? interiors.frame(lastRoom).turn : 0)); }
   if (playing && !fp) {
     const c = controls.follow(dt, now, { x: s.player.x + off, z: s.player.z + off, ...(s.player.room ? { vx: moving ? mv.dx * 2 : 0, vz: moving ? mv.dz * 2 : 0 } : hv), heading: moving ? Math.atan2(mv.dx, mv.dz) : s.player.heading }, roads, s.focus ? { x: s.focus.x + off, z: s.focus.z + off } : null);
     if (c) camV = { distanceScale: c.distanceScale, look: { x: c.look.x - off, z: c.look.z - off } };
   }
-  const home = houseOn && stage.house && inHouse(s.player.room) && s.player.room !== 'balcony', sc = home ? houseScene(s, interiors, stage.house) : sceneOf(s, town3d.info.balconySpot, interiors); outUp = houseOn && s.player.room === 'balcony' && !!stage.house;
-  if (outUp) sc.people = sc.people.map((p) => (p.room === 'balcony' && p.at ? { ...p, ...onBalcony(stage.house, p.at, p.heading) } : p));
-  if (home) me = { ...me, ...sc.spot, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle' };
-  else if (outUp) me = { ...me, ...onBalcony(stage.house, s.player.at ?? { x: 0, z: 0 }, s.player.heading), anim: s.player.gait ?? 'idle' };
-  else if (sc.interior) me = { ...me, ...interiors.player(sc.interior, s.player.at, s.player.heading), anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle' }; // walks round the room on the sim's spot
+  const home = houseOn && stage.house && inHouse(v.player.room) && v.player.room !== 'balcony', sc = home ? houseScene(v, interiors, stage.house) : sceneOf(v, town3d.info.balconySpot, interiors), up = houseOn && v.player.room === 'balcony' && !!stage.house; if (!shot) outUp = up;
+  if (up) sc.people = sc.people.map((p) => (p.room === 'balcony' && p.at ? { ...p, ...onBalcony(stage.house, p.at, p.heading) } : p));
+  if (home) me = { ...me, ...sc.spot, anim: v.player.carrying ? 'drag' : v.player.gait ?? 'idle' };
+  else if (up) me = { ...me, ...onBalcony(stage.house, s.player.at ?? { x: 0, z: 0 }, s.player.heading), anim: s.player.gait ?? 'idle' };
+  else if (sc.interior) me = { ...me, ...interiors.player(sc.interior, v.player.at, v.player.heading), anim: v.player.carrying ? 'drag' : v.player.gait ?? 'idle' }; // walks round the room on the sim's spot
   else if (sc.me) me = { ...me, ...sc.me, anim: 'idle' };
   if (sc.interior && !home) me.y = interiors.frame(sc.interior).y;
-  const wasHome = atHome; atHome = home || outUp; if (atHome && wasHome) { lastRoom = sc.interior; enterYaw = false; } // from room to room of the house the camera just comes along
-  if (sc.interior !== lastRoom || enterYaw) { if (sc.interior) controls.setYaw(me.heading + Math.PI); else if (sc.me && enterYaw) controls.setYaw(me.heading + Math.PI); lastRoom = sc.interior; enterYaw = false; } // walking in: the camera comes round behind you
+  if (shot) { me.hidden = true; if (s.player.carrying) sc.people = sc.people.filter((p) => p.id !== s.player.carrying); }
+  else { const wasHome = atHome; atHome = home || outUp; if (atHome && wasHome) { lastRoom = sc.interior; enterYaw = false; } // from room to room of the house the camera just comes along
+  if (sc.interior !== lastRoom || enterYaw) { if (sc.interior) controls.setYaw(me.heading + Math.PI); else if (sc.me && enterYaw) controls.setYaw(me.heading + Math.PI); lastRoom = sc.interior; enterYaw = false; } } // walking in: the camera comes round behind you
   if (fp) me.heading = controls.yaw + Math.PI;
   if (s.player.hiding) me.hidden = true;
-  me.gun = s.player.gun ? { kind: s.player.gun.gun, state: !s.player.gun.drawn ? 'stow' : now - gun.firedAt < 60 ? 'fire' : fp || now - gun.firedAt < 1800 ? 'aim' : 'ready', shotAt: gun.shots, pitch: fp ? controls.pitch : 0 } : null; me.noHead = fp;
-  const way = stage.house ? throughDoor(s.player.room, stage.house, camera.position) : { room: false, balcony: !sc.interior }, beyond = stage.house && houseOn && (way.room || home && way.balcony) ? peopleThrough(s, interiors, stage.house) : []; town3d.info.balconyGroup.visible = way.balcony && (!sc.interior || home); { const D = town3d.info.balconyDoor; D.recess.visible = !way.room; D.flank.visible = way.room; for (const m of D.plug) m.visible = !way.room; }
+  me.gun = v.player.gun ? { kind: v.player.gun.gun, state: !v.player.gun.drawn ? 'stow' : now - gun.firedAt < 60 ? 'fire' : fp || now - gun.firedAt < 1800 ? 'aim' : 'ready', shotAt: gun.shots, pitch: fp ? controls.pitch : 0 } : null; me.noHead = fp;
+  const way = stage.house ? throughDoor(v.player.room, stage.house, camera.position) : { room: false, balcony: !sc.interior }, beyond = stage.house && houseOn && (way.room || home && way.balcony) ? peopleThrough(v, interiors, stage.house) : []; town3d.info.balconyGroup.visible = way.balcony && (!sc.interior || home); { const D = town3d.info.balconyDoor; D.recess.visible = !way.room; D.flank.visible = way.room; for (const m of D.plug) m.visible = !way.room; }
   interiors.show(way.room ? [BALCONY_DOOR.drawn] : sc.seen ?? sc.interior); if (way.room) { const h = stage.house, c = Math.cos(h.turn), n = Math.sin(h.turn), u = town3d.info.balconyDoor.left; interiors.view(BALCONY_DOOR.drawn, interiors.middle(BALCONY_DOOR.drawn)); interiors.trim({ x: h.x + c * u, z: h.z - n * u }, { x: c, z: -n }); } // the room stands in its building; the roof lifts off it (stage.js)
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const inside = new Set([...sc.interior ? sc.people.map((p) => p.id) : [], ...beyond.map((p) => p.id)]), stand = (p) => (inside.has(p.id) || sc.interior && p === me || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov, unseen: !ready });
-  if ((ready || holding) && !paused && streaming) { streaming.wearers([s.player, ...s.people], at3); streaming.update(at3, dt, holding ? TITLE.nearFrameMs : undefined); }
-  const all = townsfolk.people(now / 1000, sc.interior ? null : me), out = outdoor?.frame(paused || !ready ? 0 : dt, { eye: camera.position, view: at3, people: [...(sc.interior ? [] : [me]), ...lastPeople.filter((p) => !p.room && !p.act)] }) ?? { riders: [], body: [] }, strollers = (streaming ? streaming.walkers(outdoor ? [...all, ...outdoor.waiting()] : all, at3).filter((p) => !p.act) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
-  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : [...strollers, ...out.body])], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || p.id.startsWith('carriage_') || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0).filter((p) => !p.id.startsWith('carriage_')), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
-  const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  for (const e of falls.update(s, paused ? 0 : dt)) stage.bang.play(e.kind, { distance: Math.hypot(town3d.info.balconySpot.x - me.x, town3d.info.balconySpot.z - me.z) });
+  if ((ready || holding) && !paused && !shot && streaming) { streaming.wearers([s.player, ...s.people], at3); streaming.update(at3, dt, holding ? TITLE.nearFrameMs : undefined); }
+  const all = townsfolk.people(now / 1000, sc.interior ? null : me), out = outdoor?.frame(paused || !ready ? 0 : adt, { eye: camera.position, view: at3, people: [...(sc.interior ? [] : [me]), ...lastPeople.filter((p) => !p.room && !p.act)] }) ?? { riders: [], body: [] }, strollers = (streaming ? streaming.walkers(outdoor ? [...all, ...outdoor.waiting()] : all, at3).filter((p) => !p.act) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : [...strollers, ...out.body])], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : adt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || p.id.startsWith('carriage_') || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0).filter((p) => !p.id.startsWith('carriage_')), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
+  const mine = stand(me); if (!shot) heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
+  for (const e of falls.update(s, paused ? 0 : dt, shot && { id: shot.id, age: shot.t * PAYOFF.slow })) stage.bang.play(e.kind, { distance: Math.hypot(town3d.info.balconySpot.x - me.x, town3d.info.balconySpot.z - me.z) });
   const fallen = poseFalls(hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, ...beyond.map((p) => withGun(p, s, now)), ...out.riders, mine], me, !!sc.interior), s, falls, { balcony: town3d.info.balconySpot, half: TOWN3D.balcony.depth / 2, ground: town.surfaceY }), everyone = fallen.people; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
-  crowd.sync(everyone, camera.position, dt, now / 1000);
+  crowd.sync(everyone, camera.position, cut ? 10 : adt, now / 1000); // cut: stand-ins are where they belong at once
   const T2 = performance.now();
   if (realCrowd) {
-    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, dt, hashId, camera.fov)) crowd.figs.get(id).root.visible = false; }
+    try { for (const id of realCrowd.sync(everyone, crowd.figs, camera.position, adt, hashId, camera.fov)) crowd.figs.get(id).root.visible = false; }
     catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
   }
   const T3 = performance.now();
@@ -354,6 +369,7 @@ renderer.setAnimationLoop((now) => {
   if (view === 'overview') { camera.position.set(140, 120, 175); camera.lookAt(45, 0, 65); }
   else if (view === 'lineup') { camera.position.set(42, 1.6, 85.5); camera.lookAt(42, 1.1, 80); }
   else if (view && view.includes(',')) { const [x, z, h] = view.split(',').map(Number); camera.position.set(x, h, z + h * 1.1); camera.lookAt(x, 0, z); }
+  else if (shot) { if (stage.shake > 0.001) { camera.position.x += (Math.random() - 0.5) * stage.shake; camera.position.y += (Math.random() - 0.5) * stage.shake; } } // the shot's camera was set above
   else {
     const where0 = sc.interior ?? 'town', fit = null; if (view || at) first ||= where0 !== see.at;
     const yaw = started ? controls.yaw : intro.yawAt();
@@ -376,7 +392,7 @@ renderer.setAnimationLoop((now) => {
   fallsFx.update(falls, fallen.cigar, s.people.some((p) => p.id === 'general' && p.room === 'balcony' && p.alive && p.conscious)); // his railing, and his cigar: in his hand, or wherever it fell
   for (const o of streetOnly) o.visible = !sc.interior; // fences and door lanterns would stand in the doorway
   if (streetReady && !afar) afar = createAfar(farThings(town3d.group, streetKit.group)); afar?.update(me, !!sc.interior);
-  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, seen: sc.seen, high: sc.high, through: way.room ? BALCONY_DOOR.drawn : null, within: outUp && !way.room ? HOUSE.place : null, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
+  stage.frame(v, { shot: !!shot, cut, dt: paused ? 0 : adt, now, interior: sc.interior, seen: sc.seen, high: sc.high, through: way.room ? BALCONY_DOOR.drawn : null, within: outUp && !shot && !way.room ? HOUSE.place : null, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
   if (ready || view || drawing) renderer.render(scene, camera);
