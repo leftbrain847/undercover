@@ -5,10 +5,12 @@ import { GameLibrary } from './materials.js';
 import { createOutput } from './light_out.js';
 import { fitGeometry } from './geometry.js';
 import { live } from './values.js';
-import { asQuads } from './points.js';
+import { asQuads, quadsUnder } from './points.js';
 import { setStarted } from './started.js';
 
 export const GPU = { samples: 4, power: 'high-performance' };
+
+const empty = (g) => !g.attributes.position?.count;
 
 class Renderer extends WebGPURenderer {
   constructor(o) {
@@ -16,7 +18,7 @@ class Renderer extends WebGPURenderer {
     let tone = NoToneMapping; Object.defineProperty(this, 'toneMapping', { get: () => NoToneMapping, set: (v) => { tone = v; } }); Object.defineProperty(this, 'gameTone', { get: () => tone });
     this.outputColorSpace = LinearSRGBColorSpace; this.library = new GameLibrary(this, createOutput(this)); // each material ends in screen colours by itself (light_out.js)
     const jobs = []; Object.defineProperty(this.info, 'programs', { get: () => jobs }); this._jobs = jobs; // what is being made: title.js waits for each
-    this._line = Promise.resolve(); const renderer = this; this.shadowMap = { enabled: false, transmitted: false, type: PCFShadowMap, autoUpdate: true, needsUpdate: false }; this._suns = null;
+    this._line = Promise.resolve(); this._bones = new WeakMap(); const renderer = this; this.shadowMap = { enabled: false, transmitted: false, type: PCFShadowMap, autoUpdate: true, needsUpdate: false }; this._suns = null;
     /** pictures.js: does the GPU have this texture, and which version of it */
     this.properties = { has: (t) => renderer._textures?.has(t) ?? false, get: (t) => { const q = renderer._textures.get(t); return { __webglTexture: q.initialized ? q : null, __version: q.version }; } };
     this.extensions = { has: () => false }; // pack_textures.js and the rest of what needs WebGL stay off
@@ -26,7 +28,9 @@ class Renderer extends WebGPURenderer {
   /** fold_looks.js sets up the WebGL context: here there is nothing to set. */
   getContext() { const none = () => {}; return { getParameter: () => 1, vertexAttrib4f: none, isContextLost: () => this._isDeviceLost === true }; }
   renderObject(object, scene, camera, geometry, material, ...rest) {
-    live(material, this); fitGeometry(geometry, material);
+    if (empty(geometry) || geometry.drawRange.count === 0 && this._compilationPromises === null) return; // nothing in it, or not now (a cone nobody casts)
+    live(material, this); fitGeometry(geometry);
+    if (object.isSkinnedMesh) { const n = object.skeleton.bones.length, had = this._bones.get(object); if (had !== n) { this._bones.set(object, n); if (had) object.dispatchEvent({ type: 'dispose' }); } } // on a skeleton of another size: its shader is made for the number of bones
     if (!scene.overrideMaterial) material.onBeforeRender?.(this, scene, camera, geometry, object, rest[0]);
     return super.renderObject(object, scene, camera, geometry, material, ...rest);
   }
@@ -43,7 +47,7 @@ class Renderer extends WebGPURenderer {
    * three.js keeps the state of only one at a time. What is under the object is noted at once, since callers put things back as soon as this returns.
    */
   compileAsync(object, camera, scene = null) {
-    const list = []; object.traverse((o) => { if (o.material && o.geometry) list.push(o); }); object.updateWorldMatrix(true, true);
+    const list = []; quadsUnder(object); object.traverse((o) => { if (o.material && o.geometry && !o.isPoints && !empty(o.geometry)) list.push(o); }); object.updateWorldMatrix(true, true);
     const job = { done: false, isReady: () => job.done, getUniforms() {}, getAttributes() {} }, end = () => { job.done = true; this._jobs.splice(this._jobs.indexOf(job), 1); }; this._jobs.push(job);
     const p = this._line.then(() => this._make(list, camera, scene)); this._line = p.catch(() => {}); p.then(end, end); return p;
   }
@@ -59,6 +63,7 @@ class Renderer extends WebGPURenderer {
 export async function startRenderer(canvas) {
   if (!navigator.gpu || !await navigator.gpu.requestAdapter({ powerPreference: GPU.power })) throw new Error('no graphics adapter');
   const r = new Renderer({ canvas, antialias: true, samples: GPU.samples, powerPreference: GPU.power }); await r.init(); setStarted(r);
-  const N = r._nodes; N.getForRenderAsync = (o) => Promise.resolve(N.getForRender(o)); // a shader is written in one go: three.js's own pauses let a frame in between, which changes the pictures it is looking at
+  const N = r._nodes; N.getForRenderAsync = (o) => Promise.resolve(N.getForRender(o)); const write = N.getForRender; r.written = { n: 0, ms: 0 }; N.getForRender = function (o, f) { const t = performance.now(), had = N.nodeBuilderCache.size, q = write.call(this, o, f); if (N.nodeBuilderCache.size !== had) { r.written.n++; r.written.ms += performance.now() - t; } return q; }; // a shader is written in one go: three.js's own pauses let a frame in between, which changes the pictures it is looking at
+  const B = r.backend, send = B.updateTexture; B.updateTexture = function (t, o) { const f = t.flipY, bitmap = typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap; if (bitmap) t.flipY = false; try { return send.call(this, t, o); } finally { t.flipY = f; } }; // WebGL never turns an ImageBitmap over, whatever flipY says: the game's pictures are laid out for that
   return r;
 }

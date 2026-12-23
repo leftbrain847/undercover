@@ -16,8 +16,10 @@ export function quadsOf(points) {
   return m;
 }
 
-/** Looks through the scene now and then for new clouds. */
-export function asQuads(scene, everyFrames = 20) {
-  if (due++ % everyFrames) return; const list = []; scene.traverse((o) => { if (o.isPoints && !seen.has(o)) list.push(o); });
+/** Every new cloud under an object gets its squares. */
+export function quadsUnder(object) {
+  const list = []; object.traverse((o) => { if (o.isPoints && !seen.has(o)) list.push(o); });
   for (const p of list) { seen.add(p); if (!p.geometry.attributes.position) continue; p.layers.mask = nowhere.mask; p.add(quadsOf(p)); }
 }
+/** Looks through the scene now and then for those nobody announced. */
+export function asQuads(scene, everyFrames = 20) { if (due++ % everyFrames === 0) quadsUnder(scene); }

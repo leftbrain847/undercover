@@ -62,6 +62,7 @@ import { injectCameraAdjustCss, loadCustomViews, saveCustomViews, mountCameraAdj
 import { flowCount, flowWarmth, createFlowSound } from './flow.js';
 import { roadAxes } from '../../vendor/3d_engine/auto_cam.js';
 import { createGovernor } from './perf.js';
+import { createSpeedLine } from './speed_line.js';
 import { itemPickup, animatePickup, buildFx } from './props.js';
 import { updateFlames } from '../../vendor/3d_engine/flame.js';
 import { updateMotes } from '../../vendor/3d_engine/motes.js';
@@ -143,7 +144,7 @@ const finishLoading = async (kit = null) => {
     while (performance.now() < until) { const q = nearReady(streaming.S); title.at('near', q.k); if (q.done && outdoor && (!realCrowd || realCrowd.canAct(OUTDOOR.riders[0].act))) break; await frameDone(); }
     drawing = true; await frameDone(); await frameDone(); drawing = false; // the first two pictures send everything up: nobody sees them
   } catch (e) { console.warn('warm-up skipped', e); }
-  holding = false; await title.start(); ready = true; await frameDone(); title.done();
+  holding = false; speedLine?.started(performance.now()); await title.start(); ready = true; await frameDone(); title.done();
   aheadOf([...outdoorSets().flatMap((s) => [`${s}.glb`, ...['color', 'normal', 'orm'].map((m) => `${s}_${m}.s.webp`)].map((f) => BAKED_BYTES[f])), ...Object.values(HORSE_BYTES), ...RIDERS.flatMap((n) => [PEOPLE_BYTES[`${n}.glb`], PEOPLE_BYTES[`${n}.webp`]])].filter(Boolean)); // so nothing outdoors turns up late
   if (kit?.dressed) for (const h of LATER_HAIR) kit.person({ hair: h }).catch((e) => console.warn('hair failed', e)); // the few who wear it get it when it lands
 };
@@ -187,7 +188,7 @@ function syncItems(s, t) {
 const hud = document.getElementById('hud');
 // #stats: fps, draw calls, triangles, how many people animate this frame
 const stats = new URLSearchParams(location.hash.slice(1)).has('stats') ? { el: Object.assign(document.createElement('div'), { id: 'hud-stats', style: 'position:fixed;left:8px;bottom:8px;font:11px monospace;color:#fff;background:#0008;padding:3px 6px' }), n: 0, at: 0 } : null;
-if (stats) hud.appendChild(stats.el);
+if (stats) hud.appendChild(stats.el); const speedLine = createSpeedLine({ hash: location.hash, renderer, parent: hud });
 const hudView = createHud(hud, { onRestart: () => location.reload() }); const report = createReport(hud, { town });
 const minimap = createMinimap(hud, town.view);
 const flowSound = createFlowSound();
@@ -306,7 +307,7 @@ let last = performance.now(), first = true; const seen = { dir: new THREE.Vector
 renderer.setAnimationLoop((now) => {
   if (!ready && !staging && !view) { last = now; return; } // nothing to see behind the loading screen: the time goes to loading
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
-  const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
+  const r = governor.frame(ms); if (r) renderer.setPixelRatio(r); if (ready) speedLine?.frame(ms, now);
   const started = ready && intro.t >= INTRO.seconds, playing = started && !paused && !payoff.shot; // started: the camera keeps the player's view while paused
   const push = playing ? controls.frame(dt) : { dx: 0, dz: 0 }, mv = playing && heroAt && !sim.state.player.busy ? slide.move(push, heroAt, [...lastPeople.filter((p) => !p.act && Math.abs((p.y ?? 0) - (heroAt.y ?? 0)) < 1), ...(s0room() ? [] : inTheWay)], dt) : push;
   { const k = lastRoom ? interiors.frame(lastRoom).turn : outUp ? stage.house.turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused && !payoff.shot) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame

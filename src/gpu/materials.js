@@ -1,6 +1,6 @@
 // The game's materials, as WebGPU node materials. Nothing in the scene changes: three.js asks here for the node version of a material the first time a mesh
 // wears it, and one version serves every material that differs only in its numbers. The hand-written looks are put on as ports (registry.js, ports/).
-import { Fn, positionLocal, positionWorld, uniform, vec4 } from 'three/tsl';
+import { positionLocal, positionWorld, uniform, vec4 } from 'three/tsl';
 import { NodeMaterial, NodeMaterialObserver, RenderObjectRefreshType, StandardNodeLibrary, Vector4 } from 'three/webgpu';
 import { kindsOf } from './registry.js';
 import { live, valuesOf } from './values.js';
@@ -15,16 +15,17 @@ const far = new Vector4(0, 1, 0, 1e6);
 function cut(m, material) {
   const planes = material.clippingPlanes; if (!planes?.length) return;
   const own = planes.map((_, i) => { const v = new Vector4(); return uniform(v).onObjectUpdate(({ material: q }) => { const p = q.clippingPlanes?.[i]; return p ? v.set(p.normal.x, p.normal.y, p.normal.z, p.constant) : v.copy(far); }); });
-  const color = m.setupDiffuseColor; m.setupDiffuseColor = function (b) { Fn(() => { for (const p of own) positionWorld.dot(p.xyz).add(p.w).lessThan(0).discard(); })().toStack(); color.call(this, b); };
+  const color = m.setupDiffuseColor; m.setupDiffuseColor = function (b) { for (const p of own) positionWorld.dot(p.xyz).add(p.w).lessThan(0).discard(); color.call(this, b); };
 }
 
 export class GameLibrary extends StandardNodeLibrary {
   constructor(renderer, output) { super(); this.renderer = renderer; this.output = output; this.made = new Map(); this.unported = new Set(); }
   fromMaterial(material) {
     if (material.isNodeMaterial) return material;
-    const shader = !!material.isShaderMaterial, uniforms = live(material, this.renderer), kinds = kindsOf(uniforms, material.customProgramCacheKey(), shader), ports = kinds.map((k) => PORTS[k]).filter(Boolean);
+    const shader = !!material.isShaderMaterial, uniforms = live(material, this.renderer), kinds = kindsOf(uniforms, material.customProgramCacheKey(), shader, material.isPointsMaterial), ports = kinds.map((k) => PORTS[k]).filter(Boolean);
     if (kinds.length !== ports.length) this.unported.add(kinds.filter((k) => !PORTS[k]).join() + ' ' + material.name);
     let m = null; if (shader) { m = new NodeMaterial(); for (const k of ['side', 'transparent', 'blending', 'depthWrite', 'depthTest', 'opacity', 'alphaTest', 'fog', 'premultipliedAlpha', 'forceSinglePass']) m[k] = material[k]; m.lights = false; if (!ports.length) m.colorNode = vec4(0); }
+    else if (material.isPointsMaterial) { m = new NodeMaterial(); for (const k in material) m[k] = material[k]; }
     else m = super.fromMaterial(material); if (!m) return null;
     this.made.set(kinds.join('+') || material.type, (this.made.get(kinds.join('+') || material.type) ?? 0) + 1);
     this.output.finish(m, { tone: material.toneMapped !== false && !shader, screen: true, fog: material.fog !== false });

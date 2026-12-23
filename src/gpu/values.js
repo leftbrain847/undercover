@@ -31,7 +31,7 @@ export function valuesOf(m, geometry, typeOf) {
   const of = (type, get) => { const n = uniform(get(m), type); n.onObjectUpdate(({ material }) => get(material)); return n; };
   const pic = (get, three = false) => { const v = soft(get(m) ?? blank), n = three ? texture3D(v) : uniformTexture(v); if (three) n.mergeable = false; n.onObjectUpdate(({ material }) => soft(get(material) ?? blank)); return n; };
   return {
-    of, pic, has: (k) => !!live(m)[k],
+    of, pic, /** screen pixels to a CSS pixel */ ratio: () => once('ratio', () => uniform(1).onRenderUpdate(({ renderer }) => renderer.getPixelRatio())), has: (k) => !!live(m)[k],
     u: (k, type) => once(`u ${k}`, () => of(type, (q) => live(q)[k].value)),
     tex: (k) => once(`t ${k}`, () => pic((q) => live(q)[k].value)),
     tex3: (k) => once(`3 ${k}`, () => pic((q) => live(q)[k].value, true)),

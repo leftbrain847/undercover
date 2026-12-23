@@ -13,8 +13,8 @@ export function uniformsOf(material, renderer = null) {
   const s = { uniforms: {}, vertexShader: '', fragmentShader: '' }; material.onBeforeCompile?.(s, renderer); return s.uniforms;
 }
 
-/** The ports a material needs, in the order they are put on. shader: a whole shader of its own (ShaderMaterial), which has no plain look to fall back to. */
-export function kindsOf(uniforms, key = '', shader = false) {
+/** The ports a material needs, in the order they are put on. shader: a whole shader of its own (ShaderMaterial), which has no plain look to fall back to. plain: three's own points. */
+export function kindsOf(uniforms, key = '', shader = false, plain = false) {
   const list = Object.keys(KINDS).filter((k) => KINDS[k] in uniforms && (k !== 'edge' || !('uTongue' in uniforms))); for (const [k, r] of Object.entries(BY_KEY)) if (r.test(key)) list.push(k);
-  return shader && !list.length ? ['unknown'] : list;
+  if (plain) list.push('points'); return shader && !list.length ? ['unknown'] : list;
 }
