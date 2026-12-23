@@ -32,7 +32,6 @@ export const STAGE = {
   marks: { alarmed: 0.98, wary: 0.12, firstFrom: 4 },
   roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill', telegraph: 'clarion', barracks: 'warehouse', cards: 'backroom', quarters: 'hill', hall: 'hill', ...Object.fromEntries(Object.entries(TOWN_ROOMS).map(([k, r]) => [k, r.place])) }, // drawn room -> the building it stands in
   horizon: { rings: [{ r: 150, h: 12, foot: '#6b5338', top: '#5f5236', haze: 0.22 }, { r: 240, h: 34, foot: '#5e4d44', top: '#514a48', haze: 0.45 }, { r: 360, h: 74, foot: '#5a5058', top: '#565461', haze: 0.64 }] }, // the hills past the wall
-  fall: { g: 9.8, room: 'dining', onto: 0.95 }, // the chandelier: how it comes down, m over the floor where the table stops it
   street: { near: 15, gone: 75, lamp: '#26282a', other: '#7a5a3a', everyFrames: 12 }, // scanned street props: real this near (m), a plain stand-in to `gone`
   nightFill: 1.9, // how much more sky light than the engine's dusk by nightfall: you still have to see where you are walking
   halo: { y: 3.35, size: 2.3, color: '#ffcf86', opacity: 0.85 }, // the glow round a street lamp's head once it is lit
@@ -48,7 +47,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   const day = createDaySky(DAY_LIGHT.dusk.map((k) => ({ ...k, fill: [k.fill[0], k.fill[1], k.fill[2] * (1 + (C.nightFill - 1) * k.night)] })), { sun, hemi, scene }); scene.add(day.dome); scene.background = null;
   const pool = createLightPool({ count: C.lights.count }); scene.add(pool.group);
   const roof = createRoofLift(), cones = createSightCones(C.sight), rings = createNoiseRings(), marks = createOverheadMarks(), talk = createSpeechBubbles(), shots = createShotFx(), works = createFireworks();
-  const bang = createBang({ ...BANGS, ...C.sounds }), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; let fell = 0;
+  const bang = createBang({ ...BANGS, ...C.sounds }), yard = buildCourtyard(town3d.info.doors, town.objects.map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), town.surfaceY), P0 = town.perimeter; 
   const hills = createHorizon({ ...C.horizon, center: { x: (P0.x0 + P0.x1) / 2, z: (P0.z0 + P0.z1) / 2 } });
   scene.add(yard.group, hills.mesh);
   for (const k of ['pointerdown', 'pointerup', 'touchend']) globalThis.addEventListener?.(k, () => bang.resume(), { passive: true }); // Safari only counts some of these as a touch that may start sound
@@ -96,7 +95,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   let open = null, shake = 0, night = 0; const v = new THREE.Vector3(), a = new THREE.Vector3();
   const watching = (p) => p.alive && p.conscious && !p.boarded && !p.escaped && !p.hidden && p.role !== 'prisoner';
   return {
-    doorOf, house, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
+    doorOf, house, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; }, jolt(v) { shake = Math.max(shake, v); },
     /** Behind the loading screen: build the shaders the view, shots and rings need, so firing never stalls. */
     warm(on) { return makeLooks({ renderer, scene, camera, on, show: [shots.group, rings.group, works.group, cones.mesh, marks.group] }); }, // a few at a time (title.js); the rooms' are streamed (streaming.js)
     /**
@@ -105,7 +104,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
     frame(s, f) {
       if (C.shadows.on) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = frames++ % C.shadows.everyFrames === 0; if (frames % 60 === 1) thin(); }
       if (f.streetReady) swapStreet(); if (frames % C.street.everyFrames === 0) swap.update(f.me);
-      const { dt, interior, me, camera, crowd } = f, drawn = new Map(f.people.map((p) => [p.id, p]));
+      const { interior, me, camera, crowd } = f, dt = f.cut ? 10 : f.dt, // cut: the camera has jumped (payoff.js): roof, lights and exposure are there at once
+         drawn = new Map(f.people.map((p) => [p.id, p]));
       // the day going, and the lamps coming on
       const now = day.update(Math.min(1, s.clockMin / s.timeline.length), camera.position, me); night = now.night; hills.update(now.low, 0.95 - night * 0.7); pool.level('street', interior ? night * 0.6 : night);
       if (haloMat) { haloMat.opacity = night * C.halo.opacity; halos.visible = night > 0.05; }
@@ -115,8 +115,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       pool.update(me, dt); lightRooms(interior, night, f.seen); if (f.through) lightRooms(null, night, [f.through]);
       if (C.tone.on) { const T = C.tone, want = interior ? T.indoors : T.outdoors + (T.night - T.outdoors) * night; renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * T.ease); }
       // what they see: outdoors on the ground, stopped by walls; inside, everyone sees the room, so no fans
-      const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision;
-      cones.update(interior ? [] : f.people.filter((p) => watching(p) && p.role && !p.y && !p.room).map((p) => ({ id: p.id, x: p.x, z: p.z, heading: p.heading, range: V.range * 0.62, fovDeg: V.fovDeg * 0.62, level: lvl(p) })), { eye: me, dt, blocked: (x, z) => !town.seesThrough(x, z), groundY: town.surfaceY });
+      const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision, calm = !!f.shot; // no cones or marks in a close-up
+      cones.update(interior || calm ? [] : f.people.filter((p) => watching(p) && p.role && !p.y && !p.room).map((p) => ({ id: p.id, x: p.x, z: p.z, heading: p.heading, range: V.range * 0.62, fovDeg: V.fovDeg * 0.62, level: lvl(p) })), { eye: me, dt, blocked: (x, z) => !town.seesThrough(x, z), groundY: town.surfaceY });
       const headOf = (id) => { const p = drawn.get(id); if (!p) return null; const h = crowd?.head(id, v); return h ? { x: h.x, y: h.y + 0.12, z: h.z } : { x: p.x, y: (p.y ?? 0) + (p.anim === 'sit' ? 1.35 : 1.8), z: p.z }; };
       const list = []; for (const p of f.people) {
         if (!p.role || p.boarded || p.escaped || p.hidden) continue; const h = headOf(p.id); if (!h) continue;
@@ -124,7 +124,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
         if (!watching(p)) continue;
         const state = p.challenge ? 'challenge' : p.alarmed ? 'alarm' : p.override === 'search' || p.override === 'investigate' ? 'search' : p.suspicion > C.marks.wary ? 'wary' : null; if (state) list.push({ id: p.id, ...h, fill: p.challenge ? p.challenge.progress : p.alarmed ? 1 : state === 'search' ? 1 : p.suspicion, state });
       }
-      marks.update(f.first ? list.filter((m) => m.state !== 'sleep' && Math.hypot(m.x - me.x, m.z - me.z) > C.marks.firstFrom) : list, camera, dt);
+      marks.update(calm ? [] : f.first ? list.filter((m) => m.state !== 'sleep' && Math.hypot(m.x - me.x, m.z - me.z) > C.marks.firstFrom) : list, camera, dt);
       for (const n of s.noises ?? []) rings.emit({ x: n.x, z: n.z, y: town.surfaceY(n.x, n.z), radius: n.radius, kind: n.kind }); rings.update(dt);
       for (const t of s.talks ?? []) talk.say(t.id, t.text, { seconds: t.seconds }); talk.update(dt, (id) => { const h = headOf(id); return h && Math.hypot(h.x - me.x, h.z - me.z) < C.hearHead ? h : null; }, camera);
       for (const q of s.shots ?? []) {
@@ -139,9 +139,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       yard.group.visible = !interior; // indoors the camera can stand out past the front wall, among the posters
       yard.update(dt, night, s, (m, burst) => { // the salute, or the accident
         pool.flash({ x: m.x, y: m.y, z: m.z, intensity: burst ? 90 : 55, seconds: 0.18 }); shots.fire(m, { x: m.x + (m.x - yard.cannon.group.position.x) * 5, y: m.y + 0.4, z: m.z + (m.z - yard.cannon.group.position.z) * 5 }, { hit: 'wall' }); const d = Math.hypot(m.x - me.x, m.z - me.z); bang.play('cannon', { distance: d * 0.5 }); shake = Math.max(shake, d < 25 ? 0.09 : 0.03);
-      });
-      { const g = interiors.groups[C.fall.room], hung = g?.children.filter((o) => o.name.startsWith('dressing_ceiling')) ?? []; // the chandelier, once it has been loosened and the toast is made
-        if (hung.length && (s.sprung ?? []).includes('chandelier')) { const most = 3.4 - 0.75 - C.fall.onto; if (!fell) bang.play('crash', { distance: interior === C.fall.room ? 0 : 30 }); fell = Math.min(1, fell + dt * 1.6); const y = Math.min(most, 0.5 * C.fall.g * (fell / 1.6) ** 2 * 2); for (const o of hung) { o.position.y = -y; o.rotation.z = y >= most ? 0.03 : 0; } } else fell = 0; }
+      }, f.hold);
       shots.update(dt); shake *= Math.exp(-C.shake.fade * dt);
       works.update(dt, { on: s.loud && s.timeline.events.find((e) => e.id === 'fireworks')?.at <= s.clockMin && !s.over, around: me, pool });
       return now;

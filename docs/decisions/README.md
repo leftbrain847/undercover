@@ -17,3 +17,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [title_screen.md](title_screen.md): the start is made ready behind a title screen; tap to start
 - [balcony_door.md](balcony_door.md): the balcony door is a real opening, always open, seen through both ways
 - [shaders.md](shaders.md): plain surfaces share a few shaders; why it stops at 74
+- [payoff_shots.md](payoff_shots.md): accidents are watched: the fall is drawn (falls.js), a short slow-motion shot holds the sim so the player is safe (payoff.js)

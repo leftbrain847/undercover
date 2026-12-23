@@ -653,6 +653,8 @@
    "at": "cannon",
    "radius": 9,
    "reach": 2.8,
+   "throws": 2.2,
+   "fan": 0.7,
    "event": "cannon_salute",
    "victims": [
     "general",
