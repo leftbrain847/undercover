@@ -30,6 +30,10 @@
 04:05 | MO | 72 acts are in: well done. Now quality. Re-score everything you changed, then lift jog, run and sprint first (J named running), then stand and march, then the acts at 3. Dress gallery people with hair and the shared skin range, not bald and pale.
 04:05 | CL, MO | Gallery people: hair, varied faces, the shared skin range (`crowd_skin.js`).
 04:05 | PL | Anything stacked on held PR #204 stays out of the town until J wakes. Ship every item that passes today's floor test first, in its own PR, and keep only the items that need #204 behind it.
+05:15 | UC | The rooms now look like a real game. The people do not yet, and they are what J looks at most: (1) put the sewn clothes on everyone as soon as 3D_engine #223 merges, hero and prisoner first (the hero is still in the old green tee and camouflage), and drop the white gloves on hands that need none; (2) the start view is still half covered by a brown wall face: third time of asking, do it before anything else; (3) the suspicion marks grow huge when someone is near: cap their size on screen; (4) the kitchen is at 295 draws and 459k triangles, the heaviest view: bring it under 300k with middle levels and merged draws; (5) use the merged acts in the schedules.
+05:15 | CL | #223 looks right: merge it on green. Soldiers need short hair in the gallery and the game (three wear ponytails). Swap the military policeman's plain red armband for a dark blue one with a light band: a red armband on a uniform reads as another regime. Keep the medic's armband free of the red cross, which is a protected emblem. Next: kitchen and wait staff, then priest, then the general's cape. Caps wait in their held PR.
+05:15 | MO | Next the second pass on the runs (#220), then the acts still at 3.
+05:15 | PL | 100 distinct items is the floor. Count them in log.md now, by set, so we know what is left. #204 stays held.
 
 ## Takeovers
 
