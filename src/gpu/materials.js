@@ -35,8 +35,8 @@ export class GameLibrary extends StandardNodeLibrary {
     cut(m, material);
     if (kinds.some((k) => !STILL.has(k)) || material.clippingPlanes?.length) m.setupObserver = (b) => new FullRefresh(b); // its numbers can change without three.js seeing it
     const place = m.setupPosition; m.setupPosition = function (b) { // the bones the engine's way, then whatever else moves a corner
-      const { object, geometry } = b; if (!object.isSkinnedMesh || !geometry.attributes.jointAt) return place.call(this, b); if (this.beforeBones) this.beforeBones(b);
-      jointSkinning(object, geometry); if (this.afterBones) this.afterBones(b); return positionLocal; };
+      const { object, geometry } = b; if (this.beforeBones) this.beforeBones(b);
+      if (object.isSkinnedMesh && geometry.attributes.jointAt) jointSkinning(object, geometry); else place.call(this, b); if (this.afterBones) this.afterBones(b); return positionLocal; };
     const setup = m.setup; m.setup = function (builder) { const V = valuesOf(material, builder.geometry, (a) => builder.getTypeFromAttribute(a)); for (const p of ports) p(this, V, { builder, material, geometry: builder.geometry, object: builder.object }); setup.call(this, builder); };
     return m;
   }

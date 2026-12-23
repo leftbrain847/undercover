@@ -1,8 +1,8 @@
 // One line that says how the game runs on this phone: which graphics it uses, how long the start took, and how long pictures take now. For comparing the page
-// with and without #webgpu (docs/decisions/webgpu.md); it shows with #stats, and always with #webgpu. It covers no control and takes no touch.
+// with and without #webgpu (docs/decisions/webgpu.md); it shows with #stats, and always with #webgpu. It covers no control and no message, and takes no touch.
 export const SPEED_LINE = {
   show: ['stats', 'webgpu'], windowMs: 5000, everyMs: 500, // the last five seconds, written twice a second
-  css: 'position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 76px);pointer-events:none;z-index:11;font:600 11px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:#0009;border-radius:6px;padding:3px 7px;white-space:pre',
+  css: 'position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 132px);pointer-events:none;z-index:11;font:600 11px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:#0009;border-radius:6px;padding:3px 7px;white-space:pre',
 };
 
 /** Frame times of the last few seconds. Pure. */

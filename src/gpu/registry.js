@@ -4,6 +4,7 @@
 export const KINDS = { // kind -> a uniform only it has
   weather: 'uWeather', room: 'uRoomLamps', sewn: 'sWeave', gear: 'gC1', skin: 'skDetail', props: 'grainMap', horse: 'coatColor', liquid: 'uLiqNoise',
   sky: 'sunCol', flame: 'uTongue', puffs: 'uPuffI', motes: 'uSoft', edge: 'uEdge',
+  ash: 'uAshBlink', // last: it lies over what he wears
 };
 const BY_KEY = { horse_hair: /^fine_horse_hair/ }; // known by its cache key: its patch brings no uniforms
 

@@ -39,6 +39,8 @@ export function valuesOf(m, geometry, typeOf) {
     texAt: (k, i) => once(`t ${k} ${i}`, () => pic((q) => live(q)[k].value[i])),
     /** how many cells a 3D picture has each way */
     cells: (k) => once(`c ${k}`, () => { const v = new Vector3(), get = (q) => { const i = live(q)[k].value.image; return v.set(i.width, i.height, i.depth); }; return of('vec3', get); }),
+    /** a list of vectors, colours or numbers */
+    list: (k, type) => once(`l ${k}`, () => { const n = uniformArray(live(m)[k].value, type); n.onObjectUpdate(({ material }) => { n.array = live(material)[k].value; }); return n; }),
     /**
      * Several lists in one buffer (a shader may read twelve buffers, and each list would be one): { name: { at(i) } }, vec4 whatever they were. The lists of one
      * material hardly ever change, so they are laid out once and looked at again now and then.

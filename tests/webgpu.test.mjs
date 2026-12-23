@@ -13,6 +13,7 @@ import { weave, fitGeometry, TOGETHER } from '../src/gpu/geometry.js';
 import { packed } from '../src/gpu/values.js';
 import { quadsUnder } from '../src/gpu/points.js';
 import { createFrames, createSpeedLine, speedText, SPEED_LINE } from '../src/render/speed_line.js';
+import { ASH, ashed } from '../src/render/ash.js';
 import { weathered } from '../vendor/3d_engine/weather.js';
 import { litByAir, litByMap, roomLight } from '../vendor/3d_engine/room_light.js';
 import { sewnMaterial } from '../vendor/3d_engine/garments.js';
@@ -56,7 +57,7 @@ test('registry: each hand-written look of the game is known by its uniforms and 
   const V = (n) => new Uint8Array(n), light = roomLight({ probes: { n: [2, 2, 2], half: [1, 1], y: [0, 3], data: V(16), way: V(32) }, range: [1, 1] }), std = () => new THREE.MeshStandardMaterial(), kinds = (m) => kindsOf(uniformsOf(m), m.customProgramCacheKey(), !!m.isShaderMaterial, !!m.isPointsMaterial);
   const sky = createDaySky(DAY_LIGHT.dusk, {}), fire = flame('torch', { light: false }), body = fire.getObjectByName('flame_body');
   const want = [[std(), []], [weathered(std()), ['weather']], [litByAir(std(), light), ['room']], [litByMap(std(), light), ['room']], [litByAir(weathered(std()), light), ['weather', 'room']], [sewnMaterial({ sheets: [], sides: [], looks: [{}] }), ['sewn']], [garmentMaterial({}), ['gear']],
-    [skinMaterial(new THREE.Texture(), null), ['skin']], [sky.dome.material, ['sky']], [sky.dome.children[0].material, ['points']], [motesEmitter('dust').material, ['motes']], [body.material, ['flame']], [liquidMaterial('water'), ['liquid']], [liquidEdgeMaterial('water'), ['edge']], [new THREE.ShaderMaterial(), ['unknown']]];
+    [skinMaterial(new THREE.Texture(), null), ['skin']], [ashed(THREE, skinMaterial(new THREE.Texture(), null), 'skin', { uAshBlink: { value: 0 }, uAshTilt: { value: 0 }, uAshEyes: { value: [] } }, ASH), ['skin', 'ash']], [sky.dome.material, ['sky']], [sky.dome.children[0].material, ['points']], [motesEmitter('dust').material, ['motes']], [body.material, ['flame']], [liquidMaterial('water'), ['liquid']], [liquidEdgeMaterial('water'), ['edge']], [new THREE.ShaderMaterial(), ['unknown']]];
   for (const [m, k] of want) assert.deepEqual(kinds(m), k);
   for (const k of [...Object.keys(KINDS), 'horse_hair', 'points']) assert.equal(typeof PORTS[k], 'function', k);
   const m = weathered(std()); assert.equal(uniformsOf(m).uWeather, uniformsOf(m).uWeather, 'the live uniforms, not copies');

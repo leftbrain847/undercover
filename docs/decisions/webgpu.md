@@ -14,7 +14,7 @@
 
 ## What is ported
 
-Sky and stars, weathered ground and walls, light in the rooms (both kinds), sewn clothes, drawn outfits, skin, limbs that keep their width, baked props, horses and their hair, the fountain and its edge, flames, sparks, puffs, smoke and dust, the wall that is cut away, sun shadows, priming while you play, the title's progress. Hair and eyes need no port: this game's are plain materials.
+Sky and stars, weathered ground and walls, light in the rooms (both kinds), sewn clothes, drawn outfits, skin, limbs that keep their width, baked props, horses and their hair, the fountain and its edge, flames, sparks, puffs, smoke and dust, the ash after the cannon, the wall that is cut away, sun shadows, priming while you play, the title's progress. Hair and eyes need no port: this game's are plain materials.
 
 ## What is not
 
