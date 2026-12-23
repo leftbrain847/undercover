@@ -1,7 +1,8 @@
 // The payoff shot (J, 2026-12-23): when an accident springs and takes somebody, cut to him for a few slow seconds, then back to the view you had.
 // One system, driven by PAYOFF.shots: a new accident needs an entry there (and, if anything moves, one in falls.js).
 // The player is safe while it plays: the sim is not ticked, sent nothing and logs nothing, so nobody can spot, chase, aim or shoot, and sim.rewind()
-// still gives the same run. The director here is pure (tests drive it); createPayoffScreen is the letterbox and the tap that skips.
+// still gives the same run. The director here is pure (tests drive it).
+import { bodyPoint as pointOf, createLetterbox, cutAt as cutIn, cutsOf as cutsIn, shotAge as ageIn, shotCamera as cameraIn, shotLength as lengthOf } from '../../vendor/3d_engine/cutscene.js';
 import DAY from '../../data/day.json' with { type: 'json' };
 
 export const PAYOFF = {
@@ -40,37 +41,10 @@ export const PAYOFF = {
   body: { middle: 0.9, lying: 0.3 }, // m up a drawn body that a following view looks at: standing or in the air, and down
 };
 
-/** A shot's cuts: a one-view entry is one cut as long as C.seconds. */
-export function cutsOf(id, C = PAYOFF) { const q = C.shots[id]; return q.cuts ?? [{ ...q, seconds: C.seconds }]; }
-export const shotLength = (id, C = PAYOFF) => cutsOf(id, C).reduce((s, c) => s + c.seconds, 0);
-/** Which cut is on at t seconds into the shot, and how far through it (0..1). */
-export function cutAt(id, t, C = PAYOFF) { const cuts = cutsOf(id, C); let from = 0; for (let i = 0; ; i++) { const c = cuts[i]; if (i === cuts.length - 1 || t < from + c.seconds) return { cut: c, i, u: Math.max(0, Math.min(1, (t - from) / c.seconds)) }; from += c.seconds; } }
-/** The animation's age at t seconds into the shot (each cut may run at its own speed). */
-export function shotAge(id, t, C = PAYOFF) { let from = 0, age = 0; for (const c of cutsOf(id, C)) { age += Math.max(0, Math.min(c.seconds, t - from)) * (c.slow ?? C.slow); from += c.seconds; } return age; }
-/** The point of a drawn body a view follows. */
-export function bodyPoint(p, C = PAYOFF) {
-  const up = p.standing === false && !p.air ? C.body.lying : C.body.middle, pitch = p.pitch ?? 0, h = p.heading ?? 0;
-  return { x: p.x + Math.sin(h) * Math.sin(pitch) * up, y: (p.y ?? 0) + Math.cos(pitch) * up, z: p.z + Math.cos(h) * Math.sin(pitch) * up };
-}
-
-/** A spot in an anchor's frame ([right, up, out] from { x, y, z, heading }) in the world: [x, y, z]. */
-export function inFrame(a, [right, up, out]) { const s = Math.sin(a.heading), c = Math.cos(a.heading); return [a.x + c * right + s * out, a.y + up, a.z - s * right + c * out]; }
-
-/**
- * The camera for a shot at t seconds: { pos, at, fov, cut }. anchor: { x, y, z, heading, span? }; aspect: the screen's width / height;
- * find(who): the point of a followed body now ({ x, y, z }) or null, then that view is measured from the anchor.
- */
-export function shotCamera(id, anchor, aspect = 0.5, C = PAYOFF, t = 0, find = null) {
-  const { cut, i, u } = cutAt(id, t, C), k = u * u * (3 - 2 * u);
-  const view = (v) => {
-    let [right, up, out] = v.camera;
-    if (v.fit != null && anchor.span) right = Math.sign(right || 1) * Math.max(Math.abs(right), (anchor.span / 2 + v.fit) / (Math.tan((v.fov * Math.PI) / 360) * aspect));
-    const from = (who, offset) => { const b = who ? find?.(who) : null; return inFrame(b ? { ...anchor, x: b.x, y: b.y, z: b.z } : anchor, offset); };
-    return { pos: from(v.ride, [right, up, out]), at: from(v.follow, v.look), fov: v.fov };
-  };
-  const a = view(cut), b = cut.to ? view({ ...cut, ...cut.to }) : a, mix = (p, q) => p.map((n, j) => n + (q[j] - n) * k);
-  return { pos: mix(a.pos, b.pos), at: mix(a.at, b.at), fov: a.fov + (b.fov - a.fov) * k, cut: i };
-}
+// The camera, the cuts and the letterbox are 3D_engine's (cutscene.js); here they are asked for by the accident's id.
+const shot = (id, C) => C.shots[id];
+export const cutsOf = (id, C = PAYOFF) => cutsIn(shot(id, C), C), shotLength = (id, C = PAYOFF) => lengthOf(shot(id, C), C), cutAt = (id, t, C = PAYOFF) => cutIn(shot(id, C), t, C), shotAge = (id, t, C = PAYOFF) => ageIn(shot(id, C), t, C);
+export const bodyPoint = (p, C = PAYOFF) => pointOf(p, C), shotCamera = (id, anchor, aspect = 0.5, C = PAYOFF, t = 0, find = null) => cameraIn(shot(id, C), anchor, aspect, C, t, find);
 
 /**
  * Where a shot is measured from. world: { door(place), room(key), object(id), ground(x, z) }; felled: who it took, from where (sim state.felled).
@@ -121,23 +95,8 @@ export function createPayoff({ sim, enabled = () => true, ready = () => true, pi
   };
 }
 
-const CSS = `
-#payoff{position:fixed;inset:0;z-index:4;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
-#payoff i{position:absolute;left:0;right:0;background:#000}
-#payoff i:first-of-type{top:0}#payoff i:last-of-type{bottom:0}
-#payoff b{position:absolute;inset:0;opacity:0;pointer-events:none}
-body.payoff #hud > :not(.sheet){visibility:hidden}
-`;
-
-/** The letterbox, and the tap (or key) that skips. The touch ends here: it fires nothing and moves nobody. -> { show(on) } */
+/** The letterbox, and the tap (or key) that skips; the HUD is away meanwhile. */
 export function createPayoffScreen(onSkip, C = PAYOFF, doc = document) {
-  const style = doc.createElement('style'); style.textContent = CSS; doc.head.appendChild(style);
-  const el = Object.assign(doc.createElement('div'), { id: 'payoff', className: 'sheet', innerHTML: '<i></i><i></i><b></b>' }); doc.body.appendChild(el); // .sheet: controls.js leaves its touches alone
-  for (const b of el.querySelectorAll('i')) b.style.height = `${C.bars * 100}%`;
-  let shown = false, down = null;
-  el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); down = e.pointerId; });
-  el.addEventListener('pointerup', (e) => { e.stopPropagation(); if (down === e.pointerId) { down = null; onSkip(); } });
-  addEventListener('keydown', (e) => { if (!shown) return; e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat) onSkip(); }, { capture: true });
-  const glare = el.querySelector('b');
-  return { flash(opacity, color) { glare.style.opacity = String(opacity); if (color) glare.style.background = color; }, show(on) { if (on === shown) return; shown = on; down = null; el.style.display = on ? 'block' : 'none'; doc.body.classList.toggle('payoff', on); } };
+  const style = doc.createElement('style'); style.textContent = 'body.cutscene #hud > :not(.sheet){visibility:hidden}'; doc.head.appendChild(style);
+  return createLetterbox(onSkip, { ...C, className: 'sheet' }, doc); // .sheet: controls.js leaves its touches alone
 }
