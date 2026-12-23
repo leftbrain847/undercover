@@ -55,6 +55,10 @@ import tribunal_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/tr
 import tribunal_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_color.s.webp?bytes';
 import tribunal_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_normal.s.webp?bytes';
 import tribunal_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/tribunal/tribunal_orm.s.webp?bytes';
+import vehicles_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/vehicles/vehicles.glb?bytes';
+import vehicles_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/vehicles/vehicles_color.s.webp?bytes';
+import vehicles_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/vehicles/vehicles_normal.s.webp?bytes';
+import vehicles_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/vehicles/vehicles_orm.s.webp?bytes';
 export const BAKED_BYTES = {
   'barracks.glb': barracks_glb,
   'barracks_color.s.webp': barracks_color_s_webp,
@@ -112,4 +116,8 @@ export const BAKED_BYTES = {
   'tribunal_color.s.webp': tribunal_color_s_webp,
   'tribunal_normal.s.webp': tribunal_normal_s_webp,
   'tribunal_orm.s.webp': tribunal_orm_s_webp,
+  'vehicles.glb': vehicles_glb,
+  'vehicles_color.s.webp': vehicles_color_s_webp,
+  'vehicles_normal.s.webp': vehicles_normal_s_webp,
+  'vehicles_orm.s.webp': vehicles_orm_s_webp,
 };

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 export const AFAR = {
   /** m from the camera's person, outdoors and from inside a building, within which each kind is drawn. slack: so nothing on the line flickers. */
-  goods: { out: 38, in: 9 }, carts: { out: 90, in: 12 }, trim: { out: Infinity, in: 30 }, people: { in: 15 }, slack: 3,
+  goods: { out: 38, in: 9 }, carts: { out: 90, in: 12 }, trim: { out: 62, in: 30 }, people: { in: 15 }, slack: 3,
 };
 
 /** list: [{ o: Object3D, kind, x, z, r }] (middle and reach on the ground). update(me, indoors) shows and hides them. */

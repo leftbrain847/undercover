@@ -5,7 +5,7 @@ import { primeJobs } from '../../vendor/3d_engine/prime.js';
 import { fineArt, fineJobs, furnishAsk, fineSurfaces, hallJobs, surfaceTexture, unwear, wear } from './fine_rooms.js';
 import { bytesOf } from './assets.js';
 import { SEWN } from './sewn.js';
-import { BAKED, splitFurniture } from './baked.js';
+import { BAKED, splitFurniture, VEHICLES } from './baked.js';
 import { TOWN_ROOMS } from '../town/town_rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
 
@@ -45,11 +45,15 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
   if (fine?.baked) for (const k of interiors.keys) if (fine.baked.has(k) && doorOf(k)) { // the baked furniture, as you are about to walk in (baked.js)
     const mid = { ...interiors.middle(k), y: interiors.frame(k).y ?? 0 }; let build = null; // from the room's own middle: the general's rooms share one front door
     S.add({ id: `baked:${k}`, x: mid.x, z: mid.z, at: () => mid, near: BAKED.near, levels: [{
-      load: async () => { const l = await fine.baked.load(k); while (!interiors.fine.get(k)) await new Promise((ok) => setTimeout(ok, 120)); return l; }, drop: () => fine.baked.give(k),
-      jobs: () => { build = fine.baked.steps(k, interiors.rooms[k], { light: interiors.fine.get(k).lights[0], env: fine.env(), cut: interiors.cut }); const b = build; return [...b.steps, () => { interiors.groups[k].add(b.group); }, ...primeJobs(renderer, () => b.group, scene, camera), () => b]; },
+      load: () => fine.baked.load(k), drop: () => fine.baked.give(k),
+      jobs: () => { build = fine.baked.steps(k, interiors.rooms[k], { light: () => interiors.fine.get(k).lights[0], env: fine.env(), cut: interiors.cut }); const b = build; return [async () => { while (!interiors.fine.get(k)) await new Promise((ok) => setTimeout(ok, 120)); } /* the room itself first: they are lit by its light */, ...b.steps, () => { interiors.groups[k].add(b.group); }, ...primeJobs(renderer, () => b.group, scene, camera), () => b]; },
       show: (b) => { b.group.visible = true; interiors.fine.get(k)?.drawnToo?.(false); }, hide: (b) => { b.group.visible = false; interiors.fine.get(k)?.drawnToo?.(true); },
       free: (b) => { b.dispose(); fine.baked.give(k); },
     }] });
+  }
+  const plain = fine?.baked?.hasVehicles() ? Object.keys(VEHICLES.items).map((n) => scene.getObjectByName(n)).filter(Boolean) : []; if (plain.length) { // the truck and the general's car at the gate
+    const props = fine.baked.props, mid = { x: plain.reduce((a, o) => a + o.position.x, 0) / plain.length, z: plain.reduce((a, o) => a + o.position.z, 0) / plain.length }, show = (g, on) => { g.visible = on; for (const o of plain) o.visible = !on; }; let G = null;
+    S.add({ id: 'vehicles', ...mid, near: VEHICLES.near, levels: [{ load: () => props.load(VEHICLES.set), jobs: () => [() => { G = fine.baked.vehicles(plain, fine.env()); G.visible = false; plain[0].parent.add(G); }, ...primeJobs(renderer, () => G, scene, camera), () => G], show: (g) => show(g, true), hide: (g) => show(g, false), free: (g) => { g.removeFromParent(); props.unload(VEHICLES.set); } }] });
   }
   const homes = Object.entries(TOWN_ROOMS).flatMap(([k, r]) => { const d = doorOf(k); return d ? [{ x: d.x, z: d.z, people: r.people.map((p) => p.person) }] : []; });
   let walkers = []; const at = new Map();

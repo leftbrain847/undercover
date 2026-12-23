@@ -48,7 +48,7 @@ export const FIG3D = {
   device: 'phone',
   // 3D_engine's crowd knobs with Undercover's detail thresholds (share of the screen's height): headless profile, kitchen,
   // 3 bodies: level 1 27 fps, level 2 40 fps, and level 2 reads fine under about a third of the screen
-  crowd: { ...CROWD, near: 0.55, mid: 0.3 },
+  crowd: { ...CROWD, near: 0.55, mid: 0.3, far: 0.015 /* to 115 m: the far body is 4 draws, a stand-in 11 */ },
   forceLevel: null, // debug (#lod=k): every real body at one detail level
   downAction: 'td_fall_forward', settleSeconds: 3,
   sling: { prisoner: { side: 'left' } }, slingFree: ['climb'], // who has an arm in a sling (3D_engine arm_sling.js), whatever he is dressed in; what he needs both arms for

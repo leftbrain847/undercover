@@ -8,7 +8,7 @@ export const PEOPLE = {
   animNear: 40, // m: full animation every frame
   animFar: 90, // m: beyond this people freeze (pose kept); between, they animate every `midEvery` frames
   midEvery: 3,
-  hideBeyond: 220, // m: not drawn at all
+  hideBeyond: 125, // m: not drawn at all (a dozen pixels tall on a phone)
   gaitAs: { crouch: 'walk', jog: 'run', sprint: 'run' }, // the far stand-in has one walk and one run cycle
   walkHz: 1.8, marchHz: 1.6, swing: 0.6, marchSwing: 0.95,
   ease: 12, // how fast drawn positions chase the sim's (1/s)

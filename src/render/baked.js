@@ -32,6 +32,8 @@ export const BAKED = {
       add: [{ item: 'telegraph_key', on: 'table', dx: 0.05, dz: 0.15 }, { item: 'telegraph_sounder', on: 'table', dx: 0.3, dz: 0.05 }, { item: 'candlestick_phone', on: 'table', dx: -0.5, dz: 0 }, { item: 'desk_lamp', on: 'table', dx: 0.5, dz: -0.15 }, { item: 'tape_reel', on: 'table', dx: -0.2, dz: -0.05 }] },
   },
 };
+/** Outdoors: the vehicles at the gate, in place of the plain ones (town3d.js), when you are within `near` m. kind -> the item, and how it is turned to face the same way. */
+export const VEHICLES = { set: 'vehicles', near: 48, items: { street_truck: { item: 'army_truck', ry: 0 }, street_car: { item: 'staff_car', ry: 0 } } };
 const ITEMS = propItems(SETS);
 
 /** The furniture a room's baked pieces stand in for: pieces -> { stay, go }, each piece of `go` with its item. Pure. */
@@ -40,7 +42,7 @@ export function splitFurniture(key, furniture, C = BAKED) {
 }
 /** The sets of files a room needs. Pure. */
 export const bakedSets = (key, C = BAKED) => { const R = C.rooms[key]; return R ? [...new Set([...Object.values(R.swap), ...(R.add ?? []).map((a) => a.item)].map((i) => ITEMS[i].set))] : []; };
-export const bakedAssets = (C = BAKED) => [...new Set(Object.keys(C.rooms).flatMap((k) => bakedSets(k, C)))].sort();
+export const bakedAssets = (C = BAKED) => [...new Set([...Object.keys(C.rooms).flatMap((k) => bakedSets(k, C)), VEHICLES.set])].sort();
 
 /** Where each item stands: [{ item, x, y, z, ry, scale: [x, y, z] }] in the room's frame. room: { size, furniture }. Pure. */
 export function bakedPlaces(key, room, C = BAKED) {
@@ -67,10 +69,13 @@ export function createBaked({ assets, bufferOf, pictureOf, C = BAKED }) {
     props, held, has: (key) => !!C.rooms[key] && sets(key).every((s) => assets[`${s}.glb`]),
     async load(key) { const l = sets(key); for (const s of l) held.set(s, (held.get(s) ?? 0) + 1); try { await Promise.all(l.map((s) => props.load(s))); } catch (e) { this.give(key); throw e; } return l; },
     give(key) { for (const s of sets(key)) { const n = held.get(s) - 1; if (n > 0) held.set(s, n); else { held.delete(s); props.unload(s); } } },
-    /** Steps that build a room's pieces into one group. light: the room's own (fine_rooms.js), so they are lit as everything else there is. */
+    hasVehicles: () => !!assets[`${VEHICLES.set}.glb`],
+    /** The gate's vehicles, standing where the plain ones do. plain: those groups, by name. */
+    vehicles(plain, env) { const G = new THREE.Group(); G.name = 'baked_vehicles'; for (const o of plain) { const v = VEHICLES.items[o.name], q = props.make(v.item, { gone: false }); q.position.copy(o.position); q.rotation.y = o.rotation.y + v.ry; q.traverse((m) => { if (m.isMesh) { m.material.envMap = env; m.material.envMapIntensity = 0.28; m.material.needsUpdate = true; } }); G.add(q); } return G; },
+    /** Steps that build a room's pieces into one group. light(): the room's own (fine_rooms.js), so they are lit as everything else there is. */
     steps(key, room, { light, env, cut }) {
       const G = new THREE.Group(), mats = new Map(); G.name = 'baked'; G.visible = false;
-      const own = (m) => { if (!mats.has(m)) { const q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.envMap = env; if (cut) q.clippingPlanes = cut; mats.set(m, q.transparent ? q : litByAir(q, light)); } return mats.get(m); };
+      const own = (m) => { if (!mats.has(m)) { const q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.envMap = env; if (cut) q.clippingPlanes = cut; mats.set(m, q.transparent ? q : litByAir(q, light())); } return mats.get(m); };
       return { group: G, materials: mats, steps: bakedPlaces(key, room, C).map((p) => () => { const o = props.make(p.item, { shadow: false }); o.position.set(p.x, p.y, p.z); o.rotation.y = p.ry; o.scale.set(...p.scale); o.traverse((q) => { if (q.isMesh) { q.material = own(q.material); q.receiveShadow = false; } }); G.add(o); }),
         dispose() { G.removeFromParent(); for (const m of mats.values()) m.dispose(); } };
     },
