@@ -23,3 +23,9 @@ One line per merge: time (ET), repo and PR, what.
 02:41 | 3D_engine #188 | Baked prop sets: loader, three detail levels, full textures up close.
 02:53 | 3D_engine #192 | First five baked pieces, in the street kit (replaces #182 and #184, both closed).
 03:44 | 3D_engine #201 | Sewn clothes: hero and prisoner cut, sewn and draped (replaces #178, closed). Independent score 2.5 of 5 each, under the bar, merged as better than today's.
+03:37 | 3D_engine #199 | Fine grain on close-ups of baked props.
+03:57 | 3D_engine #200 | Kitchen set (5 items), finer wood grain and cloth weave.
+04:11 | 3D_engine #208 | Kitchen fittings (4 items).
+04:17 | 3D_engine #203 | Detailed horse: four gaits, harness, saddle. Rebuilt once after scoring 2.5; now 3 of 5, under the bar, merged as better than the old one.
+04:18 | 3D_engine #210 | Barracks set (5 items).
+04:15 | PL gallery | https://claude.ai/artifact/EhN9nwZr6m11dBz61MzwDM (private), 19 items so far; it grows as sets merge.
