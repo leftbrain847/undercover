@@ -17,7 +17,7 @@ npm test
 ```
 
 ## Deployed
-- Live: https://leftbrain847.github.io/undercover/ (the whole game; `.github/workflows/deploy.yml` puts it up after every merge to `main`, if the tests pass)
+- Live: https://leftbrain847.github.io/undercover/ (the whole game; add `#unpacked` to turn picture packing off and compare; `.github/workflows/deploy.yml` puts it up after every merge to `main`, if the tests pass)
 - Day snapshot: `snapshots/2026-12-20 - Undercover.html` (public; frozen, never edited)
 - `live/Undercover.html`: the smaller one-file copy, from before the live page
 
@@ -29,8 +29,6 @@ node scripts/snapshot.mjs <page.html> --public   # opts in to the public sprint 
 ```
 Commit `snapshots/` and merge the PR to `main` the same day, before midnight ET: the index's nightly refresh reads only `main`, so a snapshot left in an open PR is a lost day. Then prove it landed from an index_engine checkout: `python tools/check_day.py OWNER/REPO --project "Project" --public` must say `OK`. Public pages still have to pass the refresh's UAT and secret scan.
 
-After the day, changes refresh the living version instead (never a new snapshot):
-```
-node scripts/snapshot.mjs <page.html> --live    # live/<Project>.html; the homepage tile opens it
-```
+After the day, merging to `main` is the release: the live page above is rebuilt and the homepage tile opens it (docs/decisions/live_page.md). Nothing to run, and never a new snapshot.
+
 The tile's picture and clip come from `demo/tile.html`, recorded play. Record it again when the look changes: `node demo/make_tile.mjs`.
