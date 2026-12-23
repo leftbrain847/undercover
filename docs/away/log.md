@@ -101,3 +101,8 @@ One line per merge: time (ET), repo and PR, what.
 07:42 | 3D_engine #282 | Base pieces: feed sacks with printed cloth, MAÍZ with its accent (second pass).
 07:52 | PL waiting | 3D_engine #277 (street) and #280 (small kitchen things): second passes, red only on the memory check's own test. Not re-run; they wait for #264. #204's text corrected (14 of 215 items on main have moving parts, and the changed test passes on all of them); #213 brought up to date with main.
 07:58 | 3D_engine #285 | Second pass, staff: cuffs that fit the wrist, whole shoes from afar, no torn apron. Also repairs the white shirts' cuffs, which #276 had broken at the middle and far levels. Not re-scored. No new CL work until J has looked.
+07:56 | 3D_engine #284 | Mirror, decanters, glasses and china remade (third pass).
+08:01 | 3D_engine #286 | Brazier with embers and low flames (third pass).
+08:05 | 3D_engine #287 | Flagpole, checkpoint gate and wire remade (third pass).
+08:05 | PL gallery | Updated with the third pass, same link, still 136 entries. It also shows the versions in #277, #280 and #288, which are finished but not on main.
+08:10 | PL waiting | 3D_engine #288 (flower buckets) joins #277 and #280: red only on the memory check's own test, waiting for #264. Everything else open and green has landed. No new work until J has looked; idle wake-ups on.
