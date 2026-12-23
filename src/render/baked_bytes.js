@@ -11,6 +11,10 @@ import card_room_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/c
 import card_room_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_color.s.webp?bytes';
 import card_room_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_normal.s.webp?bytes';
 import card_room_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/card_room/card_room_orm.s.webp?bytes';
+import church_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church.glb?bytes';
+import church_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_color.s.webp?bytes';
+import church_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_normal.s.webp?bytes';
+import church_orm_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/church/church_orm.s.webp?bytes';
 import civic_glb from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic.glb?bytes';
 import civic_color_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic_color.s.webp?bytes';
 import civic_normal_s_webp from '../../vendor/3d_engine/kits/street_1924/base/assets/civic/civic_normal.s.webp?bytes';
@@ -88,6 +92,10 @@ export const BAKED_BYTES = {
   'card_room_color.s.webp': card_room_color_s_webp,
   'card_room_normal.s.webp': card_room_normal_s_webp,
   'card_room_orm.s.webp': card_room_orm_s_webp,
+  'church.glb': church_glb,
+  'church_color.s.webp': church_color_s_webp,
+  'church_normal.s.webp': church_normal_s_webp,
+  'church_orm.s.webp': church_orm_s_webp,
   'civic.glb': civic_glb,
   'civic_color.s.webp': civic_color_s_webp,
   'civic_normal.s.webp': civic_normal_s_webp,
