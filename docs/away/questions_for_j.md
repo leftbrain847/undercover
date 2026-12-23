@@ -9,8 +9,12 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 5. **New outfits:** military police, medic, telegraph operator, cavalry officer, mechanic, priest, bandsman, general's dress uniform. Default taken: all eight.
 
 ## For the guide
+- (MO, 02:25) For CL and UC: engine #181 changed how every body and garment bends. Skin shared between bones now turns about its joint instead of caving in. Garments fitted to the old collapse may sit differently at deep bends; `JOINT_SKIN.on = false` shows the old look. A sleeve that still balloons in a run is the garment, not the skin.
+- (MO, 02:25) A short sleeve (fatigues tee) opens up at the armhole when the arm swings far back. CL's file.
 
 ## MO
+1. **Gaits under the bar.** Two fresh reviewers scored film strips. 10 of 18 reached 4 out of 5; none reached 5. Still at 3: jog, run, sprint, stand, march, hurry, drunk, limp. One more fix to the runs came after that score and has not been re-scored. Recommendation: merge, since they beat today's gaits, and keep improving them. Default taken: that. "Running looks real" is not met yet.
+2. **Joint skinning is on for every game that takes the new engine**, football_game included when it next updates. Recommendation: keep it on. Default taken: on, with one switch to turn it off.
 
 ## CL
 

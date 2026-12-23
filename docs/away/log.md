@@ -11,6 +11,7 @@ One line per merge: time (ET), repo and PR, what.
 - 01:59 3D_engine #181 limbs keep their width when they bend
 - 02:11 3D_engine #183 base kit pipeline
 - 02:15 3D_engine #186 rooms with mouldings, real floors, baked light
+- 02:23 3D_engine #187 gaits rebuilt, stand to sprint, and nine ways of walking (jog, run and sprint still score 3 of 5: a second pass is coming)
 02:01 | undercover #138 | UC1: a script that measures bytes, load, draws and memory by scene, and the first numbers
 01:50 | 3D_engine #179 | streaming detail (one controller) and clothes fitted in a worker
 01:57 | 3D_engine #180 | shaders, textures and geometry reach the GPU before they are seen
