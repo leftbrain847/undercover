@@ -2,13 +2,13 @@
 // stations rooms.js gives people. Pure of rendering: the sim calls it (the engine rooms are built once, on first use, and the
 // renderer builds its own copies from the same seed, so both agree). Room frame: floor centred on the origin, door in +z.
 import { townWalkable, townFindPath } from '../../vendor/3d_engine/index.js';
-import { interiorOf, makeRoom, stations, ROOMS } from '../render/rooms.js';
+import { allRooms, interiorOf, makeRoom, stations, ROOMS } from '../render/rooms.js';
 
 const built = new Map();
 /** The engine room for a sim room key: { key, walk, spots, size } (or null for a room with no interior, e.g. the balcony). */
 export function roomGeometry(simRoom, C = ROOMS) {
   const key = interiorOf(simRoom, C); if (!key) return null;
-  if (!built.has(key)) { const { room } = makeRoom(key, C); built.set(key, { key, walk: room.walk, spots: room.spots, size: C.rooms[key].size, simRooms: C.rooms[key].rooms }); }
+  if (!built.has(key)) { const { room } = makeRoom(key, C); built.set(key, { key, walk: room.walk, spots: room.spots, size: allRooms(C)[key].size, simRooms: allRooms(C)[key].rooms }); }
   return built.get(key);
 }
 

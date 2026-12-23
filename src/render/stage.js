@@ -2,6 +2,7 @@
 // lamp light (light_pool.js), sun shadows, the roof coming off the building you walk into (roof_lift.js), what guards see
 // (sight.js), noise rings (noise.js), marks and talk over heads (overhead.js), shots (shot_fx.js) and the fireworks.
 // It reads the sim's state and never decides a rule. main.js calls frame() once a frame, after the people are drawn.
+import { TOWN_ROOMS } from '../town/town_rooms.js';
 import * as THREE from 'three';
 import { createDaySky, DAY_LIGHT } from '../../vendor/3d_engine/day_light.js';
 import { createLightPool } from '../../vendor/3d_engine/light_pool.js';
@@ -29,7 +30,7 @@ export const STAGE = {
   windows: { color: '#ffc36e', strength: 0.85, from: 0.3 }, // building windows glow once the lamps are this lit
   sight: { ...SIGHT, opacity: 0.2 },
   marks: { alarmed: 0.98, wary: 0.12, firstFrom: 4 },
-  roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill', telegraph: 'clarion', barracks: 'warehouse', cards: 'backroom', quarters: 'hill', hall: 'hill' }, // drawn room -> the building it stands in
+  roofKeys: { tribunal: 'cityhall', jail: 'precinct', kitchen: 'hill', dining: 'hill', telegraph: 'clarion', barracks: 'warehouse', cards: 'backroom', quarters: 'hill', hall: 'hill', ...Object.fromEntries(Object.entries(TOWN_ROOMS).map(([k, r]) => [k, r.place])) }, // drawn room -> the building it stands in
   horizon: { rings: [{ r: 150, h: 12, foot: '#6b5338', top: '#5f5236', haze: 0.22 }, { r: 240, h: 34, foot: '#5e4d44', top: '#514a48', haze: 0.45 }, { r: 360, h: 74, foot: '#5a5058', top: '#565461', haze: 0.64 }] }, // the hills past the wall
   fall: { g: 9.8, room: 'dining', onto: 0.95 }, // the chandelier: how it comes down, m over the floor where the table stops it
   street: { near: 15, gone: 75, lamp: '#26282a', other: '#7a5a3a', everyFrames: 12 }, // scanned street props: real this near (m), a plain stand-in to `gone`

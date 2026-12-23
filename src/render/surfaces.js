@@ -42,9 +42,11 @@ export const STREETS = {
   slots: {
     road_dirt: { tex: 'earth', tint: '#f0dcc0', gain: 1.0 }, ground_dirt: { tex: 'earth', tint: '#f7e6cc', gain: 1.06 }, open: { tex: 'earth', tint: '#f7e6cc', gain: 1.06 }, yard: { tex: 'earth', tint: '#ead3b2', gain: 0.98 }, lot: { tex: 'earth', tint: '#f0dcba', gain: 1.0 },
     park: { tex: 'grass', tint: '#ffe3b4', gain: 1.3 }, walk_plank: { tex: 'stone_slabs', tint: '#fff2de', gain: 1.25 }, plaza: { tex: 'cobbles', tint: '#fff4e2', gain: 1.35 }, market: { tex: 'cobbles', tint: '#ffeed6', gain: 1.3 },
-    wall_perimeter: { tex: 'stucco_old', tint: '#e2bf8c', gain: 1.0 }, wall_retaining: { tex: 'brick_wall_001', tint: '#e9dfc8', gain: 1.1 }, stucco: { tex: 'stucco_old', tint: null, gain: 1.0 }, gate: { tex: 'stucco_old', tint: null, gain: 1.0 },
+    wall_perimeter: { tex: 'stucco_old', tint: '#e2bf8c', gain: 1.0 }, wall_retaining: { tex: 'brick_wall_001', tint: '#e9dfc8', gain: 1.1 }, stucco: { tex: 'stucco_old', tint: null, gain: 1.0 }, clapboard: { tex: 'stucco_old', tint: null, gain: 1.0 }, gate: { tex: 'stucco_old', tint: null, gain: 1.0 },
   },
   weather: { ground: { broad: 0.6, grime: 0 }, wall: { broad: 0.4, grime: 0.42, low: 1.3 }, roof: { broad: 0.5, grime: 0 } }, // by kind of slot
+  // the plastered houses are painted, each its own colour (by building, in order)
+  washes: ['#f0c67a', '#e79a7c', '#a9c9c6', '#f3dfb6', '#d9826a', '#b7cba0', '#8fb3c9', '#f0b98e', '#ecd9c0', '#e8b45a'],
   walls: new Set(['wall_perimeter', 'wall_retaining', 'stucco', 'gate', 'brick', 'stone', 'clapboard']),
 };
 
@@ -72,8 +74,8 @@ export function createSurfaces(THREE, bytes, S = SURFACES, decode = defaultDecod
   };
   const pending = [];
   return {
-    bind(material, name, { tint = null, gain = 1, slot = null } = {}) {
-      const N = slot && now?.slots[slot]; if (N && bytes[N.tex]) { name = N.tex; tint = N.tint ?? tint; gain = N.gain ?? gain; }
+    bind(material, name, { tint = null, gain = 1, slot = null, wash = null } = {}) {
+      const N = slot && now?.slots[slot]; if (N && bytes[N.tex]) { name = N.tex; tint = N.tint ?? tint; gain = N.gain ?? gain; if (wash) tint = wash; }
       if (slot && now) weathered(material, now.weather[slot === 'roof' ? 'roof' : now.walls.has(slot) ? 'wall' : 'ground']);
       if (tint) material.color.set(tint).multiplyScalar(gain); // gain: the scanned textures are dark; a colour above 1 lifts them
       if (S.roughness != null) material.roughness = S.roughness;

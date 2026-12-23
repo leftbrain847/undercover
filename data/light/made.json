@@ -7,6 +7,17 @@
  "barracks": "81cece3bed90",
  "cards": "72088d3b31c1",
  "quarters": "b2a4709bd1a1",
+ "bank": "b85e9a074b5c",
+ "diner": "4861539bef11",
+ "club": "7e448e7c1b12",
+ "church": "dfbea9497a9f",
+ "ironworks": "40a308270bb2",
+ "board1": "c51449de674a",
+ "board2": "4d6959413c95",
+ "tenement_east": "1fb10ea5be4c",
+ "tenement_west": "b05e7d2db272",
+ "flat": "683e9c46f8c6",
+ "house": "40f0ab8e6ec8",
  "hall_low": "2b329d403bbe",
  "hall_up": "2b329d403bbe"
 }

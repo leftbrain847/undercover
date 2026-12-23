@@ -9,6 +9,9 @@ import { tapRay, restRecoil, kickRecoil, stepRecoil } from '../../vendor/3d_engi
 import { toNdc } from '../../vendor/3d_engine/pick.js';
 import { createReport, startChoice } from './report.js';
 import { makeTown } from '../town/world.js';
+import { openTown, residents, TOWN_ROOMS } from '../town/town_rooms.js';
+import TOWN_DATA from '../../data/town.json' with { type: 'json' };
+import CLOTHES from '../../data/outfits.json' with { type: 'json' };
 import { buildTown3D, TOWN3D } from './town3d.js';
 import { createTownsfolk } from './townsfolk.js';
 import { createSpacing, createSlide } from './personal_space.js';
@@ -19,13 +22,14 @@ import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people
 import { loadFigures, createRealCrowd, FIG3D, LATER_HAIR } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
-import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO } from './intro.js';
+import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO, clearTurn } from './intro.js';
 import { sceneOf, openAt } from './view_state.js';
 import { buildRooms, ROOMS } from './rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
 import { createStreaming, createShelf } from './streaming.js';
+import { createFurnisher } from './furnish.js';
 import { ROOM_SURFACE_BYTES, ROOM_LIGHT_BYTES } from './room_bytes.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHud } from './hud.js';
@@ -61,7 +65,7 @@ sun.position.set(...RENDER.sun.pos);
 const hemi = new THREE.HemisphereLight(RENDER.hemi.sky, RENDER.hemi.ground, RENDER.hemi.intensity);
 scene.add(sun, hemi);
 
-const town = makeTown();
+const town = makeTown(openTown(TOWN_DATA, CLOTHES)); // with the town's other buildings open (town/town_rooms.js)
 const sim = createSim({ seed: RENDER.seed, town, config: gameConfig(), start: startChoice() }); // first: the town's climb spot is built where the sim puts the entry
 const surfaces = createSurfaces(THREE, SURFACE_BYTES, undefined, undefined, STREETS); // the street kit's textures decode after the first frame and swap in (surfaces.js)
 const town3d = buildTown3D(town, TOWN3D, { entry: sim.state.entry, surfaces });
@@ -100,8 +104,8 @@ let kitDressed = false, staging = null, streaming = null, indoorEnv = null; cons
 const finishLoading = async (kit = null) => {
   try {
     { const pm = new THREE.PMREMGenerator(renderer), rm = new RoomEnvironment(); indoorEnv = pm.fromScene(rm, 0.04).texture; rm.dispose?.(); pm.dispose(); } // what polished things indoors mirror
-    for (const k of interiors.keys) { interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
-    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, fine: { shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    for (const k of interiors.keys) { if (TOWN_ROOMS[k]) continue; /* built when you come near (streaming.js) */ interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
+    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, fine: { furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);
   } catch (e) { console.warn('warm-up skipped', e); }
@@ -206,7 +210,8 @@ function seeThrough(key, wantEye, head, dt, pullIn) {
 }
 const fadeIn = Object.assign(document.createElement('div'), { id: 'fade-in' }); fadeIn.style.cssText = 'position:fixed;inset:0;background:#2a1d14;pointer-events:none;z-index:9;opacity:' + (view || at ? 0 : 1); document.body.appendChild(fadeIn);
 let prevHero = null, camV = null; const roads = roadAxes(town.plan); // the town's streets, once
-const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player), heading: introHeading(introWall, sim.state.player) };
+const intro = { t: view || at ? INTRO.seconds : 0, wall: introWall, turn: 0, yawAt: () => introCamYaw(intro.t, introWall, sim.state.player) + intro.turn, heading: introHeading(introWall, sim.state.player) };
+intro.turn = clearTurn(intro.yawAt(), sim.state.player, town3d.info.buildings.map((b) => b.rect)); intro.heading += intro.turn; if (!view && !at) controls.setYaw(intro.yawAt()); // nothing between the camera and him in the first picture
 
 /** What a person of the sim holds, for the crowd: at the shoulder when he aims, across the chest on alert, else slung. */
 const npcShots = new Map();
@@ -264,7 +269,7 @@ renderer.setAnimationLoop((now) => {
   // the player: climbs over the retaining wall at the start, then follows the sim
   if (moving) intro.moved = true;
   let me = { id: 'player', outfit: s.player.outfit, x: s.player.x, z: s.player.z, y: 0, heading: intro.moved ? s.player.heading : intro.heading, busy: s.player.busy, carrying: s.player.carrying, anim: s.player.carrying ? 'drag' : s.player.gait ?? 'idle', alive: !s.player.dead, conscious: true };
-  if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player) }; }
+  if (intro.t < INTRO.seconds) { intro.t += ready && !paused ? dt : 0; me = { ...me, ...introAt(intro.t, intro.wall, s.player), heading: intro.heading }; }
   if (fadeIn) { if (intro.t >= INTRO.seconds) { fadeIn.style.opacity = 0; } else if (ready) fadeIn.style.opacity = introFade(intro.t); }
   // the auto camera (3D_engine v2), in the engine town's frame: the hero's velocity from his sim spot, focus from state.focus
   const off = town.off, hv = prevHero && dt > 0 ? { vx: (s.player.x - prevHero.x) / dt, vz: (s.player.z - prevHero.z) / dt } : { vx: 0, vz: 0 }; prevHero = { x: s.player.x, z: s.player.z };
@@ -292,10 +297,10 @@ renderer.setAnimationLoop((now) => {
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov });
   if (ready && !paused) streaming?.update(at3, dt);
-  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
-  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
+  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {

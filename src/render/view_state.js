@@ -1,5 +1,5 @@
 // What the renderer draws from a sim state: pure, so it is tested in node.
-import { interiorOf, ROOMS } from './rooms.js';
+import { allRooms, interiorOf, ROOMS } from './rooms.js';
 import { roomOpen } from '../town/room_walk.js';
 import { wallMove } from '../../vendor/3d_engine/moves.js';
 
@@ -41,7 +41,7 @@ export function sceneOf(s, balcony, rooms, C = ROOMS) {
   const room = s.player.room ?? null, interior = interiorOf(room, C);
   const gone = (p) => p.boarded || p.escaped;
   if (interior) {
-    const simRooms = C.rooms[interior].rooms;
+    const simRooms = allRooms(C)[interior].rooms;
     const here = s.people.filter((p) => !gone(p) && simRooms.includes(p.room)), up = rooms.frame?.(interior)?.y;
     return { interior, people: [...rooms.seat(interior, here.filter((p) => !p.at)), ...here.filter((p) => p.at).map((p) => ({ ...p, ...rooms.player(interior, p.at, p.heading), ...(up ? { y: up } : {}) }))], me: null }; // at: walking about in here
   }

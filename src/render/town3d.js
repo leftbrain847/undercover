@@ -11,11 +11,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBuilder } from './geo.js';
 import { boxUV } from '../../vendor/3d_engine/box_uv.js';
 import { buildVehicles } from './street_kit.js';
+import { shapePen } from '../../vendor/3d_engine/shape_pen.js';
+import { dressFacade } from '../../vendor/3d_engine/kits/street_1924/facades.js';
 import { marketStalls } from '../../vendor/3d_engine/kits/street_1924/market.js';
 import { townDressing } from '../../vendor/3d_engine/town_dress.js';
 import { mergedProps } from './props.js';
 import { townObjects, wireRuns } from '../town/objects.js';
-import { SURFACES, groundUvMetres } from './surfaces.js';
+import { STREETS, SURFACES, groundUvMetres } from './surfaces.js';
 
 export const TOWN3D = {
   seed: 1920,
@@ -61,13 +63,13 @@ function groundMaterials(C, surf = null) {
 }
 
 /** One building's own materials (so one building can fade alone): plain slots as materials, spec-coloured slots as makers. */
-function buildingMaterials(C, surf = null) {
+function buildingMaterials(C, surf = null, wash = null) {
   const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: C.roughness });
   const colors = { brick: '#b46a50', stone: '#d8c9a8', clapboard: '#d9c9a8', stucco: '#e8c9a8', glass: '#34454f', door: '#4a2e1e', floor_slab: '#2a2622' };
   const m = {};
   for (const slot of C.slots) m[slot] = std(colors[slot]);
   m.glass.transparent = true; m.glass.opacity = 0.85;
-  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain, slot });
+  if (surf) for (const [slot, b] of Object.entries(SURFACES.buildings)) if (m[slot]) surf.bind(m[slot], b.tex, { tint: b.tint, gain: b.gain, slot, wash: slot === 'stucco' || slot === 'clapboard' ? wash : null });
   for (const slot of ['roof', 'trim', 'awning', 'awning_stripe']) m[slot] = (c) => { const x = std(c); if (surf && slot === 'roof' && SURFACES.buildings.roof) surf.bind(x, SURFACES.buildings.roof.tex, { tint: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), SURFACES.roofLighten).getStyle(), slot: 'roof' }); return x; };
   m.sign = (c) => new THREE.MeshBasicMaterial({ color: c });
   return m;
@@ -141,8 +143,9 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   const roleOf = new Map(town.data.places.map((p) => [p.key, p.role ?? 'shell']));
   for (const pl of town.plan.places) {
     const lot = town.plan.lots.find((l) => l.id === pl.lot), bl = lot?.building; if (!bl) continue;
-    const built = buildBuilding(bl.spec, buildingMaterials(C, opts.surfaces), TOWN3D.seed + info.buildings.length, { device: 'phone' });
+    const built = buildBuilding(bl.spec, buildingMaterials(C, opts.surfaces, STREETS.washes[(info.buildings.length * 7) % STREETS.washes.length]), TOWN3D.seed + info.buildings.length, { device: 'phone' });
     const g = new THREE.Group(); g.add(built.group); g.position.set(bl.x, bl.y, bl.z); g.rotation.y = bl.heading;
+    if (opts.surfaces) { const pen = shapePen((bl.spec.seed ?? C.seed) * 7919); dressFacade(pen, built, bl.spec); const F = pen.shapes(THREE); for (const [k, rough] of [['solid', 0.82], ['glass', 0.16]]) if (F[k]) { const m = new THREE.Mesh(F[k], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough })); m.name = `facade_${k}`; m.receiveShadow = k === 'solid'; g.add(m); } } // sides, back and eaves
     const a = built.signAnchor;
     if (a?.shown && typeof document !== 'undefined') { // the engine says where the lettering goes; the game draws it
       const s = makeSign(a.text, a.w, a.h, hex(a.board ?? 0x1b1a19), hex(a.color ?? 0xf4e7c2));
