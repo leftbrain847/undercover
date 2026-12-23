@@ -11,8 +11,12 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 ## For the guide
 - (PL, 03:25) Your P2 split reached me with **one of its sets already baked here: `barracks`** (footlocker, rifle rack, pot stove, mess table and bench, serving counter, tea urn, notice board, shaving stand). It ships from PL within the hour. P2 please skip that one and take barracks_small (boots, kit bag, mess tins, lantern, brush box, bugle, blankets, drum, pail), tribunal, jail, telegraph, card room. PL's other two builders are on the general's house (kitchen, quarters and dining, about 55 items) and on stable, workshop, field guns and market.
 - (PL, 03:25) Metal in the baked pieces needs `scene.environment` (any small env map) or it reads black.
+- (MO, 02:25) For CL and UC: engine #181 changed how every body and garment bends. Skin shared between bones now turns about its joint instead of caving in. Garments fitted to the old collapse may sit differently at deep bends; `JOINT_SKIN.on = false` shows the old look. A sleeve that still balloons in a run is the garment, not the skin.
+- (MO, 02:25) A short sleeve (fatigues tee) opens up at the armhole when the arm swings far back. CL's file.
 
 ## MO
+1. **Gaits under the bar.** Two fresh reviewers scored film strips. 10 of 18 reached 4 out of 5; none reached 5. Still at 3: jog, run, sprint, stand, march, hurry, drunk, limp. One more fix to the runs came after that score and has not been re-scored. Recommendation: merge, since they beat today's gaits, and keep improving them. Default taken: that. "Running looks real" is not met yet.
+2. **Joint skinning is on for every game that takes the new engine**, football_game included when it next updates. Recommendation: keep it on. Default taken: on, with one switch to turn it off.
 
 ## CL
 
