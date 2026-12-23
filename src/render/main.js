@@ -28,6 +28,7 @@ import { buildRooms, ROOMS } from './rooms.js';
 import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
+import { BALCONY_DOOR, peopleThrough, throughDoor } from './balcony_door.js';
 import { createAfar, hideFarFolk, farThings } from './afar.js';
 import { createHorses, createOutdoor } from './outdoor.js';
 import { HORSE_BYTES } from './horse_bytes.js';
@@ -152,7 +153,7 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   })
   .catch((e) => { console.warn('real bodies failed, keeping stand-ins', e); finishLoading(); }), 30);
 
-let afar = null; const streetOnly = [doorLanterns, town3d.info.balconyGroup].filter(Boolean); town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
+let afar = null; const streetOnly = [doorLanterns].filter(Boolean); town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
 renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands behind (rooms.js view)
 const houseOn = !!sim.config.house?.on, interiors = buildRooms(undefined, { lazy: true, hall: houseOn ? buildHall : null }); interiors.texture(surfaces); // built one a tick behind the loading screen; what they cost the GPU streams in as you near them (streaming.js)
 interiors.each((k, g) => { scene.add(g); if (k === TOWN_FX.jailDust.room) g.add(jailDust()); }); // dust in the cell block
@@ -319,16 +320,17 @@ renderer.setAnimationLoop((now) => {
   if (fp) me.heading = controls.yaw + Math.PI;
   if (s.player.hiding) me.hidden = true;
   me.gun = s.player.gun ? { kind: s.player.gun.gun, state: !s.player.gun.drawn ? 'stow' : now - gun.firedAt < 60 ? 'fire' : fp || now - gun.firedAt < 1800 ? 'aim' : 'ready', shotAt: gun.shots, pitch: fp ? controls.pitch : 0 } : null; me.noHead = fp;
-  interiors.show(sc.seen ?? sc.interior); // the room stands in its building; the roof lifts off it (stage.js)
+  const way = stage.house ? throughDoor(s.player.room, stage.house, camera.position) : { room: false, balcony: !sc.interior }, beyond = stage.house && houseOn && (way.room || home && way.balcony) ? peopleThrough(s, interiors, stage.house) : []; town3d.info.balconyGroup.visible = way.balcony && (!sc.interior || home); { const D = town3d.info.balconyDoor; D.recess.visible = !way.room; D.flank.visible = way.room; for (const m of D.plug) m.visible = !way.room; }
+  interiors.show(way.room ? [BALCONY_DOOR.drawn] : sc.seen ?? sc.interior); if (way.room) { const h = stage.house, c = Math.cos(h.turn), n = Math.sin(h.turn), u = town3d.info.balconyDoor.left; interiors.view(BALCONY_DOOR.drawn, interiors.middle(BALCONY_DOOR.drawn)); interiors.trim({ x: h.x + c * u, z: h.z - n * u }, { x: c, z: -n }); } // the room stands in its building; the roof lifts off it (stage.js)
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
-  const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
+  const inside = new Set([...sc.interior ? sc.people.map((p) => p.id) : [], ...beyond.map((p) => p.id)]), stand = (p) => (inside.has(p.id) || sc.interior && p === me || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov, unseen: !ready });
   if ((ready || holding) && !paused && streaming) { streaming.wearers([s.player, ...s.people], at3); streaming.update(at3, dt, holding ? TITLE.nearFrameMs : undefined); }
   const all = townsfolk.people(now / 1000, sc.interior ? null : me), out = outdoor?.frame(paused || !ready ? 0 : dt, { eye: camera.position, view: at3, people: [...(sc.interior ? [] : [me]), ...lastPeople.filter((p) => !p.room && !p.act)] }) ?? { riders: [], body: [] }, strollers = (streaming ? streaming.walkers(outdoor ? [...all, ...outdoor.waiting()] : all, at3).filter((p) => !p.act) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : [...strollers, ...out.body])], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || p.id.startsWith('carriage_') || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0).filter((p) => !p.id.startsWith('carriage_')), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  const everyone = hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, ...out.riders, mine], me, !!sc.interior); lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  const everyone = hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, ...beyond.map((p) => withGun(p, s, now)), ...out.riders, mine], me, !!sc.interior); lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {
@@ -370,7 +372,7 @@ renderer.setAnimationLoop((now) => {
   for (const o of fx.userData.cigar ?? []) o.visible = s.people.some((p) => p.id === 'general' && p.room === 'balcony' && p.alive && p.conscious); // his cigar, only while he is out there with it
   for (const o of streetOnly) o.visible = !sc.interior; // fences and door lanterns would stand in the doorway
   if (streetReady && !afar) afar = createAfar(farThings(town3d.group, streetKit.group)); afar?.update(me, !!sc.interior);
-  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, seen: sc.seen, high: sc.high, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
+  stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, seen: sc.seen, high: sc.high, through: way.room ? BALCONY_DOOR.drawn : null, within: outUp && !way.room ? HOUSE.place : null, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
   if (ready || view || drawing) renderer.render(scene, camera);

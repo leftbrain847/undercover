@@ -15,3 +15,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [phone_memory.md](phone_memory.md): decoded pictures are let go of, and put back if the phone takes the graphics away
 - [live_page.md](live_page.md): the whole game is published to this repo's own page after every merge
 - [title_screen.md](title_screen.md): the start is made ready behind a title screen; tap to start
+- [balcony_door.md](balcony_door.md): the balcony door is a real opening, always open, seen through both ways

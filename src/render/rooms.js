@@ -197,6 +197,8 @@ export function buildRooms(C0 = ROOMS, o = {}) {
       for (const o of g.userData.fine ? [...g.children, ...g.getObjectByName('fine').children] : g.children) if (o.name === 'ceiling' && !g.userData.fine || o.name.startsWith('dressing_ceiling') || o.name.startsWith('kit_lamp')) o.visible = under;
       wallThings(g, (w) => !w.material.transparent || w.material.opacity > C.hangAt); }
     },
+    /** nothing of the rooms is drawn on the far side of a wall: at: a point on it, n: which way the room is (until the next view()) */
+    trim(at, n) { cutZ.normal.set(n.x, 0, n.z); cutZ.constant = -(n.x * at.x + n.z * at.z); },
     /** give the rooms their textures: surfaces: surfaces.js createSurfaces() */
     texture(surfaces) {
       surf = surfaces; for (const k of Object.keys(groups)) if (k !== 'hall') dressIn(k, surfaces);
