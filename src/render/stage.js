@@ -18,7 +18,7 @@ import { latheStandIn, createFarSwap } from '../../vendor/3d_engine/lathe_lod.js
 import { createHorizon } from '../../vendor/3d_engine/horizon.js';
 import { createBang } from '../../vendor/3d_engine/bang.js';
 import { createFireworks } from './fireworks.js';
-import { primeFirstView } from './streaming.js';
+import { makeLooks } from './title.js';
 import { placeHouse } from './house_view.js';
 import { HOUSE } from '../town/house.js';
 import { buildCourtyard } from './courtyard.js';
@@ -97,7 +97,7 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
   return {
     doorOf, house, day, pool, roof, bang, yard, cones, rings, marks, talk, shots, works, get night() { return night; }, get shake() { return shake; },
     /** Behind the loading screen: build the shaders the view, shots and rings need, so firing never stalls. */
-    warm() { return primeFirstView({ renderer, scene, camera, show: [shots.group, rings.group, works.group, cones.mesh, marks.group] }); }, // resolves when the drivers have them; the rooms' are streamed (streaming.js)
+    warm(on) { return makeLooks({ renderer, scene, camera, on, show: [shots.group, rings.group, works.group, cones.mesh, marks.group] }); }, // a few at a time (title.js); the rooms' are streamed (streaming.js)
     /**
      * s: the sim's state; f: { dt, now, interior, people (as drawn: x, z, y, id), me, camera, crowd (the real bodies: head, muzzle), first }.
      */

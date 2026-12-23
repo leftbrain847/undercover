@@ -66,7 +66,7 @@ export function createOutdoor({ S, baked, horses, renderer, scene, camera, objec
   // the carriage on its round
   const drive = createDrive(C), last = { x: 0, z: 0, heading: 0, steer: 0, speed: 0, body: [] }; Object.assign(last, drive.step(0)); let car = null, seen = false; const hand = { l: new THREE.Vector3(), r: new THREE.Vector3() };
   if (horses.has() && ok(['carriage'])) add('drive', last, D.near.drive, ['carriage'], (g) => { const c = makeFineCarriage(T, props, horses.model, { kind: C.drive.kind, coat: C.drive.coat, phase: 0.6, gone: false }); g.add(c.root); return c; }, { horse: true, at: () => last, live: (g, c) => { car = c; seen = false; if (g) g.visible = false; } });
-  const away = (p, v) => { const dx = p.x - v.x, dz = p.z - v.z; return Math.hypot(dx, dz) > D.firstSeen || dx * v.dirX + dz * v.dirZ < -2; };
+  const away = (p, v) => { if (v.unseen) return true; const dx = p.x - v.x, dz = p.z - v.z; return Math.hypot(dx, dz) > D.firstSeen || dx * v.dirX + dz * v.dirZ < -2; };
   const ready = () => C.riders.every((r) => has(r.person) && crowd()?.canAct?.(r.act));
   return {
     root, drive, get driving() { return seen; },

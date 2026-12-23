@@ -70,7 +70,7 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
       ...(kit.sewn.fine(key) ? [{ near: SEWN.close, load: () => kit.sewn.load(key, { near: true }), jobs: () => [() => { close.add(key); }, ...sewn.near(kit, key, (t) => renderer.initTexture(t))], free: () => { close.delete(key); kit.sewn.unload(key, [...close]); } }] : []),
     ] });
   }
-  const away = (p, v) => { const dx = p.x - v.x, dz = p.z - v.z; return Math.hypot(dx, dz) > C.folk.showFrom || dx * v.dirX + dz * v.dirZ < 0; };
+  const away = (p, v) => { if (v.unseen) return true; /* behind the title nobody sees them come */ const dx = p.x - v.x, dz = p.z - v.z; return Math.hypot(dx, dz) > C.folk.showFrom || dx * v.dirX + dz * v.dirZ < 0; };
   return {
     S,
     /** Each frame, before the people are drawn. v: { x, z, y, vx, vz, dirX, dirZ, fov }. people: the walkers now. Returns those who may be drawn. */
@@ -83,15 +83,8 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
     },
     /** Who wears what now, and where: whose clothes come first. */
     wearers(people, v) { for (const a of wearing.values()) a.x = a.z = 1e6; for (const p of people) { const a = wearing.get(p.outfit); if (a && !p.boarded && !p.escaped && Math.hypot(p.x - v.x, p.z - v.z) < Math.hypot(a.x - v.x, a.z - v.z)) { a.x = p.x; a.z = p.z; } } },
-    update(v, dt) { S.update(v, dt); },
+    update(v, dt, ms) { S.update(v, dt, ms); },
     /** is this townsperson's body here? */
     has: (person) => here.has(person),
   };
-}
-
-/** Behind the loading screen: everything the first view needs, on the GPU. show: groups hidden now that play will show at a moment's notice. */
-export async function primeFirstView({ renderer, scene, camera, show = [] }) {
-  const hid = []; for (const g of show) g.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-  let p; try { p = renderer.compileAsync(scene, camera); } finally { for (const o of hid) o.visible = false; }
-  await p;
 }
