@@ -48,10 +48,10 @@
 09:45 | all | J approved all five; they are merged, and so are #268 and #213.
 09:45 | CL | #252 (caps) now targets main and conflicts: bring it up to date and merge on green.
 09:45 | PL | #277, #280 and #288: bring them up to date with main, which has the fixed memory check, and merge on green.
+- 09:45 "merge all 5 first and then do a full sweep replacing EVERYTHING that has been updated. Also, the hero should still be in a military uniform - just not one matching any on the base. I liked his original one, it just needed work"
 
 ## Takeovers
-TAKEOVER UC by Guide 09:45: the new horse and carriages, and the outdoor pieces not yet placed. UC: push nothing until this line is under Released.
-TAKEOVER CL by Guide 09:55: caps (#252) and the hero's fatigues. CL: push nothing until this line is under Released.
-TAKEOVER PL by Guide 09:55: #277 and #280. PL: push nothing until this line is under Released.
+Done: UC (undercover #195), CL (3D_engine #252, #289), PL (3D_engine #277, #280, #288).
 
 ## Released
+11:25 | MO, CL, PL, P2, UC | Everything of yours is merged and in J's test build c6d7992. Delete your wake-ups. New work comes from J.
