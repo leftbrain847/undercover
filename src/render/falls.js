@@ -47,7 +47,7 @@ export const FALLS = {
     breech: { up: 1.3, back: 0.65 },  // where the fuse sizzles, from the gun's middle
     litter: [{ kind: 'cap', who: 'general', look: { crown: '#f2efe6', band: '#8d1f24' } }, { kind: 'cap', who: 'colonel', look: { crown: '#27304a', band: '#8d1f24' } }, { kind: 'boot', who: 'general', look: {} }],
     fly: { over: 0.95, on: 1.5, rise: 1.5, spin: 2.2 }, // s in the air, m past where the man lands, m above the straight line, turns
-    salute: 'salute_hold', blink: [1.5, 1.72], turn: 1.3, // the unhurt one: the ages of his one slow blink, and when he has turned to face you
+    salute: 'salute_hold', blink: [1.46, 1.6], turn: 1.3, // the unhurt one: the ages of his one slow blink, and when he has turned to face you
     cough: { at: [1.34, 1.43], lasts: 0.08, bend: 0.11 }, // two small coughs before it: when, how long each (s), how far he doubles (rad)
     wisp: { count: 7, colors: ['#8d8880', '#a9a39a'], life: 1.3, spread: [0.015, 0.02], rise: 0.22, size: [0.03, 0.09], alpha: 0.6, flicker: 1 }, wispFrom: 0.5, wispUp: 0.2, // smoke off his cap: from this long after the bang, this far over his head (m)
     sounds: [{ at: 0.5, kind: 'thud', shake: 0.2 }, { at: 1.2, kind: 'thud', shake: 0.1 }],
