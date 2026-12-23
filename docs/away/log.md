@@ -60,3 +60,23 @@ One line per merge: time (ET), repo and PR, what.
 06:32 | 3D_engine #251 | Climbs and gavel, fifth pass: knees out of the wall (tested), a press for the low wall, ladder and stairs. All 3 but stairs down, 4.
 06:37 | 3D_engine #263 | A real pat-down with a man to search (new motion: be searched), and better staging for laces, salt, washing, inspection. All 3.
 06:49 | MO gallery, final | https://claude.ai/artifact/3gJn9X3KCMCvLPdoJ7jWH6 (private). **109 distinct motions**, 3 more that are variants (other wall heights), and the hands with 22 grips. Scores from fresh reviewers looking at film strips: 57 at 4, 54 at 3, none at 2, none at 5. People wear the sewn clothes. It already shows the level tray from 3D_engine #268, which is not on main yet.
+05:30 | 3D_engine #234 | Garden set (4 items).
+05:35 | 3D_engine #233 | Market set (3 items).
+05:39 | 3D_engine #241 | Small kitchen things (10 items).
+05:43 | 3D_engine #242 | Small things for the general's quarters (10 items).
+05:51 | 3D_engine #245 | The general's touring car and the army truck (parked).
+05:58 | 3D_engine #249 | Motor pool set (5 items).
+06:03 | 3D_engine #230 | Stable yard set (5 items).
+06:08 | 3D_engine #253 | Table things, clock, mirror, bust and hall pieces (10 items).
+06:14 | 3D_engine #255 | Field guns and signals set (5 items).
+06:19 | 3D_engine #256 | Street set (5 items).
+06:24 | 3D_engine #257 | Kitchen, second pass on the lowest scores.
+06:29 | 3D_engine #258 | Workshop and forge set (5 items).
+06:37 | 3D_engine #262 | Market goods set (4 items).
+06:42 | 3D_engine #265 | Field works set (6 items).
+06:46 | 3D_engine #266 | Handcart and bicycle.
+06:51 | 3D_engine #269 | The bank's cashier cage.
+06:56 | 3D_engine #261 | Shopfront set (5 items).
+06:59 | 3D_engine #271 | Kitchen fittings, second pass.
+07:05 | PL gallery, full version | "0.0.08 PL", private to J: https://claude.ai/artifact/EhN9nwZr6m11dBz61MzwDM . 136 entries: 131 baked pieces, one horse shown three ways (harness, saddle, bare), the victoria and the farm cart.
+07:05 | PL final count | On main: 131 baked pieces and one horse = 132. Six of them are close variants of another piece (copper pot, sandbag corner, shop awning, iron bench, the plaza fountain and the banker's lamp, the last two of P2's pieces), so **126 distinct**. Behind #204: victoria and farm cart, 2 more. P2's sets are not counted here. The gallery already shows second passes that are still landing as PRs: car and truck, hall decor, desk pieces, street, barracks, stable, small kitchen things, study, stable yard.
