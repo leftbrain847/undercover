@@ -17,9 +17,9 @@ npm test
 ```
 
 ## Deployed
-- Live: (link)
+- Live: https://leftbrain847.github.io/undercover/ (the whole game; `.github/workflows/deploy.yml` puts it up after every merge to `main`, if the tests pass)
 - Day snapshot: `snapshots/2026-12-20 - Undercover.html` (public; frozen, never edited)
-- Living version: `live/Undercover.html` (updated by every later change)
+- `live/Undercover.html`: the smaller one-file copy, from before the live page; the homepage tile opens the live page instead
 
 ## Ship a sprint day
 Set `project` in `sprint.config.json`, then freeze the day's page:
