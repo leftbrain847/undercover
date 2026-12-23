@@ -184,6 +184,10 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
       return { step() { const t0 = now(); do { const i = jobs.findIndex((j) => fitted(j.p, cfg.preloadLevel)); if (i < 0) break; jobs.splice(i, 1)[0](); } while (now() - t0 < cfg.preloadMs[C.device]); return total ? 1 - jobs.length / total : 1; }, get done() { return !jobs.length; } };
     },
     clear() { for (const id of [...live.keys()]) drop(id); },
+    /** Has this act been worked out yet? */
+    canAct: (name) => !!kit.acts?.has(name),
+    /** Where someone's hands are (world), into out { l, r }: false when he isn't drawn. */
+    hands(id, out) { const r = live.get(id); if (!r?.holder.visible || r.action == null) return false; const B = (r.handBones ??= ['LeftHand', 'RightHand'].map((n) => r.fig.skeleton.bones.find((b) => b.name === n))); if (!B[0] || !B[1]) return false; B[0].getWorldPosition(out.l); B[1].getWorldPosition(out.r); return true; },
     sync(people, standIns, eye, dt, hash, fov = 55) {
       clock += dt; handed = 0; let changed = 0; if (kit.acts && --actWait <= 0) actWait = kit.acts.step(0) ? 2 : 1e9; // one act every few frames until they are all here
       for (const [id, r] of live) {
@@ -214,12 +218,12 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
           if (canBuild() && fitted(p, k)) { r.fig.setLevel(k); builds++; } else { stats.waiting++; if (r.level == null || !r.fig.hasLevel?.(r.level)) continue; r.fig.setLevel(r.level, { build: false }); }
         }
         r.level = r.fig.level ?? k;
-        const sc = scripted.get(p.id), at = sc?.place ?? { x: f.x, z: f.z, heading: f.h };
+        const sc = scripted.get(p.id), at = sc?.place ?? (p.act ? p : { x: f.x, z: f.z, heading: f.h }); // someone who rides is exactly on his seat
         r.holder.visible = true; r.holder.position.set(at.x, p.y ?? 0, at.z); r.holder.rotation.y = at.heading;
         if (sc?.fall) r.fell = sc.fall;
         if (p.shot && !p.standing && r.fell == null) r.fell = hitReaction(p.shot, { x: at.x, z: at.z, heading: at.heading }, { hard: true }); // falls away from the shot
         if (p.standing) r.fell = null;
-        let m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); const act = scripted.has(p.id) || r.fell ? null : actFor({ ...p, x: at.x, z: at.z }, hashOf(p.id), clock, boss); if (act && kit.acts?.has(act) && kit.acts.has('seated')) { m = { action: act }; if (p.anim === 'sit') { r.holder.position.x += Math.sin(at.heading) * ACTING.seat; r.holder.position.z += Math.cos(at.heading) * ACTING.seat; } } grasp(r, m.action === act ? act : null); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
+        let m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); const act = scripted.has(p.id) || r.fell ? null : p.act ?? actFor({ ...p, x: at.x, z: at.z }, hashOf(p.id), clock, boss); if (act && kit.acts?.has(act) && kit.acts.has('seated')) { m = { action: act }; if (p.anim === 'sit') { r.holder.position.x += Math.sin(at.heading) * ACTING.seat; r.holder.position.z += Math.cos(at.heading) * ACTING.seat; } } grasp(r, m.action === act ? act : null); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
         if (p.gun?.state === 'fire' && p.gun.shotAt !== r.shotAt) { r.shotAt = p.gun.shotAt; const h = p.gun.kind === 'pistol' ? 'hand' : 'long'; r.motion.setAction(gunAction(h, 'fire', m.params?.speed ?? 0), { ...(m.params ?? {}), restart: true }); r.action = 'shot'; r.shotEnd = clock + 0.4; }
         if (r.shotEnd > clock) { /* the kick plays out */ } else if (m.action !== r.action || m.params?.speed !== r.speed) {
           const fresh = r.action === null; r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed;

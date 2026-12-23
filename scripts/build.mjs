@@ -38,11 +38,11 @@ export const BUILD = {
   template: 'src/page/index.html',
   out: 'dist/undercover.html',
   marker: '<!-- BUNDLE -->',
-  oneFileWithout: [/\/clothes\/\w+_near\.bin$/, /\/clothes\/\w+_[ab]\.webp$/, /\/street_1924\/base\/assets\//], // left out of the one-file page, which has to be downloaded whole: the sewn clothes' near level (the middle one shows), and the baked furniture (the drawn furniture stays)
+  oneFileWithout: [/\/clothes\/\w+_near\.bin$/, /\/clothes\/\w+_[ab]\.webp$/, /\/street_1924\/base\/assets\//, /\/animals\/fine_horse\//, /\/people\/assets\/(clerk|dandy)\./], // left out of the one-file page, which has to be downloaded whole: the sewn clothes' near level (the middle one shows), the baked furniture (the drawn furniture stays) and the detailed horse (the plain one stays)
   target: ['es2020', 'safari15'],
   // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
   define: { 'import.meta.url': '"file:///undercover/"' },
-  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//, /\/kits\/1924\/clothes\//, /\/street_1924\/base\//], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
+  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//, /\/kits\/1924\/clothes\//, /\/street_1924\/base\//, /\/animals\/fine_horse\//, /\/people\/assets\/(clerk|dandy)\./], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
     first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/] }, // what the loading screen waits for longest: asked for with the page itself
 };
 

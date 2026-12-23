@@ -4,6 +4,8 @@ import { KITCHEN_ACTS } from '../../vendor/3d_engine/acts_kitchen.js';
 import { TABLE_ACTS } from '../../vendor/3d_engine/acts_table.js';
 import { DUTY_ACTS } from '../../vendor/3d_engine/acts_duty.js';
 import { EVERYDAY_ACTS } from '../../vendor/3d_engine/acts_everyday.js';
+import { RIDE_ACTS } from '../../vendor/3d_engine/acts_ride.js';
+import { OUTDOOR } from '../town/outdoor.js';
 
 const EAT = [['eat_spoon', 9], ['drink', 5], ['cut_food', 10], ['seated', 5], ['toast', 5]], COOK = [['stir', 14], ['season', 6], ['taste', 5], ['lift_lid', 5]], BAR = [['pour_wine', 6], ['talk_easy', 7], ['listen', 6]];
 export const ACTING = {
@@ -22,9 +24,9 @@ export const ACTING = {
   still: new Set(['idle', 'sit', 'work', 'serve', 'smoke']), calm: 0.12, // the drawn states an act may take the place of; more suspicious than this and he stops to look
   seat: 0.08, stool: new Set(['drinker']), // an act's chair stands this far behind him; on a high stool the engine's own sit is right
 };
-const used = new Set(['seated', ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
+const used = new Set(['seated', ...OUTDOOR.riders.map((r) => r.act), ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
 /** The acts the game uses, for the loader. */
-export const GAME_ACTS = [...KITCHEN_ACTS, ...TABLE_ACTS, ...DUTY_ACTS, ...EVERYDAY_ACTS].filter((a) => used.has(a.name)).sort((a, b) => (b.name === 'seated') - (a.name === 'seated')); // sitting first: every act at a table comes back to it
+export const GAME_ACTS = [...KITCHEN_ACTS, ...TABLE_ACTS, ...DUTY_ACTS, ...EVERYDAY_ACTS, ...RIDE_ACTS].filter((a) => used.has(a.name)).sort((a, b) => (b.name === 'seated') - (a.name === 'seated')); // sitting first: every act at a table comes back to it
 const BY_NAME = new Map(GAME_ACTS.map((a) => [a.name, a]));
 export const actOf = (name) => BY_NAME.get(name) ?? null;
 
