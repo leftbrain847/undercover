@@ -396,6 +396,7 @@ function buildSim(opts, C) {
         const from = { x: v.x, z: v.z, heading: v.heading, room: v.room };
         v.alive = false; v.accident = true; v.killedBy = 'accident'; v.task = null; v.moving = null; S.stats.accidents++; any = true; say(a.text.replace('{who}', v.name));
         if (a.lands) { const to = landing(a.lands); Object.assign(v, { x: to.x, z: to.z, heading: to.heading, room: null, at: null, anim: 'idle' }); } // he does not stay where he was: a fall ends somewhere
+        if (a.throws) { const to = blown(v, T.where(a.at), a.throws, (a.victims.indexOf(v.id) - (a.victims.length - 1) / 2) * (a.fan ?? 0)); if (to) Object.assign(v, { ...to, room: null, at: null, anim: 'idle' }); } // and a blast throws him back
         S.felled[a.id] = [...(S.felled[a.id] ?? []), { id: v.id, from }];
       }
       if (!any) say(a.miss ?? 'Something breaks, and nobody is under it.');
@@ -403,6 +404,8 @@ function buildSim(opts, C) {
   }
   /** Where a fall ends (accident `lands`): `out` m in front of a building's street door, `side` m along it, facing away. */
   function landing({ place, out, side = 0 }) { const d = T.door(place), s = Math.sin(d.heading), c = Math.cos(d.heading); return { x: d.x + s * out + c * side, z: d.z + c * out - s * side, heading: d.heading }; }
+  // thrown away from the blast (two side by side fan apart: turn), as far as there is open ground for it; he ends on his back, feet towards it
+  function blown(v, from, far, turn) { const b = Math.atan2(v.x - from.x, v.z - from.z) + turn; for (const k of [1, 0.6, 0.3]) { const x = v.x + Math.sin(b) * far * k, z = v.z + Math.cos(b) * far * k; if (T.walkable(x, z)) return { x, z, heading: Math.atan2(-Math.sin(b), -Math.cos(b)) }; } return null; }
   function noticeMissing() {
     if (S.warned) return;
     S.warned = true; say('The prisoner is missing! The officers are furious, but dinner goes ahead.');

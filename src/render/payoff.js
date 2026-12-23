@@ -23,8 +23,8 @@ export const PAYOFF = {
       // low in the street: down he comes, toward you, and the door guard sees it
       { seconds: 2, camera: [0.7, 0.45, 6.7], follow: 'victim', look: [0, 0.1, 0], fov: 46, to: { follow: null, look: [0.1, 1.35, 2.6], camera: [0.8, 0.8, 8.2], fov: 56 } },
     ] },
-    chandelier: { anchor: 'room', key: 'dining', room: 'dining_room', stream: ['room:dining', 'room:hall', 'baked:dining'], need: 'room:dining', camera: [0.9, 1.75, 2.7], look: [0, 1.45, -1.3], fov: 60 },
-    cannon: { anchor: 'line', object: 'salute_cannon', room: null, camera: [9, 2.3, -1.2], look: [0, 1.1, 0], fov: 50, fit: 1.2 },
+    chandelier: { anchor: 'room', key: 'dining', room: 'dining_room', stream: ['room:dining', 'room:hall', 'baked:dining'], need: 'room:dining', camera: [0.85, 2.1, 1.15], look: [0, 1.62, -1.2], fov: 66 },
+    cannon: { anchor: 'line', object: 'salute_cannon', room: null, camera: [7.6, 5.8, -6.4], look: [0, 0.6, 1.25], fov: 68 },
   },
   body: { middle: 0.9, lying: 0.3 }, // m up a drawn body that a following view looks at: standing or in the air, and down
 };

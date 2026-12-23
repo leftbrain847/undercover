@@ -41,10 +41,10 @@ export function buildCourtyard(doors, objects, surfaceY, C = COURTYARD) {
   return { group: d.group, plan, cannon,
     /** solid(key): is that building drawn solid just now? */
     onWalls(solid) { for (const q of onWalls) q.object.visible = solid(q.key); },
-    /** night: 0 day .. 1 dark. s: the sim's state: the salute fires the cannon, and a stuffed one bursts. onBoom({ x, y, z }, burst) once. */
-    update(dt, night, s, onBoom) {
+    /** night: 0 day .. 1 dark. s: the sim's state: the salute fires the cannon, and a stuffed one bursts. onBoom({ x, y, z }, burst) once. hold: not yet (the accident's own clock says when it goes off). */
+    update(dt, night, s, onBoom, hold = false) {
       if (glow) glow.color.setScalar(C.glow.dim + (1 - C.glow.dim) * Math.min(1, Math.max(0, night - C.glow.from) * 3));
-      const e = s.timeline?.events?.find((q) => q.id === 'cannon_salute'); if (cannon && e && !done && s.clockMin >= e.at) { done = true; const burst = (s.sprung ?? []).includes('cannon'); if (s.clockMin < e.at + 0.5) { burst ? cannon.blow() : cannon.fire(); onBoom?.(cannon.muzzle(), burst); } else if (burst) cannon.blow(); }
+      const e = s.timeline?.events?.find((q) => q.id === 'cannon_salute'); if (cannon && e && !done && !hold && s.clockMin >= e.at) { done = true; const burst = (s.sprung ?? []).includes('cannon'); if (s.clockMin < e.at + 0.5) { burst ? cannon.blow() : cannon.fire(); onBoom?.(cannon.muzzle(), burst); } else if (burst) cannon.blow(); }
       if (e && s.clockMin < e.at) done = false; d.update(dt);
     } };
 }

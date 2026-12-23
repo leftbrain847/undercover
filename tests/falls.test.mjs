@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { createSim } from '../src/sim/index.js';
 import { PLAY, gameConfig, mergeConfig } from '../src/sim/config.js';
 import { makeTown } from '../src/town/world.js';
-import { FALLS, railFall, createFalls, poseFalls } from '../src/render/falls.js';
+import { FALLS, REACT, railFall, blastFall, toastHit, chandelierAt, createFalls, poseFalls, poseReactions } from '../src/render/falls.js';
 import { TOWN3D } from '../src/render/town3d.js';
 import DAY from '../data/day.json' with { type: 'json' };
 
@@ -48,4 +48,45 @@ test('the posed man is the one the sim felled, and a body carried off is left to
   const falls = createFalls(), s = { sprung: ['balcony_rail'], felled: { balcony_rail: [{ id: 'general' }] }, people: [{ id: 'general', x: 12.4, z: 20 }], player: {} };
   falls.update(s, 0); const drawn = [{ id: 'general', alive: false }];
   assert.ok(poseFalls(drawn, s, falls, anchors).people[0].y === 5); assert.equal(poseFalls(drawn, { ...s, player: { carrying: 'general' } }, falls, anchors).people[0], drawn[0]);
+});
+
+test('the cannon throws both officers away from it, side by side on open ground, and the clean run stays clean', () => {
+  const sim = createSim({ town, config: gameConfig() }); sim.debug({ invisible: true }); sim.teleport('cannon'); sim.act(offer(sim, 'sabotage')); step(sim, 3); sim.teleport({ x: 85, z: 140 });
+  const s = run(sim, 8.7), felled = s.felled.cannon, gun = town.where('cannon'), who = felled.map((v) => s.people.find((p) => p.id === v.id));
+  assert.equal(felled.length, 2); assert.equal(s.stats.alarms, 0); assert.ok(s.people.find((p) => p.id === 'bodyguard_1').alive, 'Ortiz is unhurt');
+  for (const [i, p] of who.entries()) { const from = felled[i].from; assert.ok(town.walkable(p.x, p.z)); assert.ok(Math.hypot(p.x - gun.x, p.z - gun.z) > Math.hypot(from.x - gun.x, from.z - gun.z) + 0.5, `${p.id} further off`); }
+  assert.ok(Math.hypot(who[0].x - who[1].x, who[0].z - who[1].z) > 0.5, 'not one on top of the other');
+});
+
+test('thrown by the cannon: on his feet until it goes off, through the air over backwards, down on his back where the sim has him', () => {
+  const F = FALLS.cannon, from = { x: 0, z: 0, heading: 1 }, to = { x: 0, z: 2, heading: Math.PI }, at = (age) => blastFall(age, { from, to, ground: () => 0 });
+  assert.ok(at(0).alive && at(F.boom - 0.01).z === 0); const mid = at((F.boom + F.land) / 2); assert.ok(mid.air && mid.y > 0.5 && mid.pitch < -0.5, 'up and over backwards');
+  const end = at(Infinity); assert.deepEqual([end.x, end.z, end.y, end.alive, end.play], [0, 2, 0, false, 'lie_back']);
+});
+
+test('the chandelier: he toasts until it lands on him, then he is face down at the table; the ring ends on the table', () => {
+  const F = FALLS.chandelier;
+  assert.deepEqual([toastHit(F.land - 0.01).act, toastHit(F.land - 0.01).alive], ['toast', true]); assert.deepEqual([toastHit(F.land).act, toastHit(F.land).alive], ['slump', false]);
+  assert.equal(chandelierAt(0, 2.65).y, 2.65); assert.equal(chandelierAt(F.crack, 2.65).y, 2.65); assert.ok(chandelierAt((F.crack + F.land) / 2, 2.65).y > F.rest.y);
+  assert.deepEqual(chandelierAt(Infinity, 2.65), { y: F.rest.y, z: F.rest.z, tilt: F.rest.tilt });
+});
+
+test('Ortiz, standing nearest, wears the soot, and keeps it wherever he goes', () => {
+  const falls = createFalls(), s = { sprung: ['cannon'], felled: {}, people: [], player: {} }, gun = { x: 0, z: 0 }, anchors = { ground: () => 0, cannon: gun };
+  const ortiz = { id: 'bodyguard_1', x: 3, z: 0, alive: true }, far = { id: 'bodyguard_2', x: 4, z: 0, alive: true };
+  falls.update(s, 0); assert.ok(!poseFalls([ortiz, far], s, falls, anchors).people[0].soot, 'not before it goes off');
+  falls.update(s, 1); const q = poseFalls([ortiz, far], s, falls, anchors); assert.deepEqual(q.people.map((p) => !!p.soot), [true, false]); assert.ok(q.smoke.length);
+  falls.finish('cannon'); assert.ok(poseFalls([{ ...ortiz, x: 60 }], s, falls, anchors).people[0].soot); assert.equal(poseFalls([ortiz], s, falls, anchors).smoke.length, 0, 'the smoke clears');
+  falls.update({ ...s, sprung: [] }, 0); assert.ok(!poseFalls([ortiz], { ...s, sprung: [] }, falls, anchors).people[0].soot, 'rewound');
+});
+
+test('people nearby flinch, look for a few seconds and carry on; the far, the alerted and the walking are left alone', () => {
+  const falls = createFalls(), s = { sprung: ['cannon'], felled: {} }, spot = new Map([['cannon', { x: 0, z: 0 }]]);
+  const man = (id, fields) => ({ id, x: 0, z: 4, heading: 0, anim: 'idle', alive: true, conscious: true, ...fields });
+  const people = [man('a'), man('far', { z: 40 }), man('wary', { suspicion: 0.6 }), man('walker', { anim: 'walk', speed: 1 })];
+  falls.update(s, 0); assert.equal(poseReactions(people, s, falls, spot)[0], people[0], 'not before it happens');
+  falls.update(s, FALLS.cannon.heard + 0.1); let q = poseReactions(people, s, falls, spot);
+  assert.equal(q[0].play, REACT.moves[0]); assert.ok(Math.abs(Math.abs(q[0].heading) - Math.PI) < 1e-9, 'turned to it'); assert.equal(q[1], people[1]); assert.equal(q[2], people[2]); assert.deepEqual([q[3].play, q[3].heading, q[3].face], [undefined, 0, 1]);
+  falls.finish('cannon'); falls.update(s, 1); assert.equal(poseReactions(people, s, falls, spot)[0].play, REACT.moves[1], 'a skipped shot: they are still looking');
+  falls.update(s, REACT.seconds); assert.equal(poseReactions(people, s, falls, spot)[0], people[0], 'and they carry on');
 });

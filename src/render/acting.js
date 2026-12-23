@@ -24,9 +24,12 @@ export const ACTING = {
   still: new Set(['idle', 'sit', 'work', 'serve', 'smoke']), calm: 0.12, // the drawn states an act may take the place of; more suspicious than this and he stops to look
   seat: 0.08, stool: new Set(['drinker']), // an act's chair stands this far behind him; on a high stool the engine's own sit is right
 };
-const used = new Set(['seated', ...OUTDOOR.riders.map((r) => r.act), ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
+// the general after the chandelier (falls.js): face down over the table, arms flat out. The engine's seated act, bent over
+const SEATED = TABLE_ACTS.find((a) => a.name === 'seated');
+export const ACCIDENT_ACTS = [{ ...SEATED, name: 'slump', seconds: 1, in: 0.3, pose: { ...SEATED.pose, back: [34, 0, 6], spine: [16, 0, 0], chest: [14, 0, 4], neck: [14, 18, 0], head: [20, 24, 8], handL: [0.36, 0.8, 0.46], handR: [-0.38, 0.8, 0.42], palmL: [0, 0, 1, 0, -1, 0, 1], palmR: [0, 0, 1, 0, -1, 0, 1] } }];
+const used = new Set(['slump', 'seated', ...OUTDOOR.riders.map((r) => r.act), ACTING.salute.act, ...Object.values(ACTING.rooms).flat().flatMap((r) => r.acts.map((a) => a[0]))]);
 /** The acts the game uses, for the loader. */
-export const GAME_ACTS = [...KITCHEN_ACTS, ...TABLE_ACTS, ...DUTY_ACTS, ...EVERYDAY_ACTS, ...RIDE_ACTS].filter((a) => used.has(a.name)).sort((a, b) => (b.name === 'seated') - (a.name === 'seated')); // sitting first: every act at a table comes back to it
+export const GAME_ACTS = [...KITCHEN_ACTS, ...TABLE_ACTS, ...DUTY_ACTS, ...EVERYDAY_ACTS, ...RIDE_ACTS, ...ACCIDENT_ACTS].filter((a) => used.has(a.name)).sort((a, b) => (b.name === 'seated') - (a.name === 'seated')); // sitting first: every act at a table comes back to it
 const BY_NAME = new Map(GAME_ACTS.map((a) => [a.name, a]));
 export const actOf = (name) => BY_NAME.get(name) ?? null;
 

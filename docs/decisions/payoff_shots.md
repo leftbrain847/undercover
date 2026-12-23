@@ -8,3 +8,5 @@
 - On by default; the pause sheet has a switch, saved on the device.
 - The fall pieces are local to this repo. If another game wants them they move to 3D_engine.
 - **A shot is a list of cuts** (`PAYOFF.shots`): each with its own length, camera, look and lens, eased to `to`; `follow` and `ride` hang the look or the camera on a body as it is drawn. A one-view entry still works. Everyone moves by the shot's own clock.
+- **The other two.** The chandelier over the head of the dining table is the engine's own, hung alone so it can fall; he is alive and toasting until it lands. The cannon throws its victims (`throws` and `fan` in `data/day.json`: the sim moves them), and soot covers them and Ortiz, who stood nearest.
+- **Heads turn.** People nearby flinch, look for a few seconds and carry on (`REACT` in falls.js). Drawing only: nobody is alarmed.
