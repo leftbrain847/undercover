@@ -11,3 +11,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [house.md](house.md): the general's house as one place you walk round, stairs and all
 - [streaming.md](streaming.md): the two builds, what loads behind the loading screen and what streams in while you play
 - [stage.md](stage.md): what is drawn round the action: dusk, one light pool, roofs that lift, the indoor camera's cutaway, cones, the courtyard, first person
+- [outdoor.md](outdoor.md): the carriage on its round, the farm carts, the dressed yards; the hero in his own fatigues

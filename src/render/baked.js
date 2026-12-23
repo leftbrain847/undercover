@@ -6,6 +6,7 @@ import { SETS } from '../../vendor/3d_engine/kits/street_1924/base/sets/index.js
 import { createPropSets, propItems } from '../../vendor/3d_engine/prop_sets.js';
 import { gltfMeshoptBytes } from '../../vendor/3d_engine/asset_urls.js';
 import { litByAir } from '../../vendor/3d_engine/room_light.js';
+import { outdoorSets } from '../town/outdoor.js';
 
 /**
  * room -> { swap: { a kind of furniture: the item in its place }, add: [small things] }. A kind may be 'chair#0' (the first chair only). fit: false keeps an item's own size.
@@ -49,7 +50,7 @@ export function splitFurniture(key, furniture, C = BAKED) {
 }
 /** The sets of files a room needs. Pure. */
 export const bakedSets = (key, C = BAKED) => { const R = C.rooms[key]; return R ? [...new Set([...Object.values(R.swap), ...(R.add ?? []).map((a) => a.item)].map((i) => ITEMS[i].set))] : []; };
-export const bakedAssets = (C = BAKED) => [...new Set([...Object.keys(C.rooms).flatMap((k) => bakedSets(k, C)), VEHICLES.set])].sort();
+export const bakedAssets = (C = BAKED) => [...new Set([...Object.keys(C.rooms).flatMap((k) => bakedSets(k, C)), VEHICLES.set, ...outdoorSets()])].sort();
 
 /** Where each item stands: [{ item, x, y, z, ry, scale: [x, y, z] }] in the room's frame. room: { size, furniture }. Pure. */
 export function bakedPlaces(key, room, C = BAKED) {
@@ -75,8 +76,12 @@ export function createBaked({ assets, bufferOf, pictureOf, C = BAKED }) {
   const sets = (key) => bakedSets(key, C);
   return {
     props, held, has: (key) => !!C.rooms[key] && sets(key).every((s) => assets[`${s}.glb`]),
-    async load(key) { const l = sets(key); for (const s of l) held.set(s, (held.get(s) ?? 0) + 1); try { await Promise.all(l.map((s) => props.load(s))); } catch (e) { this.give(key); throw e; } return l; },
-    give(key) { for (const s of sets(key)) { const n = held.get(s) - 1; if (n > 0) held.set(s, n); else { held.delete(s); props.unload(s); } } },
+    hasSet: (s) => !!assets[`${s}.glb`],
+    /** Sets by name, shared with whoever else holds them (outdoor.js). */
+    async hold(l) { for (const s of l) held.set(s, (held.get(s) ?? 0) + 1); try { await Promise.all(l.map((s) => props.load(s))); } catch (e) { this.letGo(l); throw e; } return l; },
+    letGo(l) { for (const s of l) { const n = held.get(s) - 1; if (n > 0) held.set(s, n); else { held.delete(s); props.unload(s); } } },
+    load(key) { return this.hold(sets(key)); },
+    give(key) { this.letGo(sets(key)); },
     hasVehicles: () => !!assets[`${VEHICLES.set}.glb`],
     /** The gate's vehicles, standing where the plain ones do. plain: those groups, by name. */
     vehicles(plain, env) { const G = new THREE.Group(); G.name = 'baked_vehicles'; for (const o of plain) { const v = VEHICLES.items[o.name], q = props.make(v.item, { gone: false }); q.position.copy(o.position); q.rotation.y = o.rotation.y + v.ry; q.traverse((m) => { if (m.isMesh) { m.material.envMap = env; m.material.envMapIntensity = 0.28; m.material.needsUpdate = true; } }); G.add(q); } return G; },

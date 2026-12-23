@@ -29,6 +29,9 @@ import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
 import { createAfar, hideFarFolk, farThings } from './afar.js';
+import { createHorses, createOutdoor } from './outdoor.js';
+import { HORSE_BYTES } from './horse_bytes.js';
+import { RIDERS } from './people_bytes.js';
 import { createStreaming, createShelf, pictureOf } from './streaming.js';
 import { createBaked } from './baked.js';
 import { BAKED_BYTES } from './baked_bytes.js';
@@ -92,7 +95,7 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get outdoor() { return outdoor; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
 const crowd = createCrowd(scene, { ...PEOPLE, wary: { ...PEOPLE.wary, on: false } }); // the marks over heads are the stage's
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -105,13 +108,14 @@ const noReal = new URLSearchParams(location.hash.slice(1)).has('standins'); // d
 // then the cast is built under the same screen (3D_engine crowd preload, a slice a frame so the text can paint)
 // The end of loading: the rooms, one a tick; then one frame worked out but not drawn (staging), so everything stands where it will be; then its
 // shaders, all at once and in the background; then the first real frame, still behind the screen, since it sends everything to the GPU.
-let kitDressed = false, staging = null, streaming = null, indoorEnv = null; const frameDone = () => new Promise((ok) => { staging = ok; }), nextTick = () => new Promise((ok) => setTimeout(ok, 0)), say = (t) => { loading.textContent = `Loading the town… ${t}%`; };
+let kitDressed = false, staging = null, streaming = null, outdoor = null, indoorEnv = null; const frameDone = () => new Promise((ok) => { staging = ok; }), nextTick = () => new Promise((ok) => setTimeout(ok, 0)), say = (t) => { loading.textContent = `Loading the town… ${t}%`; };
 const finishLoading = async (kit = null) => {
   try {
     { const pm = new THREE.PMREMGenerator(renderer), rm = new RoomEnvironment(); indoorEnv = pm.fromScene(rm, 0.04).texture; rm.dispose?.(); pm.dispose(); } // what polished things indoors mirror
     renderer.initTexture(clothTexture()); await nextTick(); // the weaves of the sewn clothes (drawn once, ~50 ms), so that putting them on costs no frame
     for (const k of interiors.keys) { if (TOWN_ROOMS[k]) continue; /* built when you come near (streaming.js) */ interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
-    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }), furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    const fineBaked = createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }); streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, riders: RIDERS, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: fineBaked, furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    { const baked = fineBaked, plain = (o) => (o.kind.startsWith('st_') ? streetKit.group.getObjectByName(o.kind === 'st_cart' ? `street_cart_${town.objects.filter((q) => q.kind === 'st_cart').findIndex((q) => q.id === o.id) + 1}` : o.id) : town3d.group.getObjectByName(`plain_${o.kind}`)); streetKit.ready.then(() => { outdoor = createOutdoor({ S: streaming.S, baked, horses: createHorses(HORSE_BYTES, { bufferOf, pictureOf }), renderer, scene, camera, objects: onGround(town.objects), surfaceY: town.surfaceY, env: () => indoorEnv, plain, has: (n) => streaming.has(n), crowd: () => realCrowd }); }).catch((e) => console.warn('outdoor pieces failed', e)); } // the yards, the carriages and the horses: they stream in (outdoor.js)
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);
   } catch (e) { console.warn('warm-up skipped', e); }
@@ -262,13 +266,14 @@ function aimPoint(r, targets) {
 const firstPerson = (s) => gun.first && !!s.player.gun?.drawn && !s.player.dead && !s.player.busy && !s.player.carrying && !s.player.hiding && s.player.room !== 'balcony' && !view;
 let lastRoom = null, atHome = false, outUp = false, overAt = null; const END_WAIT_MS = 1600;
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
+let inTheWay = []; const s0room = () => !!sim.state.player.room; // the carriage's body, last frame
 let last = performance.now(), first = true; const seen = { dir: new THREE.Vector3(), at: {} };
 renderer.setAnimationLoop((now) => {
   if (!ready && !staging && !view) { last = now; return; } // nothing to see behind the loading screen: the time goes to loading
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
   const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
-  const push = playing ? controls.frame(dt) : { dx: 0, dz: 0 }, mv = playing && heroAt && !sim.state.player.busy ? slide.move(push, heroAt, lastPeople.filter((p) => Math.abs((p.y ?? 0) - (heroAt.y ?? 0)) < 1), dt) : push;
+  const push = playing ? controls.frame(dt) : { dx: 0, dz: 0 }, mv = playing && heroAt && !sim.state.player.busy ? slide.move(push, heroAt, [...lastPeople.filter((p) => !p.act && Math.abs((p.y ?? 0) - (heroAt.y ?? 0)) < 1), ...(s0room() ? [] : inTheWay)], dt) : push;
   { const k = lastRoom ? interiors.frame(lastRoom).turn : outUp ? stage.house.turn : 0, c = Math.cos(k), sn = Math.sin(k); if (!paused) sim.act({ type: 'move', dx: mv.dx * c - mv.dz * sn, dz: mv.dx * sn + mv.dz * c }); } // in a room the sim walks in the room's own frame
   const T0 = performance.now();
   const s = paused ? { ...sim.state, shots: [], noises: [], talks: [] } : sim.tick(playing ? dt * speed : 0); // paused: the sim isn't ticked
@@ -305,10 +310,10 @@ renderer.setAnimationLoop((now) => {
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
   const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov });
   if (ready && !paused && streaming) { streaming.wearers([s.player, ...s.people], at3); streaming.update(at3, dt); }
-  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = (streaming ? streaming.walkers(all, at3) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
-  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
+  const all = townsfolk.people(now / 1000, sc.interior ? null : me), out = outdoor?.frame(paused ? 0 : dt, { eye: camera.position, view: at3, people: [...(sc.interior ? [] : [me]), ...lastPeople.filter((p) => !p.room && !p.act)] }) ?? { riders: [], body: [] }, strollers = (streaming ? streaming.walkers(outdoor ? [...all, ...outdoor.waiting()] : all, at3).filter((p) => !p.act) : kitDressed ? [] : all).filter((p) => !sc.interior || !interiors.covers(sc.interior, p)), lodgers = sc.interior && TOWN_ROOMS[sc.interior] && streaming ? interiors.seat(sc.interior, residents(sc.interior).filter((p) => streaming.has(p.person))) : [], own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const placed = spacing.update([...sc.people, ...(sc.interior ? [] : [...strollers, ...out.body])], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, home ? openInHouse(stage.house, me.y) : openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || p.id.startsWith('carriage_') || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0).filter((p) => !p.id.startsWith('carriage_')), folk = (sc.interior ? strollers.filter((p) => !lodgers.some((q) => q.person === p.person)) : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
-  const everyone = hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, mine], me, !!sc.interior); lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
+  const everyone = hideFarFolk([...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, ...lodgers, ...out.riders, mine], me, !!sc.interior); lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
   crowd.sync(everyone, camera.position, dt, now / 1000);
   const T2 = performance.now();
   if (realCrowd) {
@@ -316,7 +321,7 @@ renderer.setAnimationLoop((now) => {
     catch (e) { console.warn('real bodies failed mid-game, back to stand-ins', e); realCrowd.clear(); realCrowd = null; }
   }
   const T3 = performance.now();
-  contacts.update(everyone, fp ? 'player' : null);
+  inTheWay = out.body; contacts.update(everyone.filter((p) => !p.act), fp ? 'player' : null);
   const where = new Map(everyone.map((p) => [p.id, p]));
   controls.update(s.player, playing ? sim.nearby() : [], s.people, where); // sim spots; where: drawn spots for the facing test
   exitMarker.update(s.entry, now / 1000, !sc.interior && !fp, camera.position);

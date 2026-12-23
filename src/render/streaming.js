@@ -28,7 +28,7 @@ export function createShelf(THREE, bytes, decode = pictureOf) {
 export async function pictureOf(asset) { return createImageBitmap(new Blob([await bytesOf(asset)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); }
 
 /** sewn: { jobs(kit, key, prime), near(kit, key, send) } from figures3d.js (passed in, so tests of this file need no bodies). */
-export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, sewn = null, C = STREAMING }) {
+export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, sewn = null, riders = [], C = STREAMING }) {
   const S = createStreamer({ device: C.device, onError: (id, k, e) => console.warn(`stream ${id} failed`, e) }), here = new Set(), shown = new Set(); const failed = !kit?.dressed;
   for (const k of interiors.keys) { const near = TOWN_ROOMS[k] ? C.other.near : C.room.near;
     const d = doorOf(k); if (!d) continue; const g = () => interiors.groups[k];
@@ -57,7 +57,7 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
   }
   const homes = Object.entries(TOWN_ROOMS).flatMap(([k, r]) => { const d = doorOf(k); return d ? [{ x: d.x, z: d.z, people: r.people.map((p) => p.person) }] : []; });
   let walkers = []; const at = new Map();
-  if (kit?.dressed) for (const name of new Set(folk.lanes.map((l) => l.person).filter(Boolean))) {
+  if (kit?.dressed) for (const name of new Set([...folk.lanes.map((l) => l.person).filter(Boolean), ...riders])) {
     at.set(name, { x: 1e6, z: 1e6 });
     S.add({ id: `folk:${name}`, x: 0, z: 0, near: C.folk.near, at: () => at.get(name), levels: [{ load: () => kit.person(name), jobs: () => [...primeJobs(renderer, () => kit.dressed.people.get(name).scene, scene, camera), () => { here.add(name); return name; }] }] });
   }

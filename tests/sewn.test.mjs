@@ -22,6 +22,7 @@ test('the list of clothes files is the one the kit gives', () => { assert.equal(
 test('the old cap stays on over sewn clothes, and only the marks go to the cloth', () => {
   const o = withCap({ key: 'x', atlas: () => [{ key: 'm0' }] }, { headwear: 'hat', atlas: () => [{ key: 'badge' }], pieces: () => [{ bone: 'Head' }, { bone: 'Spine2' }] });
   assert.equal(o.key, 'x'); assert.equal(o.headwear, 'hat'); assert.deepEqual(o.atlas().map((a) => a.key), ['m0', 'badge']); assert.deepEqual(Object.keys(o.prints({ m0: [], badge: [] })), ['m0']); assert.deepEqual(o.pieces(), [{ bone: 'Head' }]);
+  const capped = { key: 'z', headwear: 'hat' }; assert.equal(withCap(capped, { headwear: 'hat', pieces: () => [{ bone: 'Head' }] }), capped, 'never two caps');
   const plain = { key: 'y' }; assert.equal(withCap(plain, { headwear: 'none', pieces: () => [] }), plain);
 });
 

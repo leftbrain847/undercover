@@ -1,7 +1,7 @@
 // Sewn clothes (3D_engine garments.js, kits/1924/outfits.js): clothes cut from patterns and draped as cloth, over the drawn-on ones
 // everybody starts in. None of it is in the start-up download: once the game runs, each outfit's middle level comes when somebody
 // near you wears it, is made ready off screen, and only then does he change; its near level comes when someone in it is close.
-// The cap is still the old outfit's until the engine's sewn caps land.
+// An outfit with no sewn cap keeps the old one's.
 import { readClothes } from '../../vendor/3d_engine/garments.js';
 import { outfits as sewn1924 } from '../../vendor/3d_engine/kits/1924/outfits.js';
 
@@ -22,7 +22,7 @@ export function sewnSet(key, C = SEWN) { const s = C.sets[key], d = s && sewn192
 
 /** The sewn outfit with the cap of the old one (its badge drawn in the same picture as the marks). */
 export function withCap(outfit, old) {
-  if (!old?.pieces || old.headwear === 'none') return outfit;
+  if (!old?.pieces || old.headwear === 'none' || (outfit.headwear ?? 'none') !== 'none') return outfit; // a sewn cap of its own
   return { ...outfit, headwear: old.headwear, atlas: (n) => [...outfit.atlas(n), ...(old.atlas?.(n) ?? [])], prints: (cells) => Object.fromEntries(Object.entries(cells).filter(([k]) => /^m\d+$/.test(k))),
     pieces: (...a) => old.pieces(...a).filter((p) => p.bone === 'Head') };
 }

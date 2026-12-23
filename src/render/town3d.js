@@ -187,7 +187,9 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
   }
   // props: checkpoint, sentry boxes, sandbags, flagpole, the stashes, wire on the wall top (3D_engine 1924 props)
   for (const o of town.objects) if (town.data.stashes?.[o.id]) info.stashes.push({ id: o.id, kind: town.data.stashes[o.id].kind, x: o.x, z: o.z });
-  group.add(mergedProps([...townObjects(town.data, town.U).filter((o) => !['bushes', 'sandbag_wall'].includes(o.kind)).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
+  const plainKinds = (kinds) => mergedProps(townObjects(town.data, town.U).filter((o) => kinds.includes(o.kind)).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) }))), swapped = ['sentry_box', 'checkpoint_barrier', 'flagpole'];
+  for (const k of swapped) { const g = plainKinds([k]); g.name = `plain_${k}`; group.add(g); } // on their own: finer ones take their place when you are near (outdoor.js)
+  group.add(mergedProps([...townObjects(town.data, town.U).filter((o) => !['bushes', 'sandbag_wall', ...swapped].includes(o.kind)).map((o) => ({ ...o, y: town.surfaceY(o.x, o.z) })), ...wireRuns(town.data).filter((w) => !inBreach(breach, w, C)).map((w) => ({ kind: 'barbed_wire', ...w }))]));
   group.userData.info = info;
   return { group, info, ground };
 }
