@@ -29,7 +29,10 @@ import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
 import { createAfar, hideFarFolk, farThings } from './afar.js';
-import { createStreaming, createShelf } from './streaming.js';
+import { createStreaming, createShelf, pictureOf } from './streaming.js';
+import { createBaked } from './baked.js';
+import { BAKED_BYTES } from './baked_bytes.js';
+import { bufferOf } from './assets.js';
 import { clothTexture } from '../../vendor/3d_engine/cloth_weave.js';
 import { createFurnisher } from './furnish.js';
 import { ROOM_SURFACE_BYTES, ROOM_LIGHT_BYTES } from './room_bytes.js';
@@ -108,7 +111,7 @@ const finishLoading = async (kit = null) => {
     { const pm = new THREE.PMREMGenerator(renderer), rm = new RoomEnvironment(); indoorEnv = pm.fromScene(rm, 0.04).texture; rm.dispose?.(); pm.dispose(); } // what polished things indoors mirror
     renderer.initTexture(clothTexture()); await nextTick(); // the weaves of the sewn clothes (drawn once, ~50 ms), so that putting them on costs no frame
     for (const k of interiors.keys) { if (TOWN_ROOMS[k]) continue; /* built when you come near (streaming.js) */ interiors.build(k); if (ROOMS.rooms[k]) roomGeometry(ROOMS.rooms[k].rooms[0]); else houseFloors().path(HOUSE.inside, { x: 0.5, y: HOUSE.upper, z: 0.9 }); /* the first way through the house is the slow one */ await nextTick(); }
-    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
+    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }), furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(__FURNISH_WORKER__, document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
     await frameDone(); await stage.warm(); say(98);
   } catch (e) { console.warn('warm-up skipped', e); }
