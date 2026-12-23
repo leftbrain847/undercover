@@ -29,6 +29,9 @@ import { roomGeometry } from '../town/room_walk.js';
 import { buildHall, houseScene, inHouse, onBalcony, openInHouse } from './house_view.js';
 import { houseFloors, HOUSE } from '../town/house.js';
 import { BALCONY_DOOR, peopleThrough, throughDoor } from './balcony_door.js';
+import { foldLooks, whiteByDefault } from '../../vendor/3d_engine/fold_looks.js';
+import { createPacker } from '../../vendor/3d_engine/pack_textures.js';
+import { PRIME } from '../../vendor/3d_engine/prime.js';
 import { createAfar, hideFarFolk, farThings } from './afar.js';
 import { createHorses, createOutdoor } from './outdoor.js';
 import { HORSE_BYTES } from './horse_bytes.js';
@@ -67,13 +70,16 @@ import { createStreetKit } from './street_kit.js';
 import { STREET_BYTES } from './street_bytes.js';
 import { buildChimneys, buildFountain, buildLanterns, buildLines, buildPath, jailDust, TOWN_FX } from './town_fx.js';
 
+const FOLDED = /^room_plain/; // hand-written shaders that may share too
 rememberPictures(); // before anything is decoded
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.debug.checkShaderErrors = new URLSearchParams(location.hash.slice(1)).has('uat'); // asking for each shader's log makes the page wait for it: only when testing
-const pictures = createKeeper({ uploaded: (t) => { const q = renderer.properties.has(t) ? renderer.properties.get(t) : null; return !!q?.__webglTexture && q.__version === t.version; } }); // decoded pictures go once the GPU has them, and come back if it loses them
+const packer = createPacker(renderer); PRIME.pack = packer.on && !new URLSearchParams(location.hash.slice(1)).has('unpacked') ? packer.pack : null; // pictures are kept in the phone's own format, a quarter of the memory (docs/decisions/phone_memory.md); #unpacked: to compare
+const pictures = createKeeper({ packer: PRIME.pack ? packer : null, uploaded: (t) => { const q = renderer.properties.has(t) ? renderer.properties.get(t) : null; return !!q?.__webglTexture && q.__version === t.version; } }); // decoded pictures go once the GPU has them, and come back if it loses them
 canvas.addEventListener('webglcontextlost', () => { console.warn('graphics lost'); pictures.onLost(); });
 canvas.addEventListener('webglcontextrestored', () => { setTimeout(async () => { if (indoorEnv) { const old = indoorEnv; mirrorRoom(); scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.envMap === old) m.envMap = indoorEnv; }); } const bad = await pictures.onRestored(); console.warn(`graphics back, ${bad} pictures missing`); }, 0); });
+whiteByDefault(renderer); canvas.addEventListener('webglcontextrestored', () => whiteByDefault(renderer)); const fold = (o) => foldLooks(o, { also: (m) => FOLDED.test(m.name) }); PRIME.before = fold; // plain surfaces share a few shaders (docs/decisions/shaders.md)
 const governor = createGovernor(Math.min(devicePixelRatio, RENDER.maxPixelRatio));
 renderer.setPixelRatio(governor.ratio);
 const scene = new THREE.Scene();
@@ -106,7 +112,7 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get outdoor() { return outdoor; }, get pictures() { return pictures; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, packer, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get outdoor() { return outdoor; }, get pictures() { return pictures; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
 const crowd = createCrowd(scene, { ...PEOPLE, wary: { ...PEOPLE.wary, on: false } }); // the marks over heads are the stage's
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
@@ -129,7 +135,7 @@ const finishLoading = async (kit = null) => {
     const fineBaked = createBaked({ assets: BAKED_BYTES, bufferOf, pictureOf }); streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit, riders: RIDERS, sewn: { jobs: sewnJobs, near: sewnNearJobs }, fine: { baked: fineBaked, furnisher: createFurnisher(typeof __FURNISH_WORKER__ === 'undefined' ? null : () => new Worker(new URL(workerFile(__FURNISH_WORKER__), document.baseURI), { type: 'module' })), shelf: createShelf(THREE, ROOM_SURFACE_BYTES), light: ROOM_LIGHT_BYTES, env: () => indoorEnv } });
     { const baked = fineBaked, plain = (o) => (o.kind.startsWith('st_') ? streetKit.group.getObjectByName(o.kind === 'st_cart' ? `street_cart_${town.objects.filter((q) => q.kind === 'st_cart').findIndex((q) => q.id === o.id) + 1}` : o.id) : town3d.group.getObjectByName(`plain_${o.kind}`)); streetKit.ready.then(() => { outdoor = createOutdoor({ S: streaming.S, baked, horses: createHorses(HORSE_BYTES, { bufferOf, pictureOf }), renderer, scene, camera, objects: onGround(town.objects), surfaceY: town.surfaceY, env: () => indoorEnv, plain, has: (n) => streaming.has(n), crowd: () => realCrowd }); }).catch((e) => console.warn('outdoor pieces failed', e)); } // the yards, the carriages and the horses: they stream in (outdoor.js)
     await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); title.at('town', 1);
-    await frameDone(); await stage.warm((k) => title.at('looks', k));
+    await frameDone(); fold(scene); if (PRIME.pack) await packer.packAll(scene, { progress: (k) => title.at('town', k) }); await stage.warm((k) => title.at('looks', k));
     holding = true; const until = performance.now() + TITLE.holdMs; await frameDone(); // what is around you, while nobody is playing
     while (performance.now() < until) { const q = nearReady(streaming.S); title.at('near', q.k); if (q.done && outdoor && (!realCrowd || realCrowd.canAct(OUTDOOR.riders[0].act))) break; await frameDone(); }
     drawing = true; await frameDone(); await frameDone(); drawing = false; // the first two pictures send everything up: nobody sees them

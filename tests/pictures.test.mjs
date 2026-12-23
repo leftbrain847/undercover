@@ -39,3 +39,10 @@ test('files fetched ahead are not fetched again; one that fails is asked for whe
   await aheadOf([{ url: 'r/ahead.webp' }], { tries: 1, waitMs: 0 }, ok); assert.deepEqual(await bytesOf({ url: 'r/ahead.webp' }, undefined, no), new Uint8Array([7])); assert.equal(n, 1);
   await aheadOf([{ url: 'r/bad.webp' }], { tries: 1, waitMs: 0 }, no); assert.deepEqual(await bytesOf({ url: 'r/bad.webp' }, undefined, ok), new Uint8Array([7]));
 });
+
+test('packed pictures: those a shader keeps to itself are let go of too, and all of them are packed again after a loss', async () => {
+  const { on } = browser(), a = await texture(on), b = await texture(on), c = await texture(on), all = new Set(), packs = []; // a: in the scene; b: only the packer knows it; c: packed just now, not let go of yet
+  const packer = { all, async pack(t) { packs.push(t); t.userData.packed = {}; all.add(t); return true; }, unpack(t) { delete t.userData.packed; all.delete(t); } }; await packer.pack(a); await packer.pack(b); packs.length = 0;
+  const K = createKeeper({ packer, uploaded: () => true }), S = sceneOf(a); assert.equal(K.sweep(S), 2); await packer.pack(c); packs.length = 0; const v = c.version;
+  K.onLost(); assert.ok(!c.userData.packed && c.version > v, 'c goes up again from its picture'); assert.equal(a.version, 0); assert.equal(await K.onRestored(), 0); assert.deepEqual(new Set(packs), new Set([a, b])); assert.ok(a.userData.packed && b.userData.packed && !a.image.closed);
+});
