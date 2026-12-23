@@ -6,9 +6,10 @@ import { roomShellSteps } from '../../vendor/3d_engine/room_shell.js';
 import { roomLight, litByMap, litByAir } from '../../vendor/3d_engine/room_light.js';
 import { dressRoom } from '../../vendor/3d_engine/room_dressing.js';
 import { finishesFor, roomMaterial, surfaceTexture, surfacesFor } from '../../vendor/3d_engine/kits/street_1924/rooms/index.js';
+import { shapeOf } from './furnish.js';
 import { shapePen } from '../../vendor/3d_engine/shape_pen.js';
 import { furnishSteps, hangPictures, FURNITURE_SLOTS } from '../../vendor/3d_engine/kits/street_1924/rooms/furniture.js';
-import { ROOMS } from './rooms.js';
+import { allRooms, ROOMS } from './rooms.js';
 import { HOUSE_VIEW } from './house_view.js';
 
 export const FINE = {
@@ -29,17 +30,23 @@ export const FINE = {
   sconcePower: 0.35, lamp: { r: 0.12, up: 0.55 }, chandelier: { r: 0.3, y: 0.62 },
 };
 
+/** How a room is finished: the story's rooms here, the town's others with the rest of their data (town/town_rooms.js). */
+export const fineOf = (key, C = FINE) => C.rooms[key] ?? allRooms()[key]?.fine;
+
 /** The shell a drawn room gets: its door and windows where the engine's plan has them. room: rooms.js makeRoom().room. Pure. */
 export function fineSpec(key, room, C = FINE, R = ROOMS) {
   const V = HOUSE_VIEW.rooms[key]; // in the general's house the doors and windows are where the house has them
-  const F = C.rooms[key], [w, d] = R.rooms[key].size, W = { ...C.window, ...F.window };
+  const F = fineOf(key, C), [w, d] = allRooms(R)[key].size, W = { ...C.window, ...F.window };
   if (V) return { w, d, h: R.height, doors: V.doors.map((q) => (q.wall === 'front' ? { ...q, u: room.walk.door.x, w: room.walk.door.width } : q)), windows: V.windows.map((q) => ({ ...W, ...q })), style: F.style };
   return { w, d, h: R.height, doors: [{ wall: 'front', u: room.walk.door.x, w: room.walk.door.width, leaf: F.leaf }], windows: (room.windows ?? []).map((q) => ({ wall: q.wall, u: q.u, ...W, curtain: !!F.curtain })), style: F.style };
 }
 
+/** What the furniture worker needs to draw a room. Pure. */
+export const furnishAsk = (key, room) => { const R = allRooms()[key]; return { kind: R.kind, variant: R.variant, seed: R.seed ?? ROOMS.seed, dress: { pictures: R.dress?.pictures, rugs: R.dress?.rugs }, room: { size: { ...room.size }, furniture: room.furniture.map(({ kind, x, z, heading, top, box }) => ({ kind, x, z, heading, top, box: { ...box } })) } }; };
+
 /** Where its light comes from: [{ x, y, z, r, power, up }] in the room's frame. Pure. */
 export function fineLamps(key, room, C = FINE, R = ROOMS) {
-  const F = C.rooms[key], D = R.rooms[key].dress ?? {}, [w, d] = R.rooms[key].size, h = R.height, out = [];
+  const F = fineOf(key, C), D = allRooms(R)[key].dress ?? {}, [w, d] = allRooms(R)[key].size, h = R.height, out = [];
   if (D.chandeliers) for (const c of D.chandeliers) out.push({ x: c.x, y: h - C.chandelier.y, z: c.z, r: C.chandelier.r, up: 0.1 });
   else room.group.traverse((o) => { if (o.name === 'kit_lamp_lamp') { const m = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); out.push({ x: m.elements[12], y: m.elements[13] - 0.22, z: m.elements[14], ...C.lamp }); } } });
   const n = out.length || 1; for (const l of out) l.power = F.power / n;
@@ -52,25 +59,25 @@ export const wear = (q) => { if (q.shape) { q.plainShape ??= q.mesh.geometry; q.
 export const unwear = (q) => { if (q.plainShape) q.mesh.geometry = q.plainShape; if (q.was) q.mesh.material = q.was; };
 
 /** The painted pictures and the rug, for rooms that have any; kept apart from the surfaces because each is a single picture. */
-export const fineArt = (key) => { const D = ROOMS.rooms[key]?.dress ?? {}; return [...(D.pictures?.length ? ['art_pictures'] : []), ...(D.rugs?.length ? ['art_rug'] : [])]; };
+export const fineArt = (key) => { const D = allRooms()[key]?.dress ?? {}; return [...(D.pictures?.length ? ['art_pictures'] : []), ...(D.rugs?.length ? ['art_rug'] : [])]; };
 /** The surfaces a room needs, by name. */
-export const fineSurfaces = (key, C = FINE) => key === 'hall' ? [...new Set([...surfacesFor('hall'), ...Object.values(HALL_FINISH).map((f) => f.tex).filter(Boolean)])] : [...new Set([...surfacesFor(C.rooms[key].finish), ...Object.values(C.furniture).map((f) => f?.tex).filter((t) => t && !t.startsWith('art_'))])];
+export const fineSurfaces = (key, C = FINE) => key === 'hall' ? [...new Set([...surfacesFor('hall'), ...Object.values(HALL_FINISH).map((f) => f.tex).filter(Boolean)])] : [...new Set([...surfacesFor(fineOf(key, C).finish), ...Object.values(C.furniture).map((f) => f?.tex).filter((t) => t && !t.startsWith('art_'))])];
 
 /**
  * Put the fine room in the plain one's place, a step at a time: small functions for the streamer. g: the room's group (rooms.js groups[key]); room: its engine room;
  * maps(name) -> { c, n, r } textures; light: { json, image, way }; env: what glossy things mirror. The last step returns { light, dispose }.
  */
-export function fineJobs({ key, g, room, maps, light, env, cut }, C = FINE) {
-  const H = new THREE.Group(); H.name = 'fine'; H.visible = false; const made = [], F = finishesFor(C.rooms[key].finish); const S = roomShellSteps(fineSpec(key, room)); let shell = null, L = null;
+export function fineJobs({ key, g, room, maps, light, env, cut, drawn = null }, C = FINE) { // drawn: the furniture the worker made (furnish.js); null: draw it here, a piece at a time
+  const H = new THREE.Group(); H.name = 'fine'; H.visible = false; const made = [], F = finishesFor(fineOf(key, C).finish); const S = roomShellSteps(fineSpec(key, room)); let shell = null, L = null;
   const own = (m, slot) => { m.envMap = env; if (cut) m.clippingPlanes = cut; (C.byMap.has(slot) ? litByMap : litByAir)(m, L); made.push(m); return m; };
   const add = (geo, m, name) => { const o = new THREE.Mesh(geo, m); o.name = name; o.userData.fine = true; H.add(o); return o; };
   const plain = g.children.filter((o) => /^(floor|ceiling|windows|wall_.*|dressing_floor|kit_(?!lamp|wood$|metal$).*)$/.test(o.name)), swap = []; // what the shell and the drawn furniture replace
-  const pen = shapePen(ROOMS.seed), D = furnishSteps(pen, ROOMS.rooms[key].kind, room);
+  const pen = drawn ? null : shapePen(allRooms()[key].seed ?? ROOMS.seed), D = drawn ? null : furnishSteps(pen, allRooms()[key].kind, room, { variant: allRooms()[key].variant });
   return [
     ...S.steps, () => { shell = S.result(); g.add(H); },
     () => { L = roomLight(light.json, light.image, light.way); L.place(g); },
     () => { // pictures, wall lights and rugs again, for the new walls
-      const Q = ROOMS.rooms[key].dress ?? {}, fake = { size: room.size, door: room.door, windows: room.windows, group: H };
+      const Q = allRooms()[key].dress ?? {}, fake = { size: room.size, door: room.door, windows: room.windows, group: H };
       dressRoom(fake, { sconces: Q.sconces, brass: Q.brass, skirting: false });
       for (const o of H.children) { o.userData.fine = true; o.castShadow = false; if (o.name.includes('_lit')) { if (cut) o.material.clippingPlanes = cut; made.push(o.material); } else own(o.material, 'dressing'); }
     },
@@ -78,9 +85,9 @@ export function fineJobs({ key, g, room, maps, light, env, cut }, C = FINE) {
       const geo = shell.geometry[slot]; if (!geo) return; const f = F[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); if (slot === 'curtain') m.side = THREE.DoubleSide;
       if (slot === 'glass') { if (cut) m.clippingPlanes = cut; m.envMap = env; made.push(m); } else own(m, slot); add(geo, m, C.overhead.has(slot) ? `dressing_ceiling_${slot}` : `fine_${slot}`);
     }),
-    ...D.steps, () => hangPictures(pen, room.size, ROOMS.rooms[key].dress), // the furniture, a piece at a time
+    ...(drawn ? [] : [...D.steps, () => hangPictures(pen, room.size, allRooms()[key].dress)]), // the furniture, a piece at a time
     ...Object.keys(C.furniture).map((slot) => () => {
-      const geo = pen.shape(THREE, slot); if (!geo) return; const f = C.furniture[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); m.vertexColors = !f.glass;
+      const geo = drawn ? shapeOf(THREE, drawn[slot]) : pen.shape(THREE, slot); if (!geo) return; const f = C.furniture[slot], m = roomMaterial(THREE, f, f.tex ? maps(f.tex) : null); m.vertexColors = !f.glass;
       if (f.glass) { m.opacity = 0.34; m.envMap = env; if (cut) m.clippingPlanes = cut; made.push(m); } else own(m, 'furniture'); const same = g.children.find((o) => o.name === `kit_${slot}`); if (same) { swap.push({ mesh: same, material: m, shape: geo }); return; } const o = add(geo, m, `fine_kit_${slot}`); o.castShadow = o.receiveShadow = false;
     }),
     () => { for (const o of g.children) if (o.isMesh && !o.userData.fine && o.name.startsWith('dressing_ceiling') && !o.name.includes('_lit')) { own(o.material, 'dressing'); o.material.needsUpdate = true; } },

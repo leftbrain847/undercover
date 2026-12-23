@@ -41,7 +41,7 @@ export const BUILD = {
   target: ['es2020', 'safari15'],
   // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
   define: { 'import.meta.url': '"file:///undercover/"' },
-  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//], worker: 'src/render/gear.worker.js', // the page's own files; assets/ in it
+  split: { out: 'dist/split', assets: 'a', later: 'r', streamed: [/\/street_1924\/rooms\//, /\/data\/light\//], worker: 'src/render/gear.worker.js', furnish: 'src/render/furnish.worker.js', // the page's own files; assets/ in it
     first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/] }, // what the loading screen waits for longest: asked for with the page itself
 };
 
@@ -62,12 +62,13 @@ export async function buildPage(root, C = BUILD) {
 export async function buildSplit(root, C = BUILD, out = join(root, C.split.out)) {
   const S = C.split, seen = new Map(), streamed = new Map(); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
   const res = await esbuild({
-    entryPoints: { main: join(root, C.entry), worker: join(root, S.worker) }, bundle: true, format: 'esm', splitting: true, minify: !process.env.PLAIN, outdir: out, write: true, metafile: true,
+    entryPoints: { main: join(root, C.entry), worker: join(root, S.worker), furnish: join(root, S.furnish) }, bundle: true, format: 'esm', splitting: true, minify: !process.env.PLAIN, outdir: out, write: true, metafile: true,
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [filesPlugin(out, S, seen, streamed)],
-    define: { ...C.define, __GEAR_WORKER__: '"worker.js"' },
+    define: { ...C.define, __GEAR_WORKER__: '"worker.js"', __FURNISH_WORKER__: '"furnish.js"' },
   });
   const made = Object.entries(res.metafile.outputs).map(([f, o]) => ({ f: basename(f), entry: o.entryPoint, needs: o.imports.map((i) => basename(i.path)) }));
-  const main = made.find((m) => m.entry?.endsWith('main.js')), worker = made.find((m) => m.entry?.endsWith('gear.worker.js'));
+  const main = made.find((m) => m.entry?.endsWith('main.js')), worker = made.find((m) => m.entry?.endsWith('gear.worker.js')), furnish = made.find((m) => m.entry?.endsWith('furnish.worker.js'));
+  writeFileSync(join(out, 'furnish.js'), `import './${furnish.f}';\n`);
   writeFileSync(join(out, 'worker.js'), `import './${worker.f}';\n`); // a name the page's script can know before its hash exists
   const tpl = readFileSync(join(root, C.template), 'utf8'), first = [...seen.keys()].filter((u) => S.first.some((r) => r.test(basename(u))));
   const head = [...main.needs.map((f) => `<link rel="modulepreload" href="${f}">`), ...first.map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`)].join('\n');

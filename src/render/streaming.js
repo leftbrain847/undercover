@@ -2,12 +2,15 @@
 // reach a door, and the townsfolk who come dressed (each has his own mesh and picture). One queue, one slice of each frame.
 import { createStreamer } from '../../vendor/3d_engine/stream.js';
 import { primeJobs } from '../../vendor/3d_engine/prime.js';
-import { fineArt, fineJobs, fineSurfaces, hallJobs, surfaceTexture, unwear, wear } from './fine_rooms.js';
+import { fineArt, fineJobs, furnishAsk, fineSurfaces, hallJobs, surfaceTexture, unwear, wear } from './fine_rooms.js';
 import { bytesOf } from './assets.js';
+import { TOWN_ROOMS } from '../town/town_rooms.js';
+import { roomGeometry } from '../town/room_walk.js';
 
 export const STREAMING = {
   device: 'phone',
-  room: { near: 32 }, // m from a room's door at which it is dressed (fine_rooms.js); let go of again a fifth further off, once out of view
+  room: { near: 32 }, other: { near: 15 }, // the story's rooms; the town's other buildings
+   // m from a room's door at which it is dressed (fine_rooms.js); let go of again a fifth further off, once out of view
   folk: { near: 90, showFrom: 35 }, // m to a walker at which he is asked for; he first appears at least this far off, or behind you
 };
 
@@ -24,18 +27,19 @@ export async function pictureOf(asset) { return createImageBitmap(new Blob([awai
 
 export function createStreaming({ renderer, scene, camera, interiors, doorOf, folk, kit, fine = null, C = STREAMING }) {
   const S = createStreamer({ device: C.device, onError: (id, k, e) => console.warn(`stream ${id} failed`, e) }), here = new Set(), shown = new Set(); const failed = !kit?.dressed;
-  for (const k of interiors.keys) {
+  for (const k of interiors.keys) { const near = TOWN_ROOMS[k] ? C.other.near : C.room.near;
     const d = doorOf(k); if (!d) continue; const g = () => interiors.groups[k];
     const plain = () => [() => interiors.build(k), () => g().userData.textured, ...primeJobs(renderer, g, scene, camera), () => k];
-    const parts = k === 'hall' ? ['hall_low', 'hall_up'] : [k]; if (!parts.every((p) => fine?.light[p])) { S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{ jobs: plain }] }); continue; }
+    const parts = k === 'hall' ? ['hall_low', 'hall_up'] : [k]; if (!parts.every((p) => fine?.light[p])) { S.add({ id: `room:${k}`, x: d.x, z: d.z, near, levels: [{ jobs: plain }] }); continue; }
     const names = [...fineSurfaces(k), ...fineArt(k)], text = new TextDecoder();
-    S.add({ id: `room:${k}`, x: d.x, z: d.z, near: C.room.near, levels: [{
-      load: async () => { const [lights, ...sheets] = await Promise.all([Promise.all(parts.map(async (p) => { const B = fine.light[p], [image, way, json] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json)]); return { image, way, json: JSON.parse(text.decode(json)) }; })), ...names.map((n) => fine.shelf.take(n))]); return { light: lights[0], lights: Object.fromEntries(parts.map((p, i) => [p, lights[i]])), maps: Object.fromEntries(names.map((n, i) => [n, sheets[i]])) }; },
-      jobs: (q) => { let room = null; const steps = (k === 'hall' ? hallJobs : fineJobs)({ key: k, lights: q.lights, g: interiors.build(k), room: interiors.rooms[k], maps: (n) => q.maps[n], light: q.light, env: fine.env(), cut: interiors.cut }); return [...steps.slice(0, -1), () => { room = steps.at(-1)(); }, () => { for (const o of room.swap) { o.was ??= o.mesh.material; wear(o); } }, ...primeJobs(renderer, g, scene, camera), () => { for (const o of room.swap) unwear(o); return room; }]; },
+    S.add({ id: `room:${k}`, x: d.x, z: d.z, near, levels: [{
+      load: async () => { if (k !== 'hall') interiors.build(k); const drawing = k === 'hall' || !fine.furnisher ? null : fine.furnisher.ask(furnishAsk(k, interiors.rooms[k])); const [lights, ...sheets] = await Promise.all([Promise.all(parts.map(async (p) => { const B = fine.light[p], [image, way, json] = await Promise.all([pictureOf(B.image), pictureOf(B.way), bytesOf(B.json)]); return { image, way, json: JSON.parse(text.decode(json)) }; })), ...names.map((n) => fine.shelf.take(n))]); return { drawn: await drawing, light: lights[0], lights: Object.fromEntries(parts.map((p, i) => [p, lights[i]])), maps: Object.fromEntries(names.map((n, i) => [n, sheets[i]])) }; },
+      jobs: (q) => { let room = null; const steps = (k === 'hall' ? hallJobs : fineJobs)({ key: k, lights: q.lights, g: interiors.build(k), room: interiors.rooms[k], maps: (n) => q.maps[n], light: q.light, drawn: q.drawn, env: fine.env(), cut: interiors.cut }); return [() => TOWN_ROOMS[k] && roomGeometry(TOWN_ROOMS[k].rooms[0]), ...steps.slice(0, -1), () => { room = steps.at(-1)(); }, () => { for (const o of room.swap) { o.was ??= o.mesh.material; wear(o); } }, ...primeJobs(renderer, g, scene, camera), () => { for (const o of room.swap) unwear(o); return room; }]; },
       show: (r) => { r.show(); interiors.fine.set(k, r); }, drop: () => { for (const n of names) fine.shelf.give(n); },
       free: (r) => { interiors.fine.delete(k); r.dispose(); for (const n of names) fine.shelf.give(n); },
     }] });
   }
+  const homes = Object.entries(TOWN_ROOMS).flatMap(([k, r]) => { const d = doorOf(k); return d ? [{ x: d.x, z: d.z, people: r.people.map((p) => p.person) }] : []; });
   let walkers = []; const at = new Map();
   if (kit?.dressed) for (const name of new Set(folk.lanes.map((l) => l.person).filter(Boolean))) {
     at.set(name, { x: 1e6, z: 1e6 });
@@ -48,10 +52,13 @@ export function createStreaming({ renderer, scene, camera, interiors, doorOf, fo
     walkers(people, v) {
       if (failed) return people; // no period clothes at all: the casual looks, as before
       for (const p of at.values()) p.x = p.z = 1e6;
+      for (const h of homes) { if (Math.hypot(h.x - v.x, h.z - v.z) < C.other.near) for (const n of h.people) { const a = at.get(n); if (a) { a.x = v.x; a.z = v.z; } } } // whoever is at home behind the door you are coming to
       for (const p of people) { const a = at.get(p.person); if (a && Math.hypot(p.x - v.x, p.z - v.z) < Math.hypot(a.x - v.x, a.z - v.z)) { a.x = p.x; a.z = p.z; } }
       walkers = people.filter((p) => { if (shown.has(p.id)) return true; if (!here.has(p.person) || !away(p, v)) return false; shown.add(p.id); return true; }); return walkers;
     },
     update(v, dt) { S.update(v, dt); },
+    /** is this townsperson's body here? */
+    has: (person) => here.has(person),
   };
 }
 

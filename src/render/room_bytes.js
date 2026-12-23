@@ -79,6 +79,39 @@ import quarters_way from '../../data/light/quarters_d.webp?bytes';
 import quarters_json from '../../data/light/quarters.json?bytes';
 import art_pictures from '../../vendor/3d_engine/kits/street_1924/rooms/art/pictures.webp?bytes';
 import art_rug from '../../vendor/3d_engine/kits/street_1924/rooms/art/rug.webp?bytes';
+import bank_image from '../../data/light/bank.webp?bytes';
+import bank_way from '../../data/light/bank_d.webp?bytes';
+import bank_json from '../../data/light/bank.json?bytes';
+import diner_image from '../../data/light/diner.webp?bytes';
+import diner_way from '../../data/light/diner_d.webp?bytes';
+import diner_json from '../../data/light/diner.json?bytes';
+import club_image from '../../data/light/club.webp?bytes';
+import club_way from '../../data/light/club_d.webp?bytes';
+import club_json from '../../data/light/club.json?bytes';
+import church_image from '../../data/light/church.webp?bytes';
+import church_way from '../../data/light/church_d.webp?bytes';
+import church_json from '../../data/light/church.json?bytes';
+import ironworks_image from '../../data/light/ironworks.webp?bytes';
+import ironworks_way from '../../data/light/ironworks_d.webp?bytes';
+import ironworks_json from '../../data/light/ironworks.json?bytes';
+import board1_image from '../../data/light/board1.webp?bytes';
+import board1_way from '../../data/light/board1_d.webp?bytes';
+import board1_json from '../../data/light/board1.json?bytes';
+import board2_image from '../../data/light/board2.webp?bytes';
+import board2_way from '../../data/light/board2_d.webp?bytes';
+import board2_json from '../../data/light/board2.json?bytes';
+import tenement_east_image from '../../data/light/tenement_east.webp?bytes';
+import tenement_east_way from '../../data/light/tenement_east_d.webp?bytes';
+import tenement_east_json from '../../data/light/tenement_east.json?bytes';
+import tenement_west_image from '../../data/light/tenement_west.webp?bytes';
+import tenement_west_way from '../../data/light/tenement_west_d.webp?bytes';
+import tenement_west_json from '../../data/light/tenement_west.json?bytes';
+import flat_image from '../../data/light/flat.webp?bytes';
+import flat_way from '../../data/light/flat_d.webp?bytes';
+import flat_json from '../../data/light/flat.json?bytes';
+import house_image from '../../data/light/house.webp?bytes';
+import house_way from '../../data/light/house_d.webp?bytes';
+import house_json from '../../data/light/house.json?bytes';
 
 export const ROOM_SURFACE_BYTES = {
   art_pictures: { c: art_pictures }, art_rug: { c: art_rug },
@@ -100,6 +133,17 @@ export const ROOM_SURFACE_BYTES = {
   tiles_white: { c: tiles_white_c, n: tiles_white_n, r: tiles_white_r },
 };
 export const ROOM_LIGHT_BYTES = {
+  bank: { image: bank_image, way: bank_way, json: bank_json },
+  diner: { image: diner_image, way: diner_way, json: diner_json },
+  club: { image: club_image, way: club_way, json: club_json },
+  church: { image: church_image, way: church_way, json: church_json },
+  ironworks: { image: ironworks_image, way: ironworks_way, json: ironworks_json },
+  board1: { image: board1_image, way: board1_way, json: board1_json },
+  board2: { image: board2_image, way: board2_way, json: board2_json },
+  tenement_east: { image: tenement_east_image, way: tenement_east_way, json: tenement_east_json },
+  tenement_west: { image: tenement_west_image, way: tenement_west_way, json: tenement_west_json },
+  flat: { image: flat_image, way: flat_way, json: flat_json },
+  house: { image: house_image, way: house_way, json: house_json },
   hall_low: { image: hall_low_image, way: hall_low_way, json: hall_low_json },
   hall_up: { image: hall_up_image, way: hall_up_way, json: hall_up_json },
   tribunal: { image: tribunal_image, way: tribunal_way, json: tribunal_json },

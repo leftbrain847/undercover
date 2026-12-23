@@ -27,3 +27,12 @@ export function introAt(t, wall, start) { return { x: start.x, z: start.z, y: 0,
 
 /** How black the screen is t seconds in: 1 at the start, 0 when the fade is done (smooth). */
 export function introFade(t, C = INTRO) { const k = Math.min(1, Math.max(0, t / C.seconds)); return 1 - k * k * (3 - 2 * k); }
+
+/**
+ * How far to turn the opening's camera (and him with it) so no building stands between them, or beside the lens: the smallest turn that is clear, 0 when none is needed
+ * or none helps. rects: the buildings, [x0, z0, x1, z1]; dist: how far back the camera is; gap: how much clear air it wants round it. Pure.
+ */
+export function clearTurn(yaw, at, rects, { dist = 7.5, gap = 0.9, step = Math.PI / 24, most = Math.PI * 0.75 } = {}) {
+  const hit = (a) => rects.some(([x0, z0, x1, z1]) => { for (let d = 0.6; d <= dist; d += 0.3) { const x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d; if (x > x0 - gap && x < x1 + gap && z > z0 - gap && z < z1 + gap) return true; } return false; });
+  for (let t = 0; t <= most; t += step) for (const s of t ? [1, -1] : [1]) if (!hit(yaw + s * t)) return s * t; return 0;
+}
