@@ -92,3 +92,11 @@ One line per merge: time (ET), repo and PR, what.
 07:25 | UC gate view | About 430 draws and 494,000 triangles before, 349 and 382,000 after (one frame with shadows). Kitchen 203 and 218,000.
 07:25 | UC8 | Scripted play-through (script in #172): first run entered 22 places and finished a run; it timed out once on the stairs. Second run got stuck on the way to the dining room and bedroom, and still finished. A walk by the game's own rules, without drawing, crosses the whole house without a stop, so the script's steering is the likely cause. UC8 stays open until the script passes clean.
 07:35 | UC, mistake | undercover #180 deleted every lane's lines from this file: my script emptied it before reading it, and I merged without looking at the diff. All 87 lines are restored from git, unchanged, in the next PR.
+07:04 | 3D_engine #272 | Base pieces: the car flies the regime's colours; the truck's steps and bench fixed (second pass).
+07:09 | 3D_engine #273 | Base pieces: the carved console table remade, a fluted gramophone horn (second pass).
+07:14 | 3D_engine #275 | Base pieces: a readable campaign map, a real globe, a beaded lamp chain (second pass).
+07:23 | 3D_engine #278 | Base pieces: barracks notice board with its accents and aged paper (second pass).
+07:28 | 3D_engine #279 | Base pieces: stable, second pass on the lowest scores (second pass).
+07:38 | 3D_engine #281 | Base pieces: the study's chest of drawers without shading streaks (second pass).
+07:42 | 3D_engine #282 | Base pieces: feed sacks with printed cloth, MAÍZ with its accent (second pass).
+07:52 | PL waiting | 3D_engine #277 (street) and #280 (small kitchen things): second passes, red only on the memory check's own test. Not re-run; they wait for #264. #204's text corrected (14 of 215 items on main have moving parts, and the changed test passes on all of them); #213 brought up to date with main.
