@@ -18,6 +18,7 @@ import { townDressing } from '../../vendor/3d_engine/town_dress.js';
 import { mergedProps } from './props.js';
 import { townObjects, wireRuns } from '../town/objects.js';
 import { STREETS, SURFACES, groundUvMetres } from './surfaces.js';
+import { openBalconyDoor } from './balcony_door.js';
 
 export const TOWN3D = {
   seed: 1920,
@@ -81,7 +82,7 @@ const flag = (B, x, y0, z, C, pole = 6) => {
   [C.regime.flag, C.regime.flag2, C.regime.flag3].forEach((c, i) => B.block(x + 1.1, y0 + pole - 0.5 - i * 0.45, z, 2.0, 0.45, 0.05, c));
 };
 
-/** The balcony over a building's door: slab, balustrade, French doors, in a group at the building's origin. */
+/** The balcony over a building's door: slab and balustrade, in a group at the building's origin (its door: balcony_door.js). */
 function balcony(built, C) {
   const B = createBuilder(), BAL = C.balcony, d = built.door, hd = d.heading;
   // in building space: the door's outward direction is (sin hd, cos hd); the balcony sits out from the door at its wall
@@ -90,9 +91,7 @@ function balcony(built, C) {
   for (let i = 0; i <= 12; i++) put(-BAL.width / 2 + (i * BAL.width) / 12, BAL.floorY, BAL.depth - 0.1, 0.12, 1.0, 0.12, '#f4ead8');
   put(0, BAL.floorY + 1.0, BAL.depth - 0.1, BAL.width + 0.2, 0.14, 0.24, '#f4ead8');
   for (const s of [-1, 1]) put(s * BAL.width / 2, BAL.floorY + 1.0, BAL.depth / 2, 0.2, 0.14, BAL.depth, '#f4ead8');
-  const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), out = B.mesh(mat()), D = createBuilder(), hang = (lx, y0, w, h, dd, c) => D.block(d.x + Math.sin(hd) * 0.08 + Math.cos(hd) * lx, y0, d.z + Math.cos(hd) * 0.08 - Math.sin(hd) * lx, w, h, dd, c, hd);
-  hang(0, BAL.floorY, 1.8, 2.6, 0.1, '#5a3a24'); for (const s of [-1, 1]) for (const y of [0.25, 1.05, 1.85]) hang(s * 0.44, BAL.floorY + y, 0.6, 0.62, 0.13, '#c9b98a'); // the French doors belong to the house and fade with it
-  out.userData.doors = D.mesh(mat()); return out;
+  return B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
 }
 
 /**
@@ -155,7 +154,7 @@ export function buildTown3D(town, C = TOWN3D, opts = {}) {
     const key = pl.id, role = roleOf.get(key) ?? 'shell';
     { const d = built.door; if (d) info.doors.push({ key, x: bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading) - off, z: bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading) - off, heading: d.heading + bl.heading, width: d.width ?? 1.4 }); } // the street door, game metres, heading = outward
     if (role === 'residence') {
-      const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; g.add(bg.userData.doors); // its own group: the house fades when it is in the way, the floor you stand on does not
+      const bg = balcony(built, C); bg.position.copy(g.position); bg.rotation.copy(g.rotation); world.add(bg); info.balconyGroup = bg; const way = openBalconyDoor(g, built.door, C.balcony.floorY, bl.spec.footprint); g.add(way.frame, way.recess, way.flank); info.balconyDoor = way; // its own group: the house fades when it is in the way, the floor you stand on does not
       const d = built.door, nx = Math.sin(d.heading), nz = Math.cos(d.heading), wx = bl.x + d.x * Math.cos(bl.heading) + d.z * Math.sin(bl.heading), wz = bl.z - d.x * Math.sin(bl.heading) + d.z * Math.cos(bl.heading);
       const hd = d.heading + bl.heading, ox = Math.sin(hd), oz = Math.cos(hd);
       info.balconySpot = { x: wx - off + ox * C.balcony.depth / 2, z: wz - off + oz * C.balcony.depth / 2, y: C.balcony.floorY, heading: hd };

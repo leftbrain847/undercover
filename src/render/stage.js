@@ -110,8 +110,8 @@ export function createStage({ scene, camera, renderer, sun, hemi, town, town3d, 
       if (haloMat) { haloMat.opacity = night * C.halo.opacity; halos.visible = night > 0.05; }
       for (const m of glass) m.emissiveIntensity = Math.max(0, night - C.windows.from) * C.windows.strength;
       const at = interior && `${interior}|${f.high ? 1 : 0}`; if (at !== open) { open = at; pool.set('room', interior ? roomLights(interior, f.high) : null); }
-      const key = interior ? C.roofKeys[interior] : null; if (key) { const b = town3d.info.buildings.find((q) => q.key === key); if (b) roof.open(key, b.group); } else roof.close(); roof.update(dt);
-      pool.update(me, dt); lightRooms(interior, night, f.seen);
+      const key = interior ? C.roofKeys[interior] : f.within ?? null; if (key) { const b = town3d.info.buildings.find((q) => q.key === key); if (b) roof.open(key, b.group); } else roof.close(); roof.update(dt);
+      pool.update(me, dt); lightRooms(interior, night, f.seen); if (f.through) lightRooms(null, night, [f.through]);
       if (C.tone.on) { const T = C.tone, want = interior ? T.indoors : T.outdoors + (T.night - T.outdoors) * night; renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * T.ease); }
       // what they see: outdoors on the ground, stopped by walls; inside, everyone sees the room, so no fans
       const lvl = (p) => (p.alarmed ? 1 : p.suspicion), V = sim.config.vision;
