@@ -11,6 +11,9 @@ const early = new Map(); // url -> its bytes, fetched ahead (aheadOf)
 /** Fetch what will be wanted soon, one after another so nothing else waits for it, and keep it (still compressed): then it only has to be decoded when you are near. */
 export async function aheadOf(list, C = ASSETS, get = fetch) { for (const x of list) if (isLazy(x) && !early.has(x.url)) try { early.set(x.url, await bytesOf(x, C, get)); } catch { /* asked for again when it is needed */ } return early.size; }
 
+/** A worker's file of this very build: the page carries their names (scripts/build.mjs), so an old copy in someone's browser is never started with a new page. */
+export function workerFile(name, doc = globalThis.document) { try { return JSON.parse(doc.querySelector('meta[name="workers"]').content)[name] ?? name; } catch { return name; } }
+
 /** The widest a picture need be, by its file's name: bumps and roughness less than colours (pictures.js). 0: as it is. */
 export const detailOf = (u) => (/_(normal|orm|mask)(\.s)?\.webp$/.test(u) ? PICTURES.detailPx : 0);
 

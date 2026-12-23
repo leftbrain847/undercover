@@ -13,3 +13,4 @@ One file per topic. Read the file for the area you're changing before you change
 - [stage.md](stage.md): what is drawn round the action: dusk, one light pool, roofs that lift, the indoor camera's cutaway, cones, the courtyard, first person
 - [outdoor.md](outdoor.md): the carriage on its round, the farm carts, the dressed yards; the hero in his own fatigues
 - [phone_memory.md](phone_memory.md): decoded pictures are let go of, and put back if the phone takes the graphics away
+- [live_page.md](live_page.md): the whole game is published to this repo's own page after every merge
