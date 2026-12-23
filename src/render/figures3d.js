@@ -30,6 +30,11 @@ import { withStandMoves } from '../../vendor/3d_engine/stand_moves.js';
 import { readDressedPeople, makeDressedPerson, wearHair } from '../../vendor/3d_engine/dressed_person.js';
 import { wearSling } from '../../vendor/3d_engine/arm_sling.js';
 import { createHeldGun } from '../../vendor/3d_engine/held_gun.js';
+import { actLoader } from '../../vendor/3d_engine/acts.js';
+import { addHands } from '../../vendor/3d_engine/hands.js';
+import { shapePen } from '../../vendor/3d_engine/shape_pen.js';
+import { heldThing } from '../../vendor/3d_engine/kits/street_1924/held.js';
+import { ACTING, actFor, actOf, GAME_ACTS } from './acting.js';
 import { firearms } from '../../vendor/3d_engine/kits/1924/firearms.js';
 import { people1924 } from '../../vendor/3d_engine/kits/street_1924/people/index.js';
 import { PEOPLE_BYTES, DRESSED_CAST, HAIR_STYLES } from './people_bytes.js';
@@ -74,6 +79,7 @@ export async function loadFigures() {
   kit.assets = assets; kit.gear = createGearWorker(worker, assets, { device: FIG3D.device });
   // the football library plus the engine's takedown set, shared locomotion (walk, jog, run, sprint by speed) and street moves (crouch-walk), baked on this body's skeleton
   kit.lib = withGaitStyles(withGaits(withStandMoves(withGunMoves(withMoves(football, assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton), assets.skeleton); // adds the locomotion and takedown sets too; the gaits last, they take over stand, walk and run
+  kit.acts = actLoader(kit.lib, assets.skeleton, GAME_ACTS); kit.lib = kit.acts.lib; // what people do with their hands (acting.js), worked out one at a time once the game is running (sync)
   // the townsfolk's period clothes, and hair; without them the casual looks stay
   const files1924 = async (path) => { const b = PEOPLE_BYTES[path.split('/').pop()]; if (!b) throw new Error(`no bytes for ${path}`); return bufferOf(b); }, asked = new Map();
   try { kit.dressed = await readDressedPeople(people1924, [], { hair: FIRST_HAIR, read: files1924 }); } catch (e) { console.warn('period clothes and hair failed, casual looks stay', e); }
@@ -107,7 +113,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   function make(p, seed, level) {
     if (p.person && kit.dressed?.people.has(p.person)) { // comes dressed: one mesh, no detail levels
       const holder = new THREE.Group(), fig = makeDressedPerson(kit.dressed, p.person); fig.setLevel = () => true; fig.hasLevel = () => true; holder.add(fig.root); holder.visible = false; scene.add(holder); stats.built++;
-      return { holder, fig, motion: createMotion(fig, kit.lib, { facing: false, plant: false }), outfit: p.outfit, action: null, level };
+      return { holder, fig, motion: createMotion(fig, kit.lib, { facing: false, plant: false }), dressed: true, outfit: p.outfit, action: null, level };
     }
     const outfit = outfitFor(kit, p.outfit); if (!outfit) return null;
     const holder = new THREE.Group();
@@ -136,7 +142,14 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
   const comesDressed = (p) => !!p.person && !!kit.dressed?.people.has(p.person), wanted = (p) => !p.hidden && (comesDressed(p) || !!outfitFor(kit, p.outfit));
   /** Are the clothes for level k made? If not, ask the worker (true without one: the page builds them, as it always did). */
   const fitted = (p, k) => { if (comesDressed(p) || !kit.gear?.alive) return true; const o = outfitFor(kit, p.outfit); if (!o || kit.gear.has(o, k, BODY)) return true; kit.gear.want(o, p.outfit, k, BODY); return false; };
-  const asks = [], levels = [];
+  const asks = [], levels = []; let actWait = 0, handed = 0; const heldMats = {};
+  /** What his act has him hold, in fingers that close round it: near bodies only (the far ones' hands are a few pixels). */
+  function grasp(r, name) {
+    const a = r.level === 0 && name && !r.dressed ? actOf(name) : null, want = a?.held && (a.held.left || a.held.right) ? name : null; if (r.holding === want) return; if (want && !r.fig.hands) { if (handed) return; handed = 1; addHands(r.fig); } // one pair of hands a frame
+    for (const o of r.things ?? []) o.removeFromParent(); r.things = []; r.holding = want; if (!want) return;
+    for (const s of ['left', 'right']) { const n = a.held[s], at = n && r.fig.hands.hold(s, a.grips?.[s]); if (!at) continue; const key = `${n}`; const o = (things.get(key) ?? things.set(key, heldThing(THREE, shapePen(1), n, heldMats)).get(key))?.clone(); if (!o) continue; o.position.copy(at.position); o.quaternion.copy(at.quaternion); r.fig.hands.bone(s).add(o); r.things.push(o); }
+  }
+  const things = new Map(); for (const [k, rough, metal] of [['soft', 0.55, 0], ['metal', 0.32, 0.9]]) heldMats[k] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, side: THREE.DoubleSide });
   return {
     stats, live,
     /** Where a person's muzzle is (world), or null. */
@@ -151,7 +164,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
     },
     clear() { for (const id of [...live.keys()]) drop(id); },
     sync(people, standIns, eye, dt, hash, fov = 55) {
-      clock += dt;
+      clock += dt; handed = 0; if (kit.acts && --actWait <= 0) actWait = kit.acts.step(0) ? 2 : 1e9; // one act every few frames until they are all here
       for (const [id, r] of live) {
         const p = people.find((q) => q.id === id);
         if (p && p.outfit !== r.outfit && fitted(p, r.level ?? 1)) { // take_outfit: the same body changes clothes (3D_engine fig.setOutfit), else rebuilt
@@ -166,6 +179,7 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
       if (C.forceLevel != null) cands.forEach((_, i) => { levels[i] = C.forceLevel; }); else pickCrowdLevels(asks, cfg, C.device, levels);
       const drawnAt = new Map(people.filter((p) => standIns.get(p.id)).map((p) => { const f = standIns.get(p.id); return [p.id, { ...p, x: f.x, z: f.z, heading: f.h }]; }));
       const scripted = drawnAt.has('player') ? scriptedActions(drawnAt.get('player'), drawnAt) : new Map();
+      const boss = drawnAt.get(ACTING.salute.to) ?? null;
       const order = cands.map((_, i) => i).sort((a, b) => asks[b].share - asks[a].share), t0 = now(), budget = cfg.buildMs[C.device];
       let builds = 0; const drawn = new Set(); stats.waiting = 0;
       for (const i of order) {
@@ -184,11 +198,12 @@ export function createRealCrowd(scene, kit, C = FIG3D, cfg = C.crowd) {
         if (sc?.fall) r.fell = sc.fall;
         if (p.shot && !p.standing && r.fell == null) r.fell = hitReaction(p.shot, { x: at.x, z: at.z, heading: at.heading }, { hard: true }); // falls away from the shot
         if (p.standing) r.fell = null;
-        const m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
+        let m = styled(motionFor(p, scripted, r.fell), p, hashOf(p.id)); const act = scripted.has(p.id) || r.fell ? null : actFor({ ...p, x: at.x, z: at.z }, hashOf(p.id), clock, boss); if (act && kit.acts?.has(act) && kit.acts.has('seated')) { m = { action: act }; if (p.anim === 'sit') { r.holder.position.x += Math.sin(at.heading) * ACTING.seat; r.holder.position.z += Math.cos(at.heading) * ACTING.seat; } } grasp(r, m.action === act ? act : null); if (m.params) m.params.phase = r.phase ??= p.anim === 'march' ? 0 : personPhase(p.id); // soldiers step together, everyone else in his own time
         if (p.gun?.state === 'fire' && p.gun.shotAt !== r.shotAt) { r.shotAt = p.gun.shotAt; const h = p.gun.kind === 'pistol' ? 'hand' : 'long'; r.motion.setAction(gunAction(h, 'fire', m.params?.speed ?? 0), { ...(m.params ?? {}), restart: true }); r.action = 'shot'; r.shotEnd = clock + 0.4; }
         if (r.shotEnd > clock) { /* the kick plays out */ } else if (m.action !== r.action || m.params?.speed !== r.speed) {
           const fresh = r.action === null; r.motion.setAction(m.action, m.params ?? {}); r.action = m.action; r.speed = m.params?.speed;
           if (fresh && (m.action === C.downAction || m.action === r.fell)) r.motion.update(C.settleSeconds); // a body seen first on the ground stays down, no second fall
+          else if (fresh && act && p.anim === 'sit') r.motion.update(2); // seen first already on his chair
         }
         r.motion.update(dt);
         if (p.noHead != null) { const b = (r.headBone ??= r.fig.skeleton.bones.find((q) => q.name === 'Head')); b.scale.setScalar(p.noHead ? 0.001 : 1); r.headless = p.noHead; }
