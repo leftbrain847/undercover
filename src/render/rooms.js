@@ -143,7 +143,7 @@ export function buildRooms(C = ROOMS) {
   const frame = (key) => (at[key] ??= { ...originOf(key, C), turn: 0, y: 0 });
   for (const [k, R] of Object.entries(C.rooms)) {
     const { room } = makeRoom(k, C), g = room.group, o = originOf(k, C);
-    g.userData.walls = {};
+    g.userData.walls = {}; g.userData.size = R.size;
     for (const side of ['back', 'left', 'right', 'front']) {
       const m = g.getObjectByName(`wall_${side}`); if (!m) continue;
       m.material = m.material.clone(); g.userData.walls[`${k}:${side}`] = m; // each wall fades on its own
