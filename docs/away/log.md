@@ -22,3 +22,4 @@ One line per merge: time (ET), repo and PR, what.
 02:22 | 3D_engine #185 | Shared gallery viewer for every lane.
 02:41 | 3D_engine #188 | Baked prop sets: loader, three detail levels, full textures up close.
 02:53 | 3D_engine #192 | First five baked pieces, in the street kit (replaces #182 and #184, both closed).
+03:44 | 3D_engine #201 | Sewn clothes: hero and prisoner cut, sewn and draped (replaces #178, closed). Independent score 2.5 of 5 each, under the bar, merged as better than today's.
