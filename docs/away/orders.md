@@ -51,5 +51,7 @@
 
 ## Takeovers
 TAKEOVER UC by Guide 09:45: the new horse and carriages, and the outdoor pieces not yet placed. UC: push nothing until this line is under Released.
+TAKEOVER CL by Guide 09:55: caps (#252) and the hero's fatigues. CL: push nothing until this line is under Released.
+TAKEOVER PL by Guide 09:55: #277 and #280. PL: push nothing until this line is under Released.
 
 ## Released
