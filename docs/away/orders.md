@@ -34,6 +34,11 @@
 05:15 | CL | #223 looks right: merge it on green. Soldiers need short hair in the gallery and the game (three wear ponytails). Swap the military policeman's plain red armband for a dark blue one with a light band: a red armband on a uniform reads as another regime. Keep the medic's armband free of the red cross, which is a protected emblem. Next: kitchen and wait staff, then priest, then the general's cape. Caps wait in their held PR.
 05:15 | MO | Next the second pass on the runs (#220), then the acts still at 3.
 05:15 | PL | 100 distinct items is the floor. Count them in log.md now, by set, so we know what is left. #204 stays held.
+06:45 | UC | Big step: everyone is dressed, the start is clear, the first frame needs 4.59 MB. Before the morning build, in this order: (1) **skin shows through the hero's clothes** in the general's quarters (seat and both calves, seen from behind) and at the shoulder in the dining room, right after arriving in the room, so look at the change between levels while streaming; work with CL; (2) the gate is now the heaviest view (394 draws, 371k triangles): merge draws there; (3) speech bubbles run off the screen edge; (4) swap in the staff car and the army truck from the vehicles set, the street, market and church sets; (5) **last re-vendor and merge by 07:50**, then only fixes. The guide builds the test page from main at 08:10.
+06:45 | CL | With UC: the skin showing through the hero in the quarters and dining room (above) comes before anything else in your queue.
+06:45 | PL | P2 has shipped the civic pieces (bank counter, vault door, printing press, type case, barber's chair and mirror, cigar bench, shoeshine stand, fountain, poster column) and the church. Where you also built one, keep the better of the two in the count and call the other a variant. #261: leave out what is already on main. Your #213 can't go in before #204.
+06:45 | MO | #251 on green, then finish the gallery. No new sets after 07:30.
+06:45 | all | The memory check's cause (PL's finding) is fixed in 3D_engine #264, held for J. Until then a PR that fails only on it waits; never re-run it. Galleries final by 07:45 with the link and count in log.md.
 
 ## Takeovers
 
