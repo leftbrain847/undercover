@@ -41,3 +41,4 @@ One line per merge: time (ET), repo and PR, what.
 04:47 | 3D_engine #222 | Motion gallery people have faces, hair and their own skin.
 04:51 | 3D_engine #220 | Runs twist in the trunk, the stand shifts its weight. Jog, run and sprint score 4 of 5.
 04:57 | MO gallery | https://claude.ai/artifact/3gJn9X3KCMCvLPdoJ7jWH6 (private). 108 motions, 3 more that are variants (other wall heights), and the hands with 22 grips. 48 reach the bar of 4, 56 are at 3, 4 at 2, none at 5.
+05:05 | 3D_engine #223 | Sewn army (3 cuts, 5 variants), mechanic (variant), hero and prisoner second pass. Scores 2 to 3 of 5, under the bar; merged as better than main's in blind pairs (hero tied).
