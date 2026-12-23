@@ -30,6 +30,8 @@ On questions 3 to 5 J said at 01:31: "Go on the rest". Add new ones at the end o
 ## CL
 - (03:44) **Under 4, merged as better than today's:** the hero's outfit and the prisoner's outfit, 2.5 of 5 each from a fresh reviewer after one rebuild (3D_engine #201). Fixed: knees that bunched like shorts, tops off the shoulders, torn-looking backs. Still weak: folds look rippled and barely change in motion, the smock's neckband looks separate, seams read as rope. Both get the second pass.
 - (03:44) Default taken: the prisoner wears faded stripes with a stencilled number, not worn fatigues. Say so if you want fatigues.
+- (05:05) **Under 4, merged as better than main's (3D_engine #223):** lieutenant, colonel, cavalry officer, hero 3; private, sergeant, general, bandsman 2.5; prisoner 2 before a last recolour. Telegraph operator and mechanic are variants and were not scored alone. In blind pairs against main: private and lieutenant won "far", the general "clearly", the prisoner "slightly" after a recolour, the hero tied. Weak in all: tunics read thin, cuffs stiff, straight pleats down the back.
+- (05:05) **Caps need your OK.** Caps are built, but `tests/garments.test.mjs` allows clothing up to 2.1 m and a tall man in a cap is 2.16 m. Raising that limit changes an existing test, so it waits for you in its own PR. Recommendation: raise it to 2.35 m, which also fits a chef's toque. Until then sewn soldiers are bareheaded.
 
 ## PL
 - **Blender as an author-time tool.** The props and the horse are made with Blender's Python module, gltfpack and sharp in the lane's scratch folder. None is in `package.json` and CI never runs them; what they write is committed. Recommendation: keep it that way. Default taken: that.
