@@ -8,4 +8,5 @@ One file per topic. Read the file for the area you're changing before you change
 - [overnight/](../overnight/queue.md): the 0.0.06 overnight queue, rules, questions and log.
 - [opening_no_climb.md](opening_no_climb.md): the opening has no climb: the hero starts standing inside the wall at the entry, short fade-in (J's UAT 2026-12-21)
 - [play_rules.md](play_rules.md): SIM (what the older tests pin) and PLAY (what the game runs on): guns, staged alerts, noise, hiding, accidents, talk, passages, the end report
+- [streaming.md](streaming.md): the two builds, what loads behind the loading screen and what streams in while you play
 - [stage.md](stage.md): what is drawn round the action: dusk, one light pool, roofs that lift, the indoor camera's cutaway, cones, the courtyard, first person

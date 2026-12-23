@@ -15,12 +15,14 @@ import { createSpacing, createSlide } from './personal_space.js';
 import { createSurfaces } from './surfaces.js';
 import { SURFACE_BYTES } from './surface_bytes.js';
 import { createCrowd, PEOPLE, makePerson, pose, OUTFITS, hashId } from './people3d.js';
-import { loadFigures, createRealCrowd, FIG3D } from './figures3d.js';
+import { loadFigures, createRealCrowd, FIG3D, LATER_HAIR } from './figures3d.js';
 import { bindControls, cameraFor, padVisible, CONTROLS } from './controls.js';
 import { buildingWalls, fixedWalls, seeThroughStep, SEE_THROUGH } from './see_through.js';
 import { introAt, introHeading, introYaw, introCamYaw, introFade, INTRO } from './intro.js';
 import { sceneOf, openAt } from './view_state.js';
-import { buildRooms } from './rooms.js';
+import { buildRooms, ROOMS } from './rooms.js';
+import { roomGeometry } from '../town/room_walk.js';
+import { createStreaming } from './streaming.js';
 import { createHud } from './hud.js';
 import { createPause, uatOn } from './pause.js';
 import { createMinimap } from './minimap.js';
@@ -76,18 +78,31 @@ const view = new URLSearchParams(location.hash.slice(1)).get('view');
 // debug: start in a room or spot (#at=kitchen), skipping the intro
 const at = new URLSearchParams(location.hash.slice(1)).get('at');
 if (at) sim.teleport(at);
-if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
+if (at || view || new URLSearchParams(location.hash.slice(1)).has('uat')) globalThis.undercoverDebug = { sim, camera, get real() { return realCrowd; }, get stage() { return stage; }, get doors() { return town3d.info.doors; }, get renderer() { return renderer; }, get streaming() { return streaming; }, get scene() { return scene; }, get gunView() { return gun; }, get controls() { return controls; }, get ready() { return ready && intro.t >= INTRO.seconds; } }; // debug hooks for screenshots and checks only (scripts/uat_start_check.mjs)
 const crowd = createCrowd(scene, { ...PEOPLE, wary: { ...PEOPLE.wary, on: false } }); // the marks over heads are the stage's
 if (view === 'lineup') Object.keys(OUTFITS).forEach((k, i) => { const f = makePerson(k, i); f.position.set(36 + i * 1.1, 0, 80); pose(f, i % 3 === 1 ? 'smoke' : 'idle', 0.5); scene.add(f); });
 
 // the real bodies load behind a loading screen; the stand-ins stay if they fail
-const loading = Object.assign(document.createElement('div'), { id: 'loading', textContent: 'Loading the town…' });
+const loading = document.getElementById('loading') ?? Object.assign(document.createElement('div'), { id: 'loading', textContent: 'Loading the town…' });
 loading.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#2a1d14;color:#f4ead2;font:600 18px system-ui,sans-serif;letter-spacing:.04em;z-index:10';
 document.body.appendChild(loading);
 let realCrowd = null, ready = false;
 const noReal = new URLSearchParams(location.hash.slice(1)).has('standins'); // debug: compare without the real bodies
 // then the cast is built under the same screen (3D_engine crowd preload, a slice a frame so the text can paint)
-const finishLoading = () => { stage.warm(); ready = true; loading.remove(); };
+// The end of loading: the rooms, one a tick; then one frame worked out but not drawn (staging), so everything stands where it will be; then its
+// shaders, all at once and in the background; then the first real frame, still behind the screen, since it sends everything to the GPU.
+let staging = null, streaming = null; const frameDone = () => new Promise((ok) => { staging = ok; }), nextTick = () => new Promise((ok) => setTimeout(ok, 0)), say = (t) => { loading.textContent = `Loading the town… ${t}%`; };
+const finishLoading = async (kit = null) => {
+  try {
+    for (const k of interiors.keys) { interiors.build(k); roomGeometry(ROOMS.rooms[k].rooms[0]); await nextTick(); }
+    streaming = createStreaming({ renderer, scene, camera, interiors, doorOf: stage.doorOf, folk: townsfolk, kit });
+    await Promise.race([Promise.all([surfaces.ready, streetKit.ready]), new Promise((ok) => setTimeout(ok, LOADING.patienceMs))]); say(92);
+    await frameDone(); await stage.warm(); say(98);
+  } catch (e) { console.warn('warm-up skipped', e); }
+  ready = true; await frameDone(); loading.remove();
+  if (kit?.dressed) for (const h of LATER_HAIR) kit.person({ hair: h }).catch((e) => console.warn('hair failed', e)); // the few who wear it get it when it lands
+};
+const LOADING = { patienceMs: 12000 }; // how long the town's textures and street things may hold the start on a bad line; late ones swap in
 setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
   .then((kit) => {
     if (!kit) return finishLoading();
@@ -95,8 +110,8 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
     realCrowd = createRealCrowd(scene, kit, lod ? { ...FIG3D, forceLevel: Number(lod) } : FIG3D);
     const pre = realCrowd.preload([...sim.state.people, ...townsfolk.people(0)], hashId);
     const tick = () => {
-      try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 100)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(); }
-      if (pre.done) finishLoading(); else requestAnimationFrame(tick);
+      try { const k = pre.step(); loading.textContent = `Loading the town… ${Math.round(k * 85)}%`; } catch (e) { console.warn('preload failed, keeping stand-ins', e); try { realCrowd.clear(); } catch { /* already broken */ } realCrowd = null; return finishLoading(kit); }
+      if (pre.done) finishLoading(kit); else requestAnimationFrame(tick);
     };
     tick();
   })
@@ -104,9 +119,8 @@ setTimeout(() => (noReal ? Promise.resolve(null) : loadFigures())
 
 const streetOnly = [doorLanterns, town3d.info.balconyGroup].filter(Boolean); town3d.group.traverse((o) => { if (/^town_fence/.test(o.name)) streetOnly.push(o); });
 renderer.localClippingEnabled = true; // rooms cut away the wall a camera stands behind (rooms.js view)
-const interiors = buildRooms(); interiors.texture(surfaces);
-for (const g of Object.values(interiors.groups)) scene.add(g);
-interiors.groups[TOWN_FX.jailDust.room]?.add(jailDust()); // dust in the cell block
+const interiors = buildRooms(undefined, { lazy: true }); interiors.texture(surfaces); // built one a tick behind the loading screen; what they cost the GPU streams in as you near them (streaming.js)
+interiors.each((k, g) => { scene.add(g); if (k === TOWN_FX.jailDust.room) g.add(jailDust()); }); // dust in the cell block
 const stage = createStage({ scene, camera, renderer, sun, hemi, town, town3d, interiors, sim }); // dusk, lamps, shadows, roofs, cones, marks, talk, shots (stage.js)
 const ground = createGroundFollower(); // people, the hero and dropped items stand on the ground's height (ground_y.js)
 const pickups = new Map(); // item id -> group, for items lying in the open town
@@ -119,7 +133,7 @@ function syncItems(s, t) {
     animatePickup(pickups.get(it.id), t);
   }
   for (const [id, g] of pickups) if (!seen.has(id)) { scene.remove(g); pickups.delete(id); }
-  const pan = interiors.groups.kitchen.userData.pan; if (pan) pan.visible = (s.items ?? []).some((i) => i.id === pan.userData.itemId);
+  const pan = interiors.groups.kitchen?.userData.pan; if (pan) pan.visible = (s.items ?? []).some((i) => i.id === pan.userData.itemId);
 }
 
 const hud = document.getElementById('hud');
@@ -167,7 +181,7 @@ const camWalls = [{ a: R.a, b: R.b, height: R.height },
 // retaining walls can't fade, so they pull the camera in
 const see = {
   town: { fade: buildingWalls(town3d.info.buildings), fixed: fixedWalls(camWalls), obj: new Map(town3d.info.buildings.map((b) => [b.key, b.group])) },
-  rooms: new Map(Object.keys(interiors.groups).map((k) => [k, { fade: interiors.walls(k), fixed: [], obj: new Map(Object.entries(interiors.groups[k].userData.walls)) }])),
+  rooms: { made: new Map(), get(k) { if (!this.made.has(k) && interiors.groups[k]) this.made.set(k, { fade: interiors.walls(k), fixed: [], obj: new Map(Object.entries(interiors.groups[k].userData.walls)) }); return this.made.get(k); } },
   st: null, at: null,
 };
 function setOpacity(obj, v) {
@@ -228,8 +242,9 @@ function aimPoint(r, targets) {
 const firstPerson = (s) => gun.first && !!s.player.gun?.drawn && !s.player.dead && !s.player.busy && !s.player.carrying && !s.player.hiding && s.player.room !== 'balcony' && !view;
 let lastRoom = null, overAt = null; const END_WAIT_MS = 1600;
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
-let last = performance.now(), first = true;
+let last = performance.now(), first = true; const seen = { dir: new THREE.Vector3(), at: {} };
 renderer.setAnimationLoop((now) => {
+  if (!ready && !staging && !view) { last = now; return; } // nothing to see behind the loading screen: the time goes to loading
   const ms = now - last, dt = Math.min(0.1, ms / 1000); last = now;
   const r = governor.frame(ms); if (r) renderer.setPixelRatio(r);
   const started = ready && intro.t >= INTRO.seconds, playing = started && !paused; // started: the camera keeps the player's view while paused
@@ -264,7 +279,9 @@ renderer.setAnimationLoop((now) => {
   syncItems(s, now / 1000);
   // feet on the ground: outdoors everyone stands at the surface's height (eased at a curb); a room's floor and the balcony keep their own y
   const inside = new Set(sc.interior ? sc.people.map((p) => p.id) : []), stand = (p) => (sc.interior && (p === me || inside.has(p.id)) || sc.me && p === me ? p : { ...p, y: (p.y ?? 0) + ground.step(p.id, town.surfaceY(p.x, p.z), dt) });
-  const strollers = townsfolk.people(now / 1000, sc.interior ? null : me), own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
+  const cdir = camera.getWorldDirection(seen.dir), at3 = Object.assign(seen.at, { x: me.x, z: me.z, y: me.y ?? 0, vx: hv.vx, vz: hv.vz, dirX: cdir.x, dirZ: cdir.z, fov: camera.fov });
+  if (ready && !paused) streaming?.update(at3, dt);
+  const all = townsfolk.people(now / 1000, sc.interior ? null : me), strollers = streaming ? streaming.walkers(all, at3) : all, own = new Set(strollers.map((p) => p.id)), target = s.player.busy?.targetId;
   const placed = spacing.update([...sc.people, ...(sc.interior ? [] : strollers)], me.y && !sc.interior || me.hidden ? null : me, paused ? 0 : dt, openAt(sc.interior, s.player.room, interiors, town), (p) => p.id === target || !!sc.interior && !p.at, sc.interior ? me.y ?? 0 : 0), folk = (sc.interior ? strollers : placed.filter((p) => own.has(p.id))).map(stand);
   const mine = stand(me); heroAt = { x: me.x, z: me.z, y: mine.y ?? 0 };
   const everyone = [...placed.filter((p) => !own.has(p.id)).map(stand).map((p) => withGun(p, s, now)), ...folk, mine]; lastPeople = everyone.filter((p) => p !== me && p.id !== 'player');
@@ -310,7 +327,8 @@ renderer.setAnimationLoop((now) => {
   stage.frame(s, { dt: paused ? 0 : dt, now, interior: sc.interior, people: lastPeople, me: mine, camera, crowd: realCrowd, first: fp, streetReady });
   const T4 = performance.now();
   updateFlames(now / 1000, dt, renderer); updateMotes(now / 1000, renderer); updateLiquids(now / 1000); streetKit.update(dt);
-  renderer.render(scene, camera);
+  if (ready || view) renderer.render(scene, camera);
+  if (staging) { const ok = staging; staging = null; ok(); }
   const T5 = performance.now();
   if (stats) { const P = stats.p ??= { sim: 0, crowd: 0, real: 0, rest: 0, draw: 0 }; P.sim += T1 - T0; P.crowd += T2 - T1; P.real += T3 - T2; P.rest += T4 - T3; P.draw += T5 - T4; }
   if (stats) { stats.n++; if (now - stats.at > 1000) { stats.el.textContent = `${Math.round(stats.n * 1000 / (now - stats.at))} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${crowd.stats.animated}/${crowd.stats.drawn} animated · ${realCrowd?.stats.real ?? 0} real · x${renderer.getPixelRatio()} · ms/frame ${Object.entries(stats.p ?? {}).map(([k, v]) => `${k} ${(v / stats.n).toFixed(1)}`).join(' ')}`; stats.p = null; stats.n = 0; stats.at = now; } }

@@ -17,3 +17,15 @@ Draws and triangles are one frame with its shadow pass averaged in (the shadow m
 | Textures after visiting every room | 152 |
 
 The per-scene numbers are in `uc1_before.json`.
+
+## UC2, the split build and the new start (2026-12-23)
+
+`node scripts/build.mjs --split && node scripts/measure.mjs dist/split /tmp/out`
+
+| | before | split build | one-file build, same code |
+|---|---|---|---|
+| Bytes before the first playable frame | 6.07 MB | 4.92 MB | 6.07 MB |
+| First playable (software) | 15.2 s | 6.0 s | 6.2 s |
+| Scripts' memory after a tour of the rooms | 105 MB | 80 MB | |
+
+Most of the time saved is work nobody could see: the page drew the whole town behind the loading screen every frame.

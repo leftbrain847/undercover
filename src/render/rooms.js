@@ -136,13 +136,14 @@ export function innerDoors(key, C = ROOMS, passages = TOWN.passages ?? []) {
   return passages.filter((q) => R.rooms.includes(q.from)).map(({ at: [x, z] }) => { const gap = { left: x + w / 2, right: w / 2 - x, back: z + d / 2, front: d / 2 - z }, wall = Object.keys(gap).sort((a, b) => gap[a] - gap[b])[0]; return { wall, u: wall === 'left' || wall === 'right' ? z : x, ...(R.dress?.door ?? {}) }; });
 }
 
-/** Build every room (hidden). Returns { groups, rooms, show(key|null), camera(key, aspect), player(key), seat(key, people), walls(key) }. */
-export function buildRooms(C = ROOMS) {
+/** Build every room (hidden); o.lazy: none yet, each when build(key) is called (main.js streams them in as you come near). Returns { groups, rooms, show(key|null), camera(key, aspect), player(key), seat(key, people), walls(key) }. */
+export function buildRooms(C = ROOMS, o = {}) {
   const groups = {}, built = {}, fits = new Map(), at = {}; // at: where each room stands (originOf until placeAt moves it to its building's door)
   const cutX = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6), cutZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e6); // the cutaway (view)
   const frame = (key) => (at[key] ??= { ...originOf(key, C), turn: 0, y: 0 });
-  for (const [k, R] of Object.entries(C.rooms)) {
-    const { room } = makeRoom(k, C), g = room.group, o = originOf(k, C);
+  let surf = null; const after = [];
+  const build = (k) => {
+    if (built[k]) return groups[k]; const R = C.rooms[k], { room } = makeRoom(k, C), g = room.group, o = frame(k);
     g.userData.walls = {}; g.userData.size = R.size;
     for (const side of ['back', 'left', 'right', 'front']) {
       const m = g.getObjectByName(`wall_${side}`); if (!m) continue;
@@ -150,20 +151,27 @@ export function buildRooms(C = ROOMS) {
     }
     g.getObjectByName('ceiling').visible = false; // the camera looks down into the room; view() shows it when the camera is under it
     dressRoom(room, { ...R.dress, doors: innerDoors(k, C) }); if (R.dress?.chandeliers) for (const o of [...g.children]) if (o.name.startsWith('kit_lamp')) o.removeFromParent(); // chandeliers instead of the plain bulbs
-    g.position.set(o.x, 0, o.z); g.visible = false;
+    g.position.set(o.x, o.y, o.z); g.rotation.y = o.turn; g.visible = false;
     if (k === C.pan.room) {
       const spot = room.spots.find((s) => s.name === C.pan.spot), pan = buildProp(THREE, 'frying_pan');
       pan.position.set(spot.x + C.pan.dx, C.pan.y, spot.z); pan.userData.itemId = C.pan.itemId; g.add(pan); g.userData.pan = pan;
     }
     g.traverse((o) => { if (o.isMesh) o.material.clippingPlanes = [cutX, cutZ]; });
-    groups[k] = g; built[k] = room;
-  }
+    groups[k] = g; built[k] = room; if (surf) dressIn(k, surf); for (const f of after) f(k, g); g.updateMatrixWorld(true); return g;
+  };
+  const dressIn = (k, surfaces) => { const g = groups[k], waits = [];
+    const T = { ...C.tex, ...C.rooms[k].tex }, seen = new Set(); texturedRoom(g, Object.fromEntries(Object.entries(T).map(([s, t]) => [s, t.metres])));
+    g.traverse((o) => { if (!o.isMesh || o.name.startsWith('dressing')) return; const slot = o.name.startsWith('wall_') ? 'wall' : o.name.startsWith('kit_') ? o.name.split('_').at(-1) : o.name, t = T[slot]; if (t && !seen.has(o.material)) { seen.add(o.material); waits.push(surfaces.bind(o.material, t.tex, { tint: `#${o.material.color.getHexString()}`, gain: t.gain })); } });
+    g.userData.textured = Promise.all(waits); };
+  if (!o.lazy) for (const k of Object.keys(C.rooms)) build(k);
   return {
-    groups, rooms: built, frame, size: (key) => C.rooms[key].size,
+    groups, rooms: built, frame, build, keys: Object.keys(C.rooms),
+    /** f(key, group) for every room, now or once it is built (stage.js takes its lights, main.js puts it in the scene). */
+    each(f) { after.push(f); for (const k of Object.keys(groups)) f(k, groups[k]); }, size: (key) => C.rooms[key].size,
     /** Stand a room in its building: its door meets the building's (door: { x, z, heading outward }), its floor at y. */
     placeAt(key, door, y = 0) {
       const f = { ...placeRoomAt({ door, size: { w: C.rooms[key].size[0], d: C.rooms[key].size[1] } }), y }; at[key] = f; fits.clear();
-      groups[key].position.set(f.x, y, f.z); groups[key].rotation.y = f.turn; groups[key].updateMatrixWorld(true);
+      const g = groups[key]; if (g) { g.position.set(f.x, y, f.z); g.rotation.y = f.turn; g.updateMatrixWorld(true); }
     },
     toRoom: (key, p) => worldToRoom(frame(key), p), toWorld: (key, p) => roomToWorld(frame(key), p),
     /** the camera's height above a room's floor: under the ceiling it is a room with a ceiling, over it the ceiling, its lamps and chandeliers go; faded walls drop their pictures */
@@ -178,12 +186,9 @@ export function buildRooms(C = ROOMS) {
     },
     /** give the rooms their textures: surfaces: surfaces.js createSurfaces() */
     texture(surfaces) {
-      for (const [k, g] of Object.entries(groups)) {
-        const T = { ...C.tex, ...C.rooms[k].tex }, seen = new Set(); texturedRoom(g, Object.fromEntries(Object.entries(T).map(([s, t]) => [s, t.metres])));
-        g.traverse((o) => { if (!o.isMesh || o.name.startsWith('dressing')) return; const slot = o.name.startsWith('wall_') ? 'wall' : o.name.startsWith('kit_') ? o.name.split('_').at(-1) : o.name, t = T[slot]; if (t && !seen.has(o.material)) { seen.add(o.material); surfaces.bind(o.material, t.tex, { tint: `#${o.material.color.getHexString()}`, gain: t.gain }); } });
-      }
+      surf = surfaces; for (const k of Object.keys(groups)) dressIn(k, surfaces);
     },
-    show(key) { for (const [k, g] of Object.entries(groups)) g.visible = k === key; },
+    show(key) { if (key) build(key); for (const [k, g] of Object.entries(groups)) g.visible = k === key; },
     /** the engine's fit for a screen shape: { eye, look, yaw, nearWall } in town coordinates (the whole room on screen) */
     camera(key, aspect = 9 / 19.5) {
       const id = `${key}:${aspect.toFixed(3)}`;
@@ -192,12 +197,12 @@ export function buildRooms(C = ROOMS) {
     },
     /** where the player stands on entering: just inside the door, facing in */
     /** where the hero is drawn: the sim's spot in the room (`at`, room frame), else just inside the door */
-    player(key, spot = null, heading = Math.PI) { const f = frame(key), w = roomToWorld(f, spot ?? built[key].walk.door.inside); return { x: w.x, z: w.z, heading: (spot ? heading : Math.PI) + f.turn }; },
+    player(key, spot = null, heading = Math.PI) { build(key); const f = frame(key), w = roomToWorld(f, spot ?? built[key].walk.door.inside); return { x: w.x, z: w.z, heading: (spot ? heading : Math.PI) + f.turn }; },
     /** people placed at the room's stations, in town coordinates */
-    seat(key, people) { const f = frame(key); return stations(key, people, built[key].spots, built[key].walk, C).map((p) => ({ ...p, ...roomToWorld(f, p), heading: p.heading + f.turn, ...(f.y ? { y: f.y } : {}) })); },
+    seat(key, people) { build(key); const f = frame(key); return stations(key, people, built[key].spots, built[key].walk, C).map((p) => ({ ...p, ...roomToWorld(f, p), heading: p.heading + f.turn, ...(f.y ? { y: f.y } : {}) })); },
     /** the room's walls as see-through walls in town coordinates (the front wall is one id: it has a door gap) */
     walls(key) {
-      const f = frame(key), h = C.height;
+      build(key); const f = frame(key), h = C.height;
       return built[key].walk.walls.map((s) => { const a = roomToWorld(f, { x: s.x0, z: s.z0 }), b = roomToWorld(f, { x: s.x1, z: s.z1 }); return { id: `${key}:${s.id.startsWith('front') ? 'front' : s.id}`, x0: a.x, z0: a.z, x1: b.x, z1: b.z, h, base: f.y ?? 0 }; });
     },
   };

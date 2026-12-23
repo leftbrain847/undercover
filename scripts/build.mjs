@@ -2,9 +2,12 @@
 // Build the game as ONE self-contained HTML file: three.js and all game code bundled inline, no CDN, no external
 // files, so the day snapshot passes the sprint site check. Output: dist/undercover.html (not committed; snapshot it).
 //   node scripts/build.mjs            -> dist/undercover.html
+//   node scripts/build.mjs --split    -> dist/split/ (index.html, the game's script, the clothes worker and every asset as its own
+//                                        file, asked for when it is needed: src/render/assets.js; serve the folder over http)
 import { build as esbuild } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // `import x from './file.bin?bytes'`: the file's bytes inlined as a Uint8Array (bodies, motions, skins)
@@ -16,6 +19,20 @@ const bytesPlugin = {
   },
 };
 
+// the same import in the split build: the file is copied beside the page under a name with its hash, and the import is { url, bytes }
+const filesPlugin = (out, dir, seen) => ({
+  name: 'files',
+  setup(b) {
+    b.onResolve({ filter: /\?bytes$/ }, (a) => ({ path: join(a.resolveDir, a.path.replace(/\?bytes$/, '')), namespace: 'file-url' }));
+    b.onLoad({ filter: /.*/, namespace: 'file-url' }, (a) => {
+      const body = readFileSync(a.path), dot = basename(a.path).indexOf('.'), name = basename(a.path), ext = name.slice(name.lastIndexOf('.'));
+      const url = `${dir}/${name.slice(0, dot)}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}${ext === '.gltf' ? '.json' : ext}`; // .json: hosts compress it
+      if (!seen.has(url)) { seen.set(url, body.length); mkdirSync(join(out, dir), { recursive: true }); writeFileSync(join(out, url), body); }
+      return { contents: `export default ${JSON.stringify({ url, bytes: body.length })};`, loader: 'js' };
+    });
+  },
+});
+
 export const BUILD = {
   entry: 'src/render/main.js',
   template: 'src/page/index.html',
@@ -24,6 +41,8 @@ export const BUILD = {
   target: ['es2020', 'safari15'],
   // the engine's 1924 kit names its preset folder from import.meta.url, which an inlined page has not got (the game uses no presets)
   define: { 'import.meta.url': '"file:///undercover/"' },
+  split: { out: 'dist/split', assets: 'a', worker: 'src/render/gear.worker.js', // the page's own files; assets/ in it
+    first: [/^body-/, /^motions-/, /^skin_/, /^hair_crop-/] }, // what the loading screen waits for longest: asked for with the page itself
 };
 
 /** Bundle the entry and inline it into the template. Returns the HTML text. */
@@ -39,8 +58,26 @@ export async function buildPage(root, C = BUILD) {
   return tpl.replace(C.marker, () => `<script>${js}</script>`);
 }
 
+/** Write the split build into a folder. Returns { out, files: Map(url -> bytes) }. */
+export async function buildSplit(root, C = BUILD, out = join(root, C.split.out)) {
+  const S = C.split, seen = new Map(); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  const res = await esbuild({
+    entryPoints: { main: join(root, C.entry), worker: join(root, S.worker) }, bundle: true, format: 'esm', splitting: true, minify: !process.env.PLAIN, outdir: out, write: true, metafile: true,
+    entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', target: C.target, legalComments: 'inline', logLevel: 'silent', plugins: [filesPlugin(out, S.assets, seen)],
+    define: { ...C.define, __GEAR_WORKER__: '"worker.js"' },
+  });
+  const made = Object.entries(res.metafile.outputs).map(([f, o]) => ({ f: basename(f), entry: o.entryPoint, needs: o.imports.map((i) => basename(i.path)) }));
+  const main = made.find((m) => m.entry?.endsWith('main.js')), worker = made.find((m) => m.entry?.endsWith('gear.worker.js'));
+  writeFileSync(join(out, 'worker.js'), `import './${worker.f}';\n`); // a name the page's script can know before its hash exists
+  const tpl = readFileSync(join(root, C.template), 'utf8'), first = [...seen.keys()].filter((u) => S.first.some((r) => r.test(basename(u))));
+  const head = [...main.needs.map((f) => `<link rel="modulepreload" href="${f}">`), ...first.map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`)].join('\n');
+  writeFileSync(join(out, 'index.html'), tpl.replace('</head>', () => `${head}\n</head>`).replace(C.marker, () => `<script type="module" src="${main.f}"></script>`));
+  return { out, files: seen };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  if (process.argv.includes('--split')) { const r = await buildSplit(root); console.log(`build: ${r.out} (${r.files.size} assets)`); process.exit(0); }
   const html = await buildPage(root);
   const out = join(root, BUILD.out);
   mkdirSync(dirname(out), { recursive: true });

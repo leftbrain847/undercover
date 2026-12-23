@@ -1,0 +1,137 @@
+{
+ "page": "split",
+ "note": "software renderer: times compare before with after, they are not phone times",
+ "viewport": {
+  "width": 430,
+  "height": 932
+ },
+ "load": {
+  "readyMs": 5988,
+  "bytesToFirstPlayable": 4953306,
+  "files": 67,
+  "longestTaskMs": 1496,
+  "bytesAll": 5943908
+ },
+ "scenes": {
+  "street": {
+   "draws": 206,
+   "triangles": 124686,
+   "geometries": 244,
+   "textures": 88,
+   "programs": 60,
+   "heapMB": 78,
+   "longestTaskMs": 490,
+   "errors": []
+  },
+  "gate": {
+   "draws": 183,
+   "triangles": 205016,
+   "geometries": 384,
+   "textures": 106,
+   "programs": 63,
+   "heapMB": 76,
+   "longestTaskMs": 553,
+   "errors": []
+  },
+  "plaza": {
+   "draws": 210,
+   "triangles": 146338,
+   "geometries": 467,
+   "textures": 117,
+   "programs": 65,
+   "heapMB": 75,
+   "longestTaskMs": 355,
+   "errors": []
+  },
+  "tribunal": {
+   "draws": 160,
+   "triangles": 125861,
+   "geometries": 470,
+   "textures": 120,
+   "programs": 72,
+   "heapMB": 71,
+   "longestTaskMs": 574,
+   "errors": []
+  },
+  "jail": {
+   "draws": 262,
+   "triangles": 219866,
+   "geometries": 510,
+   "textures": 135,
+   "programs": 72,
+   "heapMB": 82,
+   "longestTaskMs": 665,
+   "errors": []
+  },
+  "kitchen": {
+   "draws": 148,
+   "triangles": 159336,
+   "geometries": 613,
+   "textures": 142,
+   "programs": 72,
+   "heapMB": 79,
+   "longestTaskMs": 640,
+   "errors": []
+  },
+  "dining": {
+   "draws": 120,
+   "triangles": 95183,
+   "geometries": 630,
+   "textures": 145,
+   "programs": 72,
+   "heapMB": 81,
+   "longestTaskMs": 533,
+   "errors": []
+  },
+  "quarters": {
+   "draws": 120,
+   "triangles": 123518,
+   "geometries": 636,
+   "textures": 145,
+   "programs": 72,
+   "heapMB": 77,
+   "longestTaskMs": 472,
+   "errors": []
+  },
+  "balcony": {
+   "draws": 214,
+   "triangles": 104280,
+   "geometries": 652,
+   "textures": 145,
+   "programs": 73,
+   "heapMB": 78,
+   "longestTaskMs": 476,
+   "errors": []
+  },
+  "telegraph": {
+   "draws": 114,
+   "triangles": 107358,
+   "geometries": 659,
+   "textures": 146,
+   "programs": 73,
+   "heapMB": 78,
+   "longestTaskMs": 435,
+   "errors": []
+  },
+  "barracks": {
+   "draws": 161,
+   "triangles": 156716,
+   "geometries": 665,
+   "textures": 151,
+   "programs": 73,
+   "heapMB": 80,
+   "longestTaskMs": 444,
+   "errors": []
+  },
+  "cards": {
+   "draws": 230,
+   "triangles": 157816,
+   "geometries": 671,
+   "textures": 156,
+   "programs": 73,
+   "heapMB": 80,
+   "longestTaskMs": 511,
+   "errors": []
+  }
+ }
+}
